@@ -1,13 +1,19 @@
 // Downloaded from GitHub by Bootstrap.js. No manual installation needed.
 // Export one render function so the bootstrap can update the UI independently.
 
+// This household's collection is Friday; bins go out on Thursday night.
+const COLLECTION_WEEKDAY = 5;
+
 function text(stack, value, size, color, bold) {
-  const item = stack.addText(value);
+  // Scriptable ignores text alignment inside stacks. Centre each row with spacers.
+  const row = stack.addStack();
+  row.addSpacer();
+  const item = row.addText(value);
   item.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
   item.textColor = new Color(color);
-  item.centerAlignText();
   item.lineLimit = 2;
   item.minimumScaleFactor = 0.7;
+  row.addSpacer();
   return item;
 }
 
@@ -24,23 +30,24 @@ function fromDateKey(key) {
   return new Date(year, month - 1, day, 12, 0, 0);
 }
 
-function dayFromWidgetParameter(parameter) {
-  const [day] = String(parameter || "").trim().toLowerCase().split(/[,\s]+/);
-  const days = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5 };
-  return days[day.slice(0, 3)];
+function putOutReminder(today, collectionKey) {
+  const collection = fromDateKey(collectionKey);
+  const putOut = new Date(collection.getFullYear(), collection.getMonth(), collection.getDate() - 1, 12);
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12);
+  const putOutKey = localDateKey(putOut);
+  if (putOutKey === localDateKey(today)) return "Put out tonight";
+  if (putOutKey === localDateKey(tomorrow)) return "Put out tomorrow night";
+  return "Put out Thu night";
 }
 
-module.exports.render = async ({ schedule, widgetParameter }) => {
+module.exports.render = async ({ schedule }) => {
   const widget = new ListWidget();
   widget.backgroundColor = new Color("#192536");
   widget.setPadding(8, 6, 8, 6);
 
   widget.addSpacer();
-  const outer = widget.addStack();
-  outer.addSpacer();
-  const content = outer.addStack();
+  const content = widget.addStack();
   content.layoutVertically();
-  content.centerAlignContent();
 
   const symbol = SFSymbol.named("trash");
   if (symbol) {
@@ -57,47 +64,41 @@ module.exports.render = async ({ schedule, widgetParameter }) => {
   text(content, "Bins", 22, "#FFFFFF", true);
   content.addSpacer(7);
 
-  const weekday = dayFromWidgetParameter(widgetParameter);
-  if (!weekday) {
-    text(content, "Set day", 17, "#FFCA72", true);
-    content.addSpacer(4);
-    text(content, "Widget parameter:\nMon / Tue / Wed / Thu / Fri", 10, "#D1DBE6");
-  } else {
-    const today = localDateKey(new Date());
-    const next = Object.keys(schedule.coloured_dates)
-      .filter((key) => key >= today && fromDateKey(key).getDay() === weekday)
-      .sort()[0];
+  const now = new Date();
+  const today = localDateKey(now);
+  const next = Object.keys(schedule.coloured_dates)
+    .filter((key) => key >= today && fromDateKey(key).getDay() === COLLECTION_WEEKDAY)
+    .sort()[0];
 
-    if (!next) {
-      text(content, "No dates", 17, "#FFCA72", true);
-      content.addSpacer(4);
-      text(content, "Update calendar", 11, "#D1DBE6");
+  if (!next) {
+    text(content, "No dates", 17, "#FFCA72", true);
+    content.addSpacer(4);
+    text(content, "Update calendar", 11, "#D1DBE6");
+  } else {
+    const colour = schedule.coloured_dates[next];
+    const date = fromDateKey(next);
+    const monthName = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
+    const delayed = schedule.delayed_pickup_period;
+    const disrupted = delayed && today <= delayed.through &&
+      (today >= delayed.from || (next >= delayed.from && next <= delayed.through));
+    text(content, `${disrupted ? "Nominal " : ""}Fri ${date.getDate()} ${monthName}`, 17, "#FFFFFF", true);
+    content.addSpacer(3);
+    // A normal Thursday reminder must not imply a known replacement holiday date.
+    text(content, disrupted ? "Holiday delay: check council" : putOutReminder(now, next),
+      disrupted ? 9 : 11, disrupted ? "#FFCA72" : "#D1DBE6");
+    content.addSpacer(5);
+    if (colour === "green") {
+      text(content, "Refuse + recycling", 12, "#9BD09A");
+      text(content, "Food + paper", 11, "#D1DBE6");
     } else {
-      const colour = schedule.coloured_dates[next];
-      const date = fromDateKey(next);
-      const dayName = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getDay()];
-      const monthName = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
-      text(content, `${dayName} ${date.getDate()} ${monthName}`, 17, "#FFFFFF", true);
-      content.addSpacer(5);
-      if (colour === "green") {
-        text(content, "Refuse + recycling", 12, "#9BD09A");
-        text(content, "Food + paper", 11, "#D1DBE6");
-      } else {
-        text(content, "Food + paper", 12, "#8EBFFF");
-        const breakDates = schedule.garden_waste_break;
-        const duringBreak = breakDates && next >= breakDates.start && next < breakDates.resume;
-        text(content, duringBreak ? "Garden waste paused" : "+ Garden waste", 11,
-          duringBreak ? "#FFCA72" : "#D1DBE6");
-      }
-      const delayed = schedule.delayed_pickup_period;
-      if (delayed && next >= delayed.from && next <= delayed.through) {
-        content.addSpacer(4);
-        text(content, "Holiday delay: check council", 9, "#FFCA72");
-      }
+      text(content, "Food + paper", 12, "#8EBFFF");
+      const breakDates = schedule.garden_waste_break;
+      const duringBreak = breakDates && next >= breakDates.start && next < breakDates.resume;
+      text(content, duringBreak ? "Garden waste paused" : "+ Garden waste", 11,
+        duringBreak ? "#FFCA72" : "#D1DBE6");
     }
   }
 
-  outer.addSpacer();
   widget.addSpacer();
   // Re-render hourly if iOS allows; GitHub downloads are rate-limited to daily.
   widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000);

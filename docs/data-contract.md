@@ -31,7 +31,10 @@ These are local calendar days, without a time or UTC offset. The renderer should
 parse components as local dates, using noon to avoid midnight/DST issues. A
 colour-marked date in a disruption window does not assure a household pickup on
 that date. Weekend entries do not map a resident's normal weekday to a replacement
-date. The garden service identifier preserves the council's membership condition;
+date. The renderer fixes this household's collection day to Friday and reminds
+them to put bins out Thursday night. It selects Friday's colour, never Thursday's.
+Household settings are separate from this year-independent data contract.
+The garden service identifier preserves the council's membership condition;
 this household has confirmed membership, so the renderer needs no subscription
 setting. It shows garden waste when due, or a pause notice within the annual break.
 
@@ -71,9 +74,10 @@ Beyond schema shape it checks:
 Tests include a synthetic February/March 2028 fixture with leap day. That fixture
 checks year independence; it is not a council schedule. CI runs the validator,
 contract tests, mocked renderer checks and JavaScript syntax checks on relevant
-PRs and main-branch pushes. Renderer checks cover automatic garden inclusion for
-each weekday, annual pause boundaries, green-week services, parameter parsing and
-the icon. They do not verify actual Scriptable layout or device compatibility.
+PRs and main-branch pushes. Renderer checks cover fixed Friday selection without
+parameters, relative Thursday-night reminders, month/year boundaries, annual pauses, holiday
+warnings, exhausted calendars, service lists and the icon. They do not verify
+actual Scriptable layout or device compatibility.
 
 ## Annual PDF workflow
 

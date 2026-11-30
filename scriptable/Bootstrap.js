@@ -1,6 +1,7 @@
 // HomeView Bin Collections - one-time Scriptable bootstrap.
 // Verify the GitHub repository below, then install as a Scriptable script.
-// Set the widget parameter to Mon, Tue, Wed, Thu or Fri.
+// Friday collections and Thursday-night reminders are fixed in the renderer.
+// Leave the widget parameter empty.
 // Garden waste is included automatically for this subscribing household.
 
 const OWNER = "robbutcher2001";
@@ -106,7 +107,7 @@ try {
     throw new Error("Initial GitHub download required");
   }
   const schedule = JSON.parse(fm.readString(files.schedule));
-  const input = { schedule, widgetParameter: args.widgetParameter };
+  const input = { schedule };
   try {
     const remote = importModule(files.code);
     widget = await remote.render(input);

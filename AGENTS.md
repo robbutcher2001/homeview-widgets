@@ -13,21 +13,21 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 ### Widget display
 
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
-- Show a heading such as **Bins**, the **next nominal collection weekday and date** (UK style, e.g. `Thu 14 Jan`), and a readable summary of what to put out.
-- Centre the content block vertically and horizontally; use balanced flexible spacers. The user's prior Scriptable parking widget exposed a centring issue, so visually verify alignment on a device.
+- Show **Bins**, the **next nominal Friday collection date** (UK style, e.g. `Fri 15 Jan`) and a readable summary of what to put out. The reminder is **Put out tomorrow night** on the Wednesday before that Friday, **Put out tonight** on Thursday, otherwise **Put out Thu night**. Use local calendar-day comparisons against the selected collection's preceding Thursday; missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption and label the date **Nominal**.
+- Centre the content block vertically and horizontally; use balanced flexible spacers. Each text line and the icon must have its own horizontal row with flexible spacers before and after. Scriptable's `centerAlignText()` has no effect inside stacks. The user observed left-aligned text in the earlier iPhone rendering; visually verify this corrected layout on a device.
 - Keep the visual design simple: dark navy background (currently `#192536`), high-contrast type, restrained green/blue accents, no lengthy text overflowing the square. Make the actual bin names clear; colour alone is insufficient.
 - Show a compact green outline bin icon above **Bins**, using the local `trash` SF Symbol with no external image fetch.
-- Show an actionable fallback when the normal weekday is missing, the schedule is unavailable/expired, or the current date is beyond its covered period. **Never invent future pickup dates by extrapolating the alternation.**
+- Show an actionable fallback when the schedule is unavailable/expired or the current date is beyond its covered period. **Never invent future pickup dates by extrapolating the alternation.**
 - In an exceptional holiday window, show an obvious warning rather than confidently claiming a precise pickup date that the council PDF does not specify.
 - A visible last-successful-data/update indicator is a nice enhancement if it fits without crowding the widget, but isn't yet implemented.
 
 ### Collection semantics
 
-- Source: **Reigate & Banstead Borough Council, “2027 Recycling and refuse collection dates Calendar B”**, one-page PDF supplied by the user. The colours in the PDF indicate a **collection pattern for every weekday**, not the resident's personal collection weekday. A user's normal weekday must be configured separately.
+- Source: **Reigate & Banstead Borough Council, “2027 Recycling and refuse collection dates Calendar B”**, one-page PDF supplied by the user. The colours in the PDF indicate a **collection pattern for every weekday**, not the resident's personal collection weekday. Household configuration belongs in the renderer, separately from this data.
 - The schedule covers **2026-12-01 through 2027-11-30**. `data/calendar.json` is an initial transcription of the PDF; **verify against the PDF rather than presuming the transcription is infallible**. Source PDFs are kept outside the repository at the user's request. Obtain the source separately for visual audits; provenance is recorded in `docs/data-contract.md`. The PDF is not needed at runtime.
 - **Green/light green:** `refuse`, `recycling`, `food`, `paper`.
 - **Blue:** `food`, `paper`, plus `garden_waste_paid_members_only`. The user has confirmed this household subscribes: include garden waste automatically when due, with no subscription flag. During the annual suspension, show **Garden waste paused** rather than listing it as due. Preserve the source service identifier in JSON.
-- Normal collection day is not yet known. The Widget Parameter is just `Mon`, `Tue`, `Wed`, `Thu` or `Fri`. Legacy `,garden` suffixes are ignored. **These are examples, NOT the user's confirmed collection weekday.** Don't hard-code Thursday.
+- The user has confirmed **Friday collection, bins out Thursday night**. Hard-code Friday (`getDay() === 5`) in the renderer and show the normal Thursday-night reminder. No Widget Parameter is needed; ignore old parameters. Select Friday colour entries, not Thursday entries. Do not infer exact holiday replacement dates from this normal routine.
 - Use the explicit `coloured_dates` entries rather than calculating alternating weeks from a formula; council calendars can include exceptions.
 - Be careful with local UK dates and year/month boundaries: parse `YYYY-MM-DD` as a local calendar day (use a noon local time if needed), not as UTC midnight that might shift a date. Today counts as an upcoming date until a later policy is defined.
 - Explicit exceptional-period notes from the 2027 PDF:
@@ -46,7 +46,7 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 2. It loads these public raw GitHub files: `scriptable/bin-widget.js` (UI) and `data/calendar.json` (collection schedule), and saves copies using Scriptable `FileManager.local()`.
 3. On subsequent widget executions, it checks each remote resource **at most once per ~24 hours** after a *successful* update check; failed checks may retry on a later widget execution. Distinguish this data-update cadence from the widget's visual refresh cadence.
 4. When offline or GitHub is unreachable, continue rendering from previously validated local files. On a first run without a valid cache, show a clear setup/download error instead of a blank widget.
-5. The downloaded renderer exports `module.exports.render = async ({ schedule, widgetParameter }) => ListWidget`; the loader calls it via Scriptable `importModule()`.
+5. The downloaded renderer exports `module.exports.render = async ({ schedule }) => ListWidget`; the loader calls it via Scriptable `importModule()`. Older bootstraps passing extra properties remain compatible with this renderer.
 6. The widget currently asks iOS for a refresh in approximately **one hour**. HomeView and iOS decide actual execution times, so **neither hourly widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates.
 7. Publishing new calendar dates should require: update the JSON in a branch, open a PR, pass schema/semantic tests, human-check the council PDF, then merge to the default branch. No manual change on the iPhone.
 8. Publishing UI changes should similarly be a PR changing `scriptable/bin-widget.js`; after merging, a later successful widget execution downloads the code.
@@ -91,20 +91,20 @@ Current repository has Python contract tests, JavaScript syntax checks and rende
 
 ## 6. Acceptance criteria / definition of done
 
-- [ ] The one-time bootstrap installs in Scriptable and a small widget can select it using the Widget Parameter.
-- [ ] The widget correctly displays next collection date/type for each of Mon–Fri, including automatic garden waste and annual pauses, and month/year boundaries.
+- [ ] The one-time bootstrap installs in Scriptable and a small widget can select it with no Widget Parameter.
+- [ ] The widget correctly displays the next Friday collection and Thursday-night reminder, including automatic garden waste and annual pauses, and month/year boundaries.
 - [ ] The UI is horizontally/vertically centred, readable without truncation on a small widget, and doesn't depend on colour alone.
 - [ ] The widget never displays an unsupported or fabricated pickup date, notably during the stated December/January disruption.
 - [ ] Invalid or unavailable downloaded code/data does not wipe the last usable cache; first-run failure provides a helpful message.
 - [ ] Remote data and code changes in `main` are adopted after a subsequent best-effort update check without reinstalling the bootstrap.
 - [ ] CI rejects invalid JSON/schema, incorrect coverage, invalid colour values and clearly broken code; representative schedule-selection tests exist.
-- [ ] README explains GitHub owner/repo configuration, the public-repo trust model, installation, weekday parameter, confirmed garden membership, annual updates, offline/cache behaviour, limitations and troubleshooting.
+- [ ] README explains GitHub owner/repo configuration, the public-repo trust model, installation with no parameter, Friday collection/Thursday-night routine, confirmed garden membership, annual updates, offline/cache behaviour, limitations and troubleshooting.
 - [ ] Test on a real iPhone first; **test HomeView when it becomes available**, documenting whether its standard Modular face hosts Scriptable and supports automatic refreshing. Do not imply that compatibility is proven until observed.
 
 ## 7. Suggested work in the IDE (do these in order)
 
 1. Inspect all current source files and run existing validator before making changes: `python -m pip install 'jsonschema>=4.20,<5' && python scripts/validate_schedule.py`.
-2. Review and, where appropriate, refactor pure date/collection-selection logic into testable functions. Extend tests for date boundaries, holiday exceptions and missing/expired schedules. Preserve weekday, garden pause and icon coverage. Keep Scriptable-specific UI separate from pure logic where practical.
+2. Review and, where appropriate, refactor pure date/collection-selection logic into testable functions. Extend tests for date boundaries, holiday exceptions and missing schedules. Preserve fixed-Friday selection, Thursday reminder, garden pause and icon coverage. Keep Scriptable-specific UI separate from pure logic where practical.
 3. Review loader correctness around failed updates, validation, atomic writes, stale cache, module-load failure and rollback. Add tests/mocks where practical. **Never execute arbitrary downloaded source from an untrusted URL.**
 4. Keep JS syntax, renderer behaviour and Python contract tests in CI; these run for widget/loader JS changes as well as schema/data changes. Add loader behaviour tests when implementing cache changes.
 5. Confirm the UI in Scriptable's small-widget preview and on an iPhone. Later, validate on the actual HomeView Modular face.

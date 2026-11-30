@@ -17,10 +17,10 @@ Open this folder in VS Code and launch `codex` from its integrated terminal. Cod
 1. Ensure [robbutcher2001/homeview-widgets](https://github.com/robbutcher2001/homeview-widgets) is **public** before testing downloads. It is currently private; unauthenticated widget downloads will fail until its visibility changes. This calendar needs no credentials.
 2. Verify `OWNER`, `REPO` and `REF` in `scriptable/Bootstrap.js` **before installing it**. They are configured for `robbutcher2001/homeview-widgets` on `main`. Change them if using a different repository or branch.
 3. Import `scriptable/Bootstrap.js` into Scriptable on your iPhone. Only the bootstrap needs to be installed locally. The first run downloads `scriptable/bin-widget.js` and `data/calendar.json` from GitHub.
-4. Add a **small Scriptable widget** to the iPhone Home Screen, select **Bootstrap** as its script, and set its *Widget Parameter* to your **normal bin collection weekday**, e.g. `Thu`. Other accepted weekdays: `Mon`, `Tue`, `Wed`, `Fri`. This household subscribes to garden waste, so it is included automatically when due; no extra parameter is needed.
+4. Add a **small Scriptable widget** to the iPhone Home Screen and select **Bootstrap** as its script. Leave *Widget Parameter* empty: this household's collection day is fixed to **Friday**, with a Thursday-night reminder that says **Put out tomorrow night** on Wednesday and **Put out tonight** on Thursday. Garden waste is included automatically when due.
 5. Run the script in the app once to confirm it reads the schedule. Then test the widget on your iPhone. If HomeView is able to display Scriptable widgets, use the same widget there.
 
-If the widget reads **Set day**, enter its Widget Parameter. **Do not** assume the example weekday is yours.
+No weekday or garden-subscription setup is needed. Any old Widget Parameter is ignored by the current renderer. An older installed bootstrap can still load this renderer; normal renderer updates do not need a fresh bootstrap installation.
 
 ## Repo layout
 
@@ -48,8 +48,8 @@ data/calendar.json            latest council Calendar B schedule
 
 ## Important limitations
 
-- The council's colours describe **weekday collection patterns**, not a precise household pickup time. The widget uses your configured normal weekday.
-- During **25 December 2026 through 9 January 2027**, the council warns collection days may move 1–3 days later. The widget labels the nominal weekday and warns you to check council details; it does **not** fabricate exact replacement dates.
+- The council's colours describe **weekday collection patterns**, not a precise household pickup time. The widget uses this household's confirmed Friday collection day; Thursday night is the normal put-out reminder, not the collection day.
+- During **25 December 2026 through 9 January 2027**, the council warns collection days may move 1–3 days later. When today or the next selected Friday is in that window, the widget labels the date **Nominal** and replaces the Thursday reminder with a warning to check council details. It does **not** fabricate exact replacement dates.
 - Garden waste is included automatically on blue collection dates for this subscribing household. During its annual break, the widget shows **Garden waste paused** instead of claiming it is due.
 - Scriptable asks iOS for an hourly widget refresh. iOS and HomeView determine actual update times. A daily GitHub check is therefore **best effort**, not an exact scheduled background task.
 - The widget fetches public GitHub URLs (cloud) for bin data and JavaScript. It does **not** send Scrypted/RTSP images or home-network credentials anywhere. A protected GitHub main branch is recommended, as the widget downloads and executes code from it.
@@ -58,9 +58,15 @@ data/calendar.json            latest council Calendar B schedule
 ## Widget output
 
 - Green outline bin icon above the title: **Bins** (a local SF Symbol; no image download).
-- Next nominal collection: e.g. **Thu 14 Jan**
+- Next nominal collection: e.g. **Fri 15 Jan**
+- Normal reminder: **Put out tomorrow night** on Wednesday, **Put out tonight** on Thursday, otherwise **Put out Thu night**. Relative wording follows the selected collection, so a skipped Friday cannot prompt putting bins out a week early.
 - Green week: **Refuse + recycling** / **Food + paper**
 - Blue week: **Food + paper** / **+ Garden waste** (or **Garden waste paused** during the annual break).
+
+Each text line and the icon sit in their own horizontal row with flexible spacers
+on both sides; balanced spacers above and below centre the content vertically.
+Scriptable ignores `centerAlignText()` for text inside stacks, so per-row spacers
+provide horizontal centring. The updated layout still needs an iPhone preview.
 
 ## API behavior
 

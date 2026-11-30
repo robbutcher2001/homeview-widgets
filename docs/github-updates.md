@@ -7,7 +7,7 @@ repository. The widget runs that bootstrap whenever iOS executes it.
 | File | Responsibility | Installed manually? |
 | --- | --- | --- |
 | `scriptable/Bootstrap.js` | GitHub URLs, downloads, local cache, module loading and fallback | Once; later bootstrap changes still need manual installation |
-| `scriptable/bin-widget.js` | Widget UI; exports `render({ schedule, widgetParameter })` returning a `ListWidget` | No |
+| `scriptable/bin-widget.js` | Widget UI; exports `render({ schedule })` returning a `ListWidget` | No |
 | `data/calendar.json` | Calendar data conforming to version 1 | No |
 
 ## Configuration and first run
@@ -29,11 +29,15 @@ reference would pin the widget to that revision. No token or GitHub API is neede
 for these public raw URLs.
 
 Run Bootstrap in Scriptable while online, then select it in a small Home Screen
-widget. Set the Widget Parameter to your normal weekday (`Mon` to `Fri`). This
-household subscribes to garden waste; the renderer includes it automatically when
-due and reports its annual pause. The weekday remains a device setting, separate
-from the council calendar. Older parameters containing `,garden` still work, but
-the suffix has no effect.
+widget. Leave Widget Parameter empty: the renderer fixes collection to Friday
+and shows a Thursday-night reminder for normal collections: **Put out tomorrow
+night** on Wednesday, **Put out tonight** on Thursday, otherwise **Put out Thu
+night**. Relative wording is based on the Thursday before the selected Friday.
+Holiday warnings replace the reminder. This household subscribes
+to garden waste; the renderer includes it automatically when due and reports its
+annual pause. Household settings live in the renderer, separate from council data.
+Old widget parameters are ignored. Existing bootstraps that still pass a parameter
+can load the current renderer without reinstallation.
 
 The green outline bin icon uses Scriptable's local
 [SF Symbols support](https://docs.scriptable.app/sfsymbol/), with no extra download.
@@ -51,7 +55,7 @@ The green outline bin icon uses Scriptable's local
    copy the current code to `bin-widget-previous.js`. Failed checks keep their old
    timestamp and can retry on the next execution.
 5. Parse cached JSON, load the cached renderer with `importModule(path)` and call
-   `render({ schedule, widgetParameter: args.widgetParameter })`.
+   `render({ schedule })`.
 6. If the new renderer fails, try the previous renderer with the current JSON. If
    that works, restore its source and clear the code timestamp to allow a retry.
 7. If there is no usable combination, display the starter's `Check configuration`
