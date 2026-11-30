@@ -35,3 +35,4 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check_javascript.cjs
+      - run: node --test tests/bin-widget.test.cjs

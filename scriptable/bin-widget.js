@@ -25,10 +25,9 @@ function fromDateKey(key) {
 }
 
 function dayFromWidgetParameter(parameter) {
-  const [day, ...options] = String(parameter || "").toLowerCase().split(/[,\s]+/);
+  const [day] = String(parameter || "").trim().toLowerCase().split(/[,\s]+/);
   const days = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5 };
-  const weekday = days[(day || "").slice(0, 3)];
-  return { weekday, gardenSubscriber: options.includes("garden") };
+  return days[day.slice(0, 3)];
 }
 
 module.exports.render = async ({ schedule, widgetParameter }) => {
@@ -43,10 +42,22 @@ module.exports.render = async ({ schedule, widgetParameter }) => {
   content.layoutVertically();
   content.centerAlignContent();
 
+  const symbol = SFSymbol.named("trash");
+  if (symbol) {
+    symbol.applyFont(Font.systemFont(24));
+    const iconRow = content.addStack();
+    iconRow.addSpacer();
+    const icon = iconRow.addImage(symbol.image);
+    icon.imageSize = new Size(24, 24);
+    icon.tintColor = new Color("#61DCA3");
+    iconRow.addSpacer();
+    content.addSpacer(4);
+  }
+
   text(content, "Bins", 22, "#FFFFFF", true);
   content.addSpacer(7);
 
-  const { weekday, gardenSubscriber } = dayFromWidgetParameter(widgetParameter);
+  const weekday = dayFromWidgetParameter(widgetParameter);
   if (!weekday) {
     text(content, "Set day", 17, "#FFCA72", true);
     content.addSpacer(4);
@@ -75,9 +86,8 @@ module.exports.render = async ({ schedule, widgetParameter }) => {
         text(content, "Food + paper", 12, "#8EBFFF");
         const breakDates = schedule.garden_waste_break;
         const duringBreak = breakDates && next >= breakDates.start && next < breakDates.resume;
-        if (gardenSubscriber && !duringBreak) {
-          text(content, "+ Garden waste", 11, "#D1DBE6");
-        }
+        text(content, duringBreak ? "Garden waste paused" : "+ Garden waste", 11,
+          duringBreak ? "#FFCA72" : "#D1DBE6");
       }
       const delayed = schedule.delayed_pickup_period;
       if (delayed && next >= delayed.from && next <= delayed.through) {

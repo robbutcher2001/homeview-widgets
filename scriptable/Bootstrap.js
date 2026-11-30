@@ -1,7 +1,7 @@
 // HomeView Bin Collections - one-time Scriptable bootstrap.
 // Verify the GitHub repository below, then install as a Scriptable script.
 // Set the widget parameter to Mon, Tue, Wed, Thu or Fri.
-// Add ",garden" if you subscribe to paid garden waste (e.g. "Thu,garden").
+// Garden waste is included automatically for this subscribing household.
 
 const OWNER = "robbutcher2001";
 const REPO = "homeview-widgets";

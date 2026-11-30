@@ -31,7 +31,9 @@ These are local calendar days, without a time or UTC offset. The renderer should
 parse components as local dates, using noon to avoid midnight/DST issues. A
 colour-marked date in a disruption window does not assure a household pickup on
 that date. Weekend entries do not map a resident's normal weekday to a replacement
-date. Garden waste always requires membership, as well as being outside its break.
+date. The garden service identifier preserves the council's membership condition;
+this household has confirmed membership, so the renderer needs no subscription
+setting. It shows garden waste when due, or a pause notice within the annual break.
 
 ## Validation
 
@@ -43,6 +45,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/validate_schedule.py
 .venv/bin/python -m unittest discover -s tests -v
 node scripts/check_javascript.cjs
+node --test tests/bin-widget.test.cjs
 ```
 
 To validate a future parser result before replacing the production file:
@@ -67,7 +70,10 @@ Beyond schema shape it checks:
 
 Tests include a synthetic February/March 2028 fixture with leap day. That fixture
 checks year independence; it is not a council schedule. CI runs the validator,
-contract tests and JavaScript syntax checks on relevant PRs and main-branch pushes.
+contract tests, mocked renderer checks and JavaScript syntax checks on relevant
+PRs and main-branch pushes. Renderer checks cover automatic garden inclusion for
+each weekday, annual pause boundaries, green-week services, parameter parsing and
+the icon. They do not verify actual Scriptable layout or device compatibility.
 
 ## Annual PDF workflow
 

@@ -29,9 +29,14 @@ reference would pin the widget to that revision. No token or GitHub API is neede
 for these public raw URLs.
 
 Run Bootstrap in Scriptable while online, then select it in a small Home Screen
-widget. Set the Widget Parameter to your normal weekday (`Mon` to `Fri`), with
-`,garden` if subscribed. The weekday remains a device setting, separate from
-the council calendar.
+widget. Set the Widget Parameter to your normal weekday (`Mon` to `Fri`). This
+household subscribes to garden waste; the renderer includes it automatically when
+due and reports its annual pause. The weekday remains a device setting, separate
+from the council calendar. Older parameters containing `,garden` still work, but
+the suffix has no effect.
+
+The green outline bin icon uses Scriptable's local
+[SF Symbols support](https://docs.scriptable.app/sfsymbol/), with no extra download.
 
 ## Current starter flow
 
