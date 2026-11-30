@@ -8,7 +8,7 @@ repository. The widget runs that bootstrap whenever iOS executes it.
 | --- | --- | --- |
 | `scriptable/Bootstrap.js` | GitHub URLs, downloads, local cache, module loading and fallback | Once; later bootstrap changes still need manual installation |
 | `scriptable/bin-widget.js` | Widget UI; exports `render({ schedule, widgetParameter })` returning a `ListWidget` | No |
-| `data/calendar-b.json` | Calendar data conforming to version 1 | No |
+| `data/calendar.json` | Calendar data conforming to version 1 | No |
 
 ## Configuration and first run
 
@@ -21,7 +21,7 @@ before installing; change them when using a different repository or branch.
 
 ```text
 https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/scriptable/bin-widget.js
-https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/data/calendar-b.json
+https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/data/calendar.json
 ```
 
 Use a branch such as `main` for `REF` to receive future merges. A fixed commit

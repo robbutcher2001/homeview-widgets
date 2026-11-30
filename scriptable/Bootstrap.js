@@ -16,7 +16,7 @@ if (!fm.fileExists(cacheDir)) fm.createDirectory(cacheDir, true);
 const files = {
   code: fm.joinPath(cacheDir, "bin-widget.js"),
   previousCode: fm.joinPath(cacheDir, "bin-widget-previous.js"),
-  schedule: fm.joinPath(cacheDir, "calendar-b.json"),
+  schedule: fm.joinPath(cacheDir, "calendar.json"),
 };
 
 function stampPath(key) { return fm.joinPath(cacheDir, `${key}-checked-at.txt`); }
@@ -96,7 +96,7 @@ await updateIfDue(
   true
 );
 await updateIfDue(
-  "schedule", files.schedule, "data/calendar-b.json",
+  "schedule", files.schedule, "data/calendar.json",
   validateCalendar, false
 );
 

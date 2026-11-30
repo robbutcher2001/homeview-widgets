@@ -16,7 +16,7 @@ Open this folder in VS Code and launch `codex` from its integrated terminal. Cod
 
 1. Ensure [robbutcher2001/homeview-widgets](https://github.com/robbutcher2001/homeview-widgets) is **public** before testing downloads. It is currently private; unauthenticated widget downloads will fail until its visibility changes. This calendar needs no credentials.
 2. Verify `OWNER`, `REPO` and `REF` in `scriptable/Bootstrap.js` **before installing it**. They are configured for `robbutcher2001/homeview-widgets` on `main`. Change them if using a different repository or branch.
-3. Import `scriptable/Bootstrap.js` into Scriptable on your iPhone. Only the bootstrap needs to be installed locally. The first run downloads `scriptable/bin-widget.js` and `data/calendar-b.json` from GitHub.
+3. Import `scriptable/Bootstrap.js` into Scriptable on your iPhone. Only the bootstrap needs to be installed locally. The first run downloads `scriptable/bin-widget.js` and `data/calendar.json` from GitHub.
 4. Add a **small Scriptable widget** to the iPhone Home Screen, select **Bootstrap** as its script, and set its *Widget Parameter* to your **normal bin collection weekday**, e.g. `Thu`. Use `Thu,garden` if you pay for garden-waste collection. Other accepted weekdays: `Mon`, `Tue`, `Wed`, `Fri`.
 5. Run the script in the app once to confirm it reads the schedule. Then test the widget on your iPhone. If HomeView is able to display Scriptable widgets, use the same widget there.
 
@@ -35,13 +35,13 @@ tests/test_validate_schedule.py contract and validator regression tests
 docs/data-contract.md           schema meaning and parser validation
 docs/github-updates.md          download process and loader limitations
 .github/workflows/validate-schedule.yml    PR checks
-data/calendar-b.json            latest council Calendar B schedule
+data/calendar.json            latest council Calendar B schedule
 ```
 
 ## Updating the collection dates next year
 
 1. Retrieve the next **Calendar B** PDF from Reigate & Banstead Council; note the start/end coverage and the coloured weekday types.
-2. Open a PR changing only `data/calendar-b.json`: update `valid_from`, `valid_through`, `coloured_dates`, the `schedule_exceptions` (`no_collection` and `weekend_collection`), and any break/delay periods. Keep `schema_version: 1` and the existing schema properties.
+2. Open a PR changing only `data/calendar.json`: update `valid_from`, `valid_through`, `coloured_dates`, the `schedule_exceptions` (`no_collection` and `weekend_collection`), and any break/delay periods. Keep `schema_version: 1` and the existing schema properties.
 3. GitHub Actions verifies the schema, expected date coverage and exception periods, then runs contract tests and JavaScript syntax checks. This catches missing dates and invalid colours, but **does not verify correctness against the council PDF** — visually review the PR before merging. Use `python scripts/validate_schedule.py /path/to/candidate.json` to validate a parser result before replacing the production file; see the [local setup commands](docs/data-contract.md#validation).
 4. Merge the PR into `main`. The next Scriptable execution after the daily cache expires fetches the new data. If offline, the last valid schedule stays cached.
 
@@ -64,6 +64,6 @@ data/calendar-b.json            latest council Calendar B schedule
 ## API behavior
 
 - Code URL: `https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/scriptable/bin-widget.js`
-- Data URL: `https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/data/calendar-b.json`
+- Data URL: `https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/data/calendar.json`
 - Each is checked only when the loader runs and the last successful update was at least 24 hours ago.
 - The current JSON includes 261 colour-marked dates (including Saturday 2 and 9 January 2027, excluding 25 December 2026 and 1 January 2027) covering 2026-12-01 through 2027-11-30. It is a transcription of the supplied PDF; validation checks consistency, not source accuracy.

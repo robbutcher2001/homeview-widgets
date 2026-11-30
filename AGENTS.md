@@ -23,7 +23,7 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 ### Collection semantics
 
 - Source: **Reigate & Banstead Borough Council, “2027 Recycling and refuse collection dates Calendar B”**, one-page PDF supplied by the user. The colours in the PDF indicate a **collection pattern for every weekday**, not the resident's personal collection weekday. A user's normal weekday must be configured separately.
-- The schedule covers **2026-12-01 through 2027-11-30**. `data/calendar-b.json` is an initial transcription of the PDF; **verify against the PDF rather than presuming the transcription is infallible**. Source PDFs are kept outside the repository at the user's request. Obtain the source separately for visual audits; provenance is recorded in `docs/data-contract.md`. The PDF is not needed at runtime.
+- The schedule covers **2026-12-01 through 2027-11-30**. `data/calendar.json` is an initial transcription of the PDF; **verify against the PDF rather than presuming the transcription is infallible**. Source PDFs are kept outside the repository at the user's request. Obtain the source separately for visual audits; provenance is recorded in `docs/data-contract.md`. The PDF is not needed at runtime.
 - **Green/light green:** `refuse`, `recycling`, `food`, `paper`.
 - **Blue:** `food`, `paper`, plus `garden_waste_paid_members_only`. Only display garden waste for users who subscribe, and omit it during the stated annual suspension.
 - Normal collection day is not yet known. The existing starter accepts a Scriptable Widget Parameter such as `Mon`, `Tue`, `Wed`, `Thu`, `Fri`, optionally followed by `,garden` (e.g. `Thu,garden`). **These are examples, NOT the user's confirmed collection weekday.** Don't hard-code Thursday.
@@ -42,7 +42,7 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 This repository intentionally uses **Scriptable + GitHub**, not a server-side widget backend.
 
 1. `scriptable/Bootstrap.js` is installed **once** as a Scriptable script on the iPhone. This is the only locally maintained entry point.
-2. It loads these public raw GitHub files: `scriptable/bin-widget.js` (UI) and `data/calendar-b.json` (collection schedule), and saves copies using Scriptable `FileManager.local()`.
+2. It loads these public raw GitHub files: `scriptable/bin-widget.js` (UI) and `data/calendar.json` (collection schedule), and saves copies using Scriptable `FileManager.local()`.
 3. On subsequent widget executions, it checks each remote resource **at most once per ~24 hours** after a *successful* update check; failed checks may retry on a later widget execution. Distinguish this data-update cadence from the widget's visual refresh cadence.
 4. When offline or GitHub is unreachable, continue rendering from previously validated local files. On a first run without a valid cache, show a clear setup/download error instead of a blank widget.
 5. The downloaded renderer exports `module.exports.render = async ({ schedule, widgetParameter }) => ListWidget`; the loader calls it via Scriptable `importModule()`.
@@ -55,7 +55,7 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 ## 4. Data contract and yearly update process
 
 - `schema/calendar.schema.json` is a **JSON Schema 2020-12** contract. `schema_version: 1` must remain stable unless a deliberate, backwards-compatible migration or coordinated loader update is implemented.
-- `data/calendar-b.json` has fields:
+- `data/calendar.json` has fields:
   - `schema_version` (1), `calendar` (identifies Calendar B), `valid_from`, `valid_through` (inclusive ISO dates).
   - `types` mapping `green` and `blue` to service identifiers.
   - `coloured_dates` mapping collection-pattern dates (`YYYY-MM-DD`) to `green` or `blue`.
@@ -75,7 +75,7 @@ AGENTS.md                           This Codex brief; keep it current.
 README.md                           Human setup, publishing and user-facing caveats.
 scriptable/Bootstrap.js             One-time Scriptable-installed loader/cache/entry point.
 scriptable/bin-widget.js            GitHub-hosted renderer, using Scriptable APIs.
-data/calendar-b.json                Colour-coded 2026–27 Calendar B schedule.
+data/calendar.json                Colour-coded 2026–27 Calendar B schedule.
 schema/calendar.schema.json         Versioned schedule JSON Schema.
 scripts/validate_schedule.py        JSON Schema + semantic consistency validation.
 scripts/check_javascript.cjs        Parse Scriptable JS without executing it (dev-only Node).

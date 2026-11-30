@@ -4,7 +4,7 @@
 2020-12 contract for the PDF parser's output. It contains no fixed year, coverage
 duration, or assumed alternating pattern. The 2027/2028 PDF should produce the
 same fields with its own explicit dates. Keep the runtime filename
-`data/calendar-b.json` stable so installed widgets find the replacement.
+`data/calendar.json` stable so installed widgets find the replacement.
 
 ## Fields and meaning
 
@@ -48,7 +48,7 @@ node scripts/check_javascript.cjs
 To validate a future parser result before replacing the production file:
 
 ```sh
-.venv/bin/python scripts/validate_schedule.py /path/to/candidate-calendar-b.json
+.venv/bin/python scripts/validate_schedule.py /path/to/candidate-calendar.json
 ```
 
 The validator enables `FormatChecker`: in JSON Schema 2020-12, `format: date`
@@ -80,7 +80,7 @@ widget. Obtain the relevant source PDF separately when reviewing calendar change
 1. Obtain the correct Calendar B PDF and check its printed coverage and legend.
 2. Transcribe explicit colour marks and source exception periods. Do not calculate
    an alternating pattern or carry last year's holiday rules forward.
-3. Validate the result, then put it at `data/calendar-b.json` in a PR.
+3. Validate the result, then put it at `data/calendar.json` in a PR.
 4. Review every coloured date and the notes visually against the PDF, then merge
    after CI passes. Validation cannot detect a plausible but incorrectly copied colour.
 5. Installed bootstraps fetch the new JSON at a later successful update check.

@@ -76,7 +76,7 @@ def validate_schedule(schedule):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('schedule', nargs='?', type=Path, default=ROOT / 'data/calendar-b.json')
+    parser.add_argument('schedule', nargs='?', type=Path, default=ROOT / 'data/calendar.json')
     args = parser.parse_args()
     try:
         schedule = load_schedule(args.schedule)

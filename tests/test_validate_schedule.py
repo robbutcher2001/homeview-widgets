@@ -14,7 +14,7 @@ from scripts.validate_schedule import ROOT, load_schedule, validate_schedule
 
 class CalendarContractTests(unittest.TestCase):
     def setUp(self):
-        self.schedule = load_schedule(ROOT / 'data/calendar-b.json')
+        self.schedule = load_schedule(ROOT / 'data/calendar.json')
 
     def reject(self, schedule):
         with self.assertRaises((ValueError, ValidationError)):
@@ -77,7 +77,7 @@ class CalendarContractTests(unittest.TestCase):
         del self.schedule['coloured_dates']['2027-01-11']
         self.reject(self.schedule)
         for key in ('2027-01-10', '2026-12-25', '2027-12-01'):
-            schedule = load_schedule(ROOT / 'data/calendar-b.json')
+            schedule = load_schedule(ROOT / 'data/calendar.json')
             schedule['coloured_dates'][key] = 'green'
             self.reject(schedule)
 
@@ -104,7 +104,7 @@ class CalendarContractTests(unittest.TestCase):
         ):
             for a, b in (('2027-01-09', '2026-12-25'),
                          ('2028-01-01', '2028-01-15')):
-                schedule = load_schedule(ROOT / 'data/calendar-b.json')
+                schedule = load_schedule(ROOT / 'data/calendar.json')
                 schedule[field] = {first: a, last: b}
                 self.reject(schedule)
 
