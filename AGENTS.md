@@ -4,7 +4,7 @@ Read this file and `README.md` before editing the repository. This is the projec
 
 ## 1. Goal and user experience
 
-Build a low-maintenance **Scriptable iOS Home Screen widget** intended to run in one of the small, square third-party widget slots of an **Apple HomeView standard Modular face** in the kitchen. It should show the **next household bin collection date and which bins/services are due**. The user must not need to paste revised widget JavaScript or new calendars into Scriptable every year. Updating the council schedule should be a GitHub PR to data files, validated by CI; merging it should cause the widget to adopt the new dates at its next successful update check.
+Build a low-maintenance **Scriptable iOS Home Screen widget** intended to run in one of the small, square third-party widget slots of an **Apple HomeView standard Modular face** in the kitchen. It should show **when to put the bins out on Thursday night and which bins/services are due**, without a separate Friday collection-date row. The user must not need to paste revised widget JavaScript or new calendars into Scriptable every year. Updating the council schedule should be a GitHub PR to data files, validated by CI; merging it should cause the widget to adopt the new dates at its next successful update check.
 
 The user is technically experienced and develops in an IDE using **Codex CLI**. Priorities: a small reliable UI, accuracy, a well-defined JSON contract, straightforward maintenance, privacy, and graceful offline behavior. Do not turn this into a large server, account-based app, or cloud backend; GitHub's public raw files are sufficient for distribution.
 
@@ -13,9 +13,10 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 ### Widget display
 
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
-- Show **Bins**, the **next nominal Friday collection date** (UK style, e.g. `Fri 15 Jan`) and a readable summary of what to put out. The reminder is **Put out tomorrow night** on the Wednesday before that Friday, **Put out tonight** on Thursday, otherwise **Put out Thu night**. Use local calendar-day comparisons against the selected collection's preceding Thursday; missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption and label the date **Nominal**.
+- Show **Bins**, a prominent Thursday-night put-out reminder and a readable summary of services. Omit the separate Friday collection-date row. The reminder is **Put out tomorrow night** on the Wednesday before the selected Friday, **Put out tonight** on Thursday, otherwise **Put out Thu night**. Use local calendar-day comparisons against the selected collection's preceding Thursday; missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
 - Centre the content block vertically and horizontally; use balanced flexible spacers. Each text line and the icon must have its own horizontal row with flexible spacers before and after. Scriptable's `centerAlignText()` has no effect inside stacks. The user observed left-aligned text in the earlier iPhone rendering; visually verify this corrected layout on a device.
 - Keep the visual design simple: dark navy background (currently `#192536`), high-contrast type, restrained green/blue accents, no lengthy text overflowing the square. Make the actual bin names clear; colour alone is insufficient.
+- Display **Food + paper** in orange (`#FFB35C`) on both patterns; keep **Refuse + recycling** green. These UI accents do not change the source calendar's green/blue pattern meanings.
 - Show a compact green outline bin icon above **Bins**, using the local `trash` SF Symbol with no external image fetch.
 - Show an actionable fallback when the schedule is unavailable/expired or the current date is beyond its covered period. **Never invent future pickup dates by extrapolating the alternation.**
 - In an exceptional holiday window, show an obvious warning rather than confidently claiming a precise pickup date that the council PDF does not specify.
@@ -27,9 +28,9 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 - The schedule covers **2026-12-01 through 2027-11-30**. `data/calendar.json` is an initial transcription of the PDF; **verify against the PDF rather than presuming the transcription is infallible**. Source PDFs are kept outside the repository at the user's request. Obtain the source separately for visual audits; provenance is recorded in `docs/data-contract.md`. The PDF is not needed at runtime.
 - **Green/light green:** `refuse`, `recycling`, `food`, `paper`.
 - **Blue:** `food`, `paper`, plus `garden_waste_paid_members_only`. The user has confirmed this household subscribes: include garden waste automatically when due, with no subscription flag. During the annual suspension, show **Garden waste paused** rather than listing it as due. Preserve the source service identifier in JSON.
-- The user has confirmed **Friday collection, bins out Thursday night**. Hard-code Friday (`getDay() === 5`) in the renderer and show the normal Thursday-night reminder. No Widget Parameter is needed; ignore old parameters. Select Friday colour entries, not Thursday entries. Do not infer exact holiday replacement dates from this normal routine.
+- The user has confirmed **Friday collection, bins out Thursday night**, and wants the UI to focus only on Thursday night. Keep Friday (`getDay() === 5`) for internal calendar selection and derive its preceding Thursday. No Widget Parameter is needed; ignore old parameters. Select Friday colour entries, not Thursday entries. Do not infer exact holiday replacement dates from this normal routine.
 - Use the explicit `coloured_dates` entries rather than calculating alternating weeks from a formula; council calendars can include exceptions.
-- Be careful with local UK dates and year/month boundaries: parse `YYYY-MM-DD` as a local calendar day (use a noon local time if needed), not as UTC midnight that might shift a date. Today counts as an upcoming date until a later policy is defined.
+- Be careful with local UK dates and year/month boundaries: parse `YYYY-MM-DD` as a local calendar day (use a noon local time if needed), not as UTC midnight that might shift a date. Thursday put-out dates count until the end of that local day; Friday advances to the next put-out week.
 - Explicit exceptional-period notes from the 2027 PDF:
   - **25 December 2026–9 January 2027:** collections may run **1–3 days later**; do not guess individual household replacement dates.
   - Collection crews work **Saturday 2 and Saturday 9 January 2027**.
@@ -93,7 +94,7 @@ Current repository has Python contract tests, JavaScript syntax checks, renderer
 ## 6. Acceptance criteria / definition of done
 
 - [ ] The one-time bootstrap installs in Scriptable and a small widget can select it with no Widget Parameter.
-- [ ] The widget correctly displays the next Friday collection and Thursday-night reminder, including automatic garden waste and annual pauses, and month/year boundaries.
+- [ ] The widget correctly displays the next Thursday-night reminder using Friday's services internally, including automatic garden waste and annual pauses, and month/year boundaries.
 - [ ] The UI is horizontally/vertically centred, readable without truncation on a small widget, and doesn't depend on colour alone.
 - [ ] The widget never displays an unsupported or fabricated pickup date, notably during the stated December/January disruption.
 - [ ] Invalid or unavailable downloaded code/data does not wipe the last usable cache; first-run failure provides a helpful message.

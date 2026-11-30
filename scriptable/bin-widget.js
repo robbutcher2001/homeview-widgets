@@ -30,9 +30,13 @@ function fromDateKey(key) {
   return new Date(year, month - 1, day, 12, 0, 0);
 }
 
-function putOutReminder(today, collectionKey) {
+function putOutDate(collectionKey) {
   const collection = fromDateKey(collectionKey);
-  const putOut = new Date(collection.getFullYear(), collection.getMonth(), collection.getDate() - 1, 12);
+  return new Date(collection.getFullYear(), collection.getMonth(), collection.getDate() - 1, 12);
+}
+
+function putOutReminder(today, collectionKey) {
+  const putOut = putOutDate(collectionKey);
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12);
   const putOutKey = localDateKey(putOut);
   if (putOutKey === localDateKey(today)) return "Put out tonight";
@@ -67,7 +71,8 @@ module.exports.render = async ({ schedule }) => {
   const now = new Date();
   const today = localDateKey(now);
   const next = Object.keys(schedule.coloured_dates)
-    .filter((key) => key >= today && fromDateKey(key).getDay() === COLLECTION_WEEKDAY)
+    .filter((key) => fromDateKey(key).getDay() === COLLECTION_WEEKDAY &&
+      localDateKey(putOutDate(key)) >= today)
     .sort()[0];
 
   if (!next) {
@@ -76,22 +81,18 @@ module.exports.render = async ({ schedule }) => {
     text(content, "Update calendar", 11, "#D1DBE6");
   } else {
     const colour = schedule.coloured_dates[next];
-    const date = fromDateKey(next);
-    const monthName = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
     const delayed = schedule.delayed_pickup_period;
     const disrupted = delayed && today <= delayed.through &&
       (today >= delayed.from || (next >= delayed.from && next <= delayed.through));
-    text(content, `${disrupted ? "Nominal " : ""}Fri ${date.getDate()} ${monthName}`, 17, "#FFFFFF", true);
-    content.addSpacer(3);
     // A normal Thursday reminder must not imply a known replacement holiday date.
     text(content, disrupted ? "Holiday delay: check council" : putOutReminder(now, next),
-      disrupted ? 9 : 11, disrupted ? "#FFCA72" : "#D1DBE6");
-    content.addSpacer(5);
+      disrupted ? 12 : 17, disrupted ? "#FFCA72" : "#FFFFFF", !disrupted);
+    content.addSpacer(7);
     if (colour === "green") {
       text(content, "Refuse + recycling", 12, "#9BD09A");
-      text(content, "Food + paper", 11, "#D1DBE6");
+      text(content, "Food + paper", 11, "#FFB35C");
     } else {
-      text(content, "Food + paper", 12, "#8EBFFF");
+      text(content, "Food + paper", 12, "#FFB35C");
       const breakDates = schedule.garden_waste_break;
       const duringBreak = breakDates && next >= breakDates.start && next < breakDates.resume;
       text(content, duringBreak ? "Garden waste paused" : "+ Garden waste", 11,

@@ -43,9 +43,9 @@ async function render(today, widgetParameter, schedule = calendar, hasSymbol = t
   return { texts, images };
 }
 
-test('Friday collection and garden waste need no widget parameter', async () => {
+test('Thursday-night reminder and garden waste need no widget parameter or Friday date', async () => {
   const { texts } = await render([2027, 0, 18]);
-  assert.ok(texts.includes('Fri 22 Jan'));
+  assert.ok(!texts.some((value) => /Fri|Nominal/.test(value)));
   assert.ok(texts.includes('Put out Thu night'));
   assert.ok(texts.includes('+ Garden waste'));
   assert.ok(texts.includes('Food + paper'));
@@ -53,21 +53,20 @@ test('Friday collection and garden waste need no widget parameter', async () => 
 
 test('green week retains its service list without claiming garden is due', async () => {
   const { texts } = await render([2027, 0, 11]);
-  assert.ok(texts.includes('Fri 15 Jan'));
   assert.ok(texts.includes('Refuse + recycling'));
   assert.ok(!texts.some((text) => text.includes('Garden')));
 });
 
 test('annual suspension is shown as paused rather than due', async () => {
-  const { texts } = await render([2027, 0, 8]);
+  const { texts } = await render([2027, 0, 7]);
   assert.ok(texts.includes('Garden waste paused'));
   assert.ok(!texts.includes('+ Garden waste'));
 });
 
 test('break includes its start and excludes its resume date', async () => {
   const schedule = { ...calendar, garden_waste_break: { start: '2027-01-08', resume: '2027-01-22' } };
-  assert.ok((await render([2027, 0, 8], undefined, schedule)).texts.includes('Garden waste paused'));
-  assert.ok((await render([2027, 0, 22], undefined, schedule)).texts.includes('+ Garden waste'));
+  assert.ok((await render([2027, 0, 7], undefined, schedule)).texts.includes('Garden waste paused'));
+  assert.ok((await render([2027, 0, 21], undefined, schedule)).texts.includes('+ Garden waste'));
 });
 
 test('legacy weekday parameters cannot override Friday', async () => {
@@ -77,16 +76,24 @@ test('legacy weekday parameters cannot override Friday', async () => {
   }
 });
 
-test('Thursday says tonight for Friday services; Friday counts until the day ends', async () => {
-  for (const day of [3, 4]) {
+test('Thursday says tonight and Friday advances to the next put-out week', async () => {
+  const thursday = await render([2026, 11, 3]);
+  assert.ok(thursday.texts.includes('Refuse + recycling'));
+  assert.ok(thursday.texts.includes('Put out tonight'));
+  for (const day of [4, 5]) {
     const { texts } = await render([2026, 11, day]);
-    assert.ok(texts.includes('Fri 4 Dec'));
-    assert.ok(texts.includes('Refuse + recycling'));
-    assert.ok(texts.includes(day === 3 ? 'Put out tonight' : 'Put out Thu night'));
+    assert.ok(!texts.includes('Refuse + recycling'));
+    assert.ok(texts.includes('+ Garden waste'));
+    assert.ok(texts.includes('Put out Thu night'));
   }
-  const saturday = await render([2026, 11, 5]);
-  assert.ok(saturday.texts.includes('Fri 11 Dec'));
-  assert.ok(saturday.texts.includes('+ Garden waste'));
+});
+
+test('bin selection still uses Friday colour when Thursday has a different pattern', async () => {
+  const schedule = { ...calendar, coloured_dates: { ...calendar.coloured_dates, '2027-01-21': 'green' } };
+  const { texts } = await render([2027, 0, 21], undefined, schedule);
+  assert.ok(texts.includes('Put out tonight'));
+  assert.ok(texts.includes('+ Garden waste'));
+  assert.ok(!texts.includes('Refuse + recycling'));
 });
 
 test('Wednesday says tomorrow night and Thursday says tonight across month boundaries', async () => {
@@ -113,7 +120,7 @@ test('relative reminder is tied to the selected Friday, not just today\'s weekda
   delete schedule.coloured_dates['2026-12-04'];
   for (const day of [2, 3]) {
     const { texts } = await render([2026, 11, day], undefined, schedule);
-    assert.ok(texts.includes('Fri 11 Dec'));
+    assert.ok(texts.includes('+ Garden waste'));
     assert.ok(texts.includes('Put out Thu night'));
     assert.ok(!texts.includes('Put out tonight'));
     assert.ok(!texts.includes('Put out tomorrow night'));
@@ -128,23 +135,23 @@ test('holiday warnings take precedence over Wednesday and Thursday reminders', a
   }
 });
 
-test('Friday selection crosses month and year boundaries using explicit dates', async () => {
-  assert.ok((await render([2027, 0, 30])).texts.includes('Fri 5 Feb'));
+test('put-out selection crosses month and year boundaries using explicit dates', async () => {
+  assert.ok((await render([2027, 0, 30])).texts.includes('+ Garden waste'));
   const newYear = await render([2026, 11, 31]);
-  assert.ok(newYear.texts.includes('Nominal Fri 8 Jan'));
+  assert.ok(newYear.texts.includes('Garden waste paused'));
   assert.ok(newYear.texts.includes('Holiday delay: check council'));
   assert.ok(!newYear.texts.includes('Put out Thu night'));
 });
 
 test('holiday warning remains while disruption is ongoing even if next Friday is later', async () => {
   const { texts } = await render([2027, 0, 9]);
-  assert.ok(texts.includes('Nominal Fri 15 Jan'));
+  assert.ok(!texts.some((value) => /Fri|Nominal/.test(value)));
   assert.ok(texts.includes('Holiday delay: check council'));
   assert.ok(!texts.includes('Put out Thu night'));
 });
 
 test('calendar exhaustion does not invent another Friday or a put-out reminder', async () => {
-  for (const today of [[2027, 10, 30], [2027, 11, 1]]) {
+  for (const today of [[2027, 10, 26], [2027, 10, 30], [2027, 11, 1]]) {
     const { texts } = await render(today);
     assert.ok(texts.includes('No dates'));
     assert.ok(texts.includes('Update calendar'));

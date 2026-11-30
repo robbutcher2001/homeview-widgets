@@ -29,10 +29,12 @@ reference would pin the widget to that revision. No token or GitHub API is neede
 for these public raw URLs.
 
 Run Bootstrap in Scriptable while online, then select it in a small Home Screen
-widget. Leave Widget Parameter empty: the renderer fixes collection to Friday
-and shows a Thursday-night reminder for normal collections: **Put out tomorrow
+widget. Leave Widget Parameter empty: the renderer shows a Thursday-night
+reminder for normal collections, with no collection-date row: **Put out tomorrow
 night** on Wednesday, **Put out tonight** on Thursday, otherwise **Put out Thu
-night**. Relative wording is based on the Thursday before the selected Friday.
+night**. Internally it selects Friday's calendar entry and derives Thursday's
+put-out date. Relative wording follows that date; after Thursday ends it advances
+to the next put-out week.
 Holiday warnings replace the reminder. This household subscribes
 to garden waste; the renderer includes it automatically when due and reports its
 annual pause. Household settings live in the renderer, separate from council data.

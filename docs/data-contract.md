@@ -31,8 +31,11 @@ These are local calendar days, without a time or UTC offset. The renderer should
 parse components as local dates, using noon to avoid midnight/DST issues. A
 colour-marked date in a disruption window does not assure a household pickup on
 that date. Weekend entries do not map a resident's normal weekday to a replacement
-date. The renderer fixes this household's collection day to Friday and reminds
-them to put bins out Thursday night. It selects Friday's colour, never Thursday's.
+date. The renderer shows a Thursday-night put-out reminder without a Friday date
+row. It still uses this household's Friday collection entries internally and
+selects Friday's colour, never Thursday's. Thursday counts until its local day
+ends; Friday advances to the next put-out week. UI accent colours do not alter
+the PDF's `green`/`blue` pattern meanings.
 Household settings are separate from this year-independent data contract.
 The garden service identifier preserves the council's membership condition;
 this household has confirmed membership, so the renderer needs no subscription
