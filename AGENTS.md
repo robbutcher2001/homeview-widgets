@@ -44,14 +44,14 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 
 1. `scriptable/Bootstrap.js` is installed **once** as a Scriptable script on the iPhone. This is the only locally maintained entry point.
 2. It loads these public raw GitHub files: `scriptable/bin-widget.js` (UI) and `data/calendar.json` (collection schedule), and saves copies using Scriptable `FileManager.local()`.
-3. On subsequent widget executions, it checks each remote resource **at most once per ~24 hours** after a *successful* update check; failed checks may retry on a later widget execution. Distinguish this data-update cadence from the widget's visual refresh cadence.
+3. On subsequent background widget executions, it checks each remote resource **at most once per ~24 hours** after a *successful* update check; failed checks may retry on a later widget execution. Running Bootstrap inside the Scriptable app (`config.runsInApp`) explicitly forces an immediate check of both resources, enabling testing without waiting for the daily cache. Distinguish this data-update cadence from the widget's visual refresh cadence. Older installed bootstraps need a one-time replacement to gain manual refresh support.
 4. When offline or GitHub is unreachable, continue rendering from previously validated local files. On a first run without a valid cache, show a clear setup/download error instead of a blank widget.
 5. The downloaded renderer exports `module.exports.render = async ({ schedule }) => ListWidget`; the loader calls it via Scriptable `importModule()`. Older bootstraps passing extra properties remain compatible with this renderer.
 6. The widget currently asks iOS for a refresh in approximately **one hour**. HomeView and iOS decide actual execution times, so **neither hourly widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates.
 7. Publishing new calendar dates should require: update the JSON in a branch, open a PR, pass schema/semantic tests, human-check the council PDF, then merge to the default branch. No manual change on the iPhone.
 8. Publishing UI changes should similarly be a PR changing `scriptable/bin-widget.js`; after merging, a later successful widget execution downloads the code.
 9. The loader should validate downloaded data **before** replacing the good cache; ideally use a safe temp/replace strategy. It should reject malformed/unexpected code and avoid destroying a working renderer. The current implementation makes an initial rollback attempt; assess its limitations and strengthen it before production.
-10. Prefer a stable public GitHub repo + protected default branch. `Bootstrap.js` is configured from the verified origin: `OWNER = 'robbutcher2001'`, `REPO = 'homeview-widgets'`, `REF = 'main'`. The repository is currently private and must become public before unauthenticated widget downloads work. Never invent GitHub settings; verify them before installation.
+10. Prefer a stable public GitHub repo + protected default branch. `Bootstrap.js` is configured from the verified origin: `OWNER = 'robbutcher2001'`, `REPO = 'homeview-widgets'`, `REF = 'main'`. The repository is public and raw renderer downloads have been verified without authentication. Never invent GitHub settings; verify them before installation.
 
 ## 4. Data contract and yearly update process
 
@@ -82,12 +82,13 @@ scripts/validate_schedule.py        JSON Schema + semantic consistency validatio
 scripts/check_javascript.cjs        Parse Scriptable JS without executing it (dev-only Node).
 tests/test_validate_schedule.py     Contract/validator regression tests, including 2028 leap day.
 tests/bin-widget.test.cjs           Renderer behaviour tests with minimal Scriptable mocks.
+tests/bootstrap.test.cjs            Manual/daily refresh and offline tests with in-memory APIs.
 docs/data-contract.md               Field semantics, validation and annual parser workflow.
 docs/github-updates.md              Current download process and planned cache safeguards.
 .github/workflows/validate-schedule.yml   GitHub Actions PR/main validation.
 ```
 
-Current repository has Python contract tests, JavaScript syntax checks and renderer behaviour tests with minimal Scriptable mocks in CI. There is **no device/layout simulator or automated loader behaviour coverage**. The loader still uses basic on-device data validation and direct cache writes; `docs/github-updates.md` records the gaps and candidate-promotion plan. Do not say the widget was tested on HomeView: **the user's HomeView device had not yet arrived at the time this starter was created**. The user's Scrypted snapshot widget and parking JSON widget were working in Scriptable on an iPhone, but they are *separate projects* and do not establish HomeView compatibility.
+Current repository has Python contract tests, JavaScript syntax checks, renderer tests and basic loader refresh/offline tests with Scriptable mocks in CI. There is **no device/layout simulator**, and cache corruption, invalid downloads and rollback still need broader coverage. The loader still uses basic on-device data validation and direct cache writes; `docs/github-updates.md` records the gaps and candidate-promotion plan. Do not say the widget was tested on HomeView: **the user's HomeView device had not yet arrived at the time this starter was created**. The user's Scrypted snapshot widget and parking JSON widget were working in Scriptable on an iPhone, but they are *separate projects* and do not establish HomeView compatibility.
 
 ## 6. Acceptance criteria / definition of done
 

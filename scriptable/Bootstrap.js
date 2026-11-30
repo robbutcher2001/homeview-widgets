@@ -22,6 +22,8 @@ const files = {
 
 function stampPath(key) { return fm.joinPath(cacheDir, `${key}-checked-at.txt`); }
 function due(key, path) {
+  // Running in the app is an explicit refresh; background widgets keep daily checks.
+  if (config.runsInApp) return true;
   if (!fm.fileExists(path)) return true;
   const stamp = stampPath(key);
   if (!fm.fileExists(stamp)) return true;

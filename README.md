@@ -14,11 +14,11 @@ Open this folder in VS Code and launch `codex` from its integrated terminal. Cod
 
 ## How to install
 
-1. Ensure [robbutcher2001/homeview-widgets](https://github.com/robbutcher2001/homeview-widgets) is **public** before testing downloads. It is currently private; unauthenticated widget downloads will fail until its visibility changes. This calendar needs no credentials.
+1. Use the public [robbutcher2001/homeview-widgets](https://github.com/robbutcher2001/homeview-widgets) repository. Downloads need no credentials; keep any fork used by this loader public too.
 2. Verify `OWNER`, `REPO` and `REF` in `scriptable/Bootstrap.js` **before installing it**. They are configured for `robbutcher2001/homeview-widgets` on `main`. Change them if using a different repository or branch.
 3. Import `scriptable/Bootstrap.js` into Scriptable on your iPhone. Only the bootstrap needs to be installed locally. The first run downloads `scriptable/bin-widget.js` and `data/calendar.json` from GitHub.
 4. Add a **small Scriptable widget** to the iPhone Home Screen and select **Bootstrap** as its script. Leave *Widget Parameter* empty: this household's collection day is fixed to **Friday**, with a Thursday-night reminder that says **Put out tomorrow night** on Wednesday and **Put out tonight** on Thursday. Garden waste is included automatically when due.
-5. Run the script in the app once to confirm it reads the schedule. Then test the widget on your iPhone. If HomeView is able to display Scriptable widgets, use the same widget there.
+5. Run the script inside the Scriptable app while online to download the latest files immediately and preview the widget. Later app runs also force an update check. Then test the widget on your iPhone. If HomeView is able to display Scriptable widgets, use the same widget there.
 
 No weekday or garden-subscription setup is needed. Any old Widget Parameter is ignored by the current renderer. An older installed bootstrap can still load this renderer; normal renderer updates do not need a fresh bootstrap installation.
 
@@ -33,6 +33,7 @@ scripts/validate_schedule.py    schema + semantic checks (all weekdays present)
 scripts/check_javascript.cjs    syntax checks without executing Scriptable source
 tests/test_validate_schedule.py contract and validator regression tests
 tests/bin-widget.test.cjs       renderer behaviour checks with Scriptable mocks
+tests/bootstrap.test.cjs        manual refresh, daily checks and offline cache tests
 docs/data-contract.md           schema meaning and parser validation
 docs/github-updates.md          download process and loader limitations
 .github/workflows/validate-schedule.yml    PR checks
@@ -72,5 +73,18 @@ provide horizontal centring. The updated layout still needs an iPhone preview.
 
 - Code URL: `https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/scriptable/bin-widget.js`
 - Data URL: `https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/data/calendar.json`
-- Each is checked only when the loader runs and the last successful update was at least 24 hours ago.
+- Home Screen widget executions check each resource when its last successful check was at least 24 hours ago. Running Bootstrap inside the Scriptable app forces an immediate check of both resources, with cached files still used if the request fails.
 - The current JSON includes 261 colour-marked dates (including Saturday 2 and 9 January 2027, excluding 25 December 2026 and 1 January 2027) covering 2026-12-01 through 2027-11-30. It is a transcription of the supplied PDF; validation checks consistency, not source accuracy.
+
+## Seeing an older widget after an update
+
+An old **Set day** prompt or Thursday collection date means an earlier renderer is
+still being displayed. The current renderer has Friday fixed and needs no parameter.
+Normal Home Screen executions can keep the cached renderer until a daily check is
+due. Run Bootstrap inside the Scriptable app while online to force a check.
+
+If the installed bootstrap predates manual refresh support, replace its contents
+once with the current `scriptable/Bootstrap.js`, then run it in the app. Older
+bootstraps apply the daily limit even to app runs. Clearing the widget parameter or
+repeatedly running those older scripts does not bypass their daily cache. If a
+forced check fails, it keeps the cache; check Scriptable's console for the error.

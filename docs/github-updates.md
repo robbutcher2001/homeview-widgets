@@ -14,8 +14,8 @@ repository. The widget runs that bootstrap whenever iOS executes it.
 
 The bootstrap is configured for
 [`robbutcher2001/homeview-widgets`](https://github.com/robbutcher2001/homeview-widgets),
-branch `main`, matching this checkout's origin. The repository is currently private;
-make it public before testing unauthenticated widget downloads. Keep credentials
+branch `main`, matching this checkout's origin. The repository is public, so widget
+downloads need no authentication. Keep credentials
 and household addresses out of published files. Verify `OWNER`, `REPO` and `REF`
 before installing; change them when using a different repository or branch.
 
@@ -46,8 +46,9 @@ The green outline bin icon uses Scriptable's local
 
 1. Use `FileManager.local()` to create `homeview-bin-widget-cache` under its local
    documents directory.
-2. For each resource, check if its cache is missing or its last successful check
-   was at least 24 hours ago. Fetch it with `Request.loadString()` when due.
+2. When running inside the Scriptable app (`config.runsInApp`), check both resources
+   immediately. Background widget runs check if the cache is missing or the last
+   successful check was at least 24 hours ago. Fetch with `Request.loadString()`.
 3. Run the starter's validation before writing the downloaded text. Code currently
    only needs to contain `module.exports`. JSON currently gets basic version,
    range-field and colour checks, not the full repository schema/semantic checks.
@@ -67,11 +68,16 @@ The download, local-file and module-loading steps use documented Scriptable APIs
 [importModule](https://docs.scriptable.app/importmodule/).
 
 The renderer asks for another refresh after about an hour; this does not mean it
-downloads every hour. GitHub checks occur only during executions and when due.
+downloads every hour. Background GitHub checks occur only during executions and
+when due; app runs force a check, allowing immediate testing of published changes.
 iOS controls execution timing; `refreshAfterDate` is an earliest refresh request,
 not a guaranteed schedule. See
 [Scriptable's refresh documentation](https://docs.scriptable.app/listwidget/#refreshafterdate).
 HomeView compatibility and refresh behaviour still need device testing.
+
+Older installed bootstraps do not have this app-refresh bypass. Replace Bootstrap
+once with the current source, then run it in Scriptable to refresh cached files.
+This does not change the normal process for future renderer/calendar updates.
 
 ## Publishing updates
 
@@ -113,6 +119,10 @@ The next implementation step should be:
 5. Test first-run offline, failed requests, invalid JSON, missing exports, render
    failure, interrupted writes, cache corruption and adoption of changed files.
    Make setup/download errors actionable on the small widget.
+
+Current loader tests cover immediate app refresh, daily background checks and
+offline fallback using in-memory APIs and test-owned source fixtures. Invalid
+downloads, rollback and interrupted writes still need broader coverage.
 
 The installed bootstrap itself is deliberately not overwritten remotely. Normal
 calendar and renderer updates use the mechanism above; fixes to the bootstrap
