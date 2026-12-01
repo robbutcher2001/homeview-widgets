@@ -3,6 +3,8 @@
 
 // This household's collection is Friday; bins go out on Thursday night.
 const COLLECTION_WEEKDAY = 5;
+const STATUS_COLOR = "#9BD09A";
+const WARNING_COLOR = "#FFCA72";
 
 function text(stack, value, size, color, bold) {
   // Scriptable ignores text alignment inside stacks. Centre each row with spacers.
@@ -39,9 +41,9 @@ function putOutReminder(today, collectionKey) {
   const putOut = putOutDate(collectionKey);
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12);
   const putOutKey = localDateKey(putOut);
-  if (putOutKey === localDateKey(today)) return "Put out tonight";
-  if (putOutKey === localDateKey(tomorrow)) return "Put out tomorrow night";
-  return "Put out Thu night";
+  if (putOutKey === localDateKey(today)) return "Tonight";
+  if (putOutKey === localDateKey(tomorrow)) return "Tomorrow night";
+  return "Thursday night";
 }
 
 module.exports.render = async ({ schedule }) => {
@@ -66,7 +68,7 @@ module.exports.render = async ({ schedule }) => {
   }
 
   text(content, "Bins", 22, "#FFFFFF", true);
-  content.addSpacer(7);
+  content.addSpacer(14);
 
   const now = new Date();
   const today = localDateKey(now);
@@ -76,9 +78,9 @@ module.exports.render = async ({ schedule }) => {
     .sort()[0];
 
   if (!next) {
-    text(content, "No dates", 17, "#FFCA72", true);
+    text(content, "No dates", 17, WARNING_COLOR, true);
     content.addSpacer(4);
-    text(content, "Update calendar", 11, "#D1DBE6");
+    text(content, "Update calendar", 11, WARNING_COLOR);
   } else {
     const colour = schedule.coloured_dates[next];
     const delayed = schedule.delayed_pickup_period;
@@ -86,17 +88,17 @@ module.exports.render = async ({ schedule }) => {
       (today >= delayed.from || (next >= delayed.from && next <= delayed.through));
     // A normal Thursday reminder must not imply a known replacement holiday date.
     text(content, disrupted ? "Holiday delay: check council" : putOutReminder(now, next),
-      disrupted ? 12 : 17, disrupted ? "#FFCA72" : "#FFFFFF", !disrupted);
-    content.addSpacer(7);
+      disrupted ? 12 : 17, disrupted ? WARNING_COLOR : "#FFFFFF", true);
+    content.addSpacer(10);
     if (colour === "green") {
-      text(content, "Refuse + recycling", 12, "#9BD09A");
-      text(content, "Food + paper", 11, "#FFB35C");
+      text(content, "Refuse + recycling", 12, STATUS_COLOR);
+      text(content, "Food + paper", 11, STATUS_COLOR);
     } else {
-      text(content, "Food + paper", 12, "#FFB35C");
+      text(content, "Food + paper", 12, STATUS_COLOR);
       const breakDates = schedule.garden_waste_break;
       const duringBreak = breakDates && next >= breakDates.start && next < breakDates.resume;
       text(content, duringBreak ? "Garden waste paused" : "+ Garden waste", 11,
-        duringBreak ? "#FFCA72" : "#D1DBE6");
+        duringBreak ? WARNING_COLOR : STATUS_COLOR);
     }
   }
 

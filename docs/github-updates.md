@@ -30,9 +30,9 @@ for these public raw URLs.
 
 Run Bootstrap in Scriptable while online, then select it in a small Home Screen
 widget. Leave Widget Parameter empty: the renderer shows a Thursday-night
-reminder for normal collections, with no collection-date row: **Put out tomorrow
-night** on Wednesday, **Put out tonight** on Thursday, otherwise **Put out Thu
-night**. Internally it selects Friday's calendar entry and derives Thursday's
+reminder for normal collections, with no collection-date row: **Tomorrow night**
+on Wednesday, **Tonight** on Thursday, otherwise **Thursday night**. Internally
+it selects Friday's calendar entry and derives Thursday's
 put-out date. Relative wording follows that date; after Thursday ends it advances
 to the next put-out week.
 Holiday warnings replace the reminder. This household subscribes

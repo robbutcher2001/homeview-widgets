@@ -17,7 +17,7 @@ Open this folder in VS Code and launch `codex` from its integrated terminal. Cod
 1. Use the public [robbutcher2001/homeview-widgets](https://github.com/robbutcher2001/homeview-widgets) repository. Downloads need no credentials; keep any fork used by this loader public too.
 2. Verify `OWNER`, `REPO` and `REF` in `scriptable/Bootstrap.js` **before installing it**. They are configured for `robbutcher2001/homeview-widgets` on `main`. Change them if using a different repository or branch.
 3. Import `scriptable/Bootstrap.js` into Scriptable on your iPhone. Only the bootstrap needs to be installed locally. The first run downloads `scriptable/bin-widget.js` and `data/calendar.json` from GitHub.
-4. Add a **small Scriptable widget** to the iPhone Home Screen and select **Bootstrap** as its script. Leave *Widget Parameter* empty. The widget focuses on **Thursday night**: **Put out tomorrow night** on Wednesday, **Put out tonight** on Thursday, otherwise **Put out Thu night**. Garden waste is included automatically when due.
+4. Add a **small Scriptable widget** to the iPhone Home Screen and select **Bootstrap** as its script. Leave *Widget Parameter* empty. The widget focuses on **Thursday night**: **Tomorrow night** on Wednesday, **Tonight** on Thursday, otherwise **Thursday night**. Garden waste is included automatically when due.
 5. Run the script inside the Scriptable app while online to download the latest files immediately and preview the widget. Later app runs also force an update check. Then test the widget on your iPhone. If HomeView is able to display Scriptable widgets, use the same widget there.
 
 No weekday or garden-subscription setup is needed. Any old Widget Parameter is ignored by the current renderer. An older installed bootstrap can still load this renderer; normal renderer updates do not need a fresh bootstrap installation.
@@ -59,9 +59,13 @@ data/calendar.json            latest council Calendar B schedule
 ## Widget output
 
 - Green outline bin icon above the title: **Bins** (a local SF Symbol; no image download).
-- Main line: **Put out tomorrow night** on Wednesday, **Put out tonight** on Thursday, otherwise **Put out Thu night**. No separate collection-date row. Relative wording follows the selected collection, so a skipped Friday cannot prompt putting bins out a week early.
-- Green week: **Refuse + recycling** in green / **Food + paper** in orange.
-- Blue week: **Food + paper** in orange / **+ Garden waste** (or **Garden waste paused** during the annual break).
+- Main line: **Tomorrow night** on Wednesday, **Tonight** on Thursday, otherwise **Thursday night**. No separate collection-date row. Relative wording follows the selected collection, so a skipped Friday cannot prompt putting bins out a week early.
+- Green week: **Refuse + recycling** / **Food + paper**, both in green.
+- Blue week: **Food + paper** / **+ Garden waste**, both in green (or **Garden waste paused** in amber during the annual break).
+
+Normal service lines use green (`#9BD09A`). Garden pauses, holiday warnings and
+unavailable-data/setup messages use amber (`#FFCA72`), with explicit wording and
+emphasis. The heading and normal put-out reminder stay white.
 
 Each text line and the icon sit in their own horizontal row with flexible spacers
 on both sides; balanced spacers above and below centre the content vertically.

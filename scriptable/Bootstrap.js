@@ -86,7 +86,7 @@ function fallbackWidget(message) {
   title.centerAlignText();
   const status = widget.addText(message);
   status.font = Font.systemFont(12);
-  status.textColor = Color.gray();
+  status.textColor = new Color("#FFCA72");
   status.centerAlignText();
   widget.addSpacer();
   widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000);
