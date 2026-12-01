@@ -40,11 +40,12 @@ function putOutDate(collectionKey) {
 
 function putOutReminder(today, collectionKey) {
   const putOut = putOutDate(collectionKey);
-  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12);
-  const putOutKey = localDateKey(putOut);
-  if (putOutKey === localDateKey(today)) return "Tonight";
-  if (putOutKey === localDateKey(tomorrow)) return "Tomorrow night";
-  return "Thursday night";
+  // Compare local calendar-day components, not elapsed hours across DST changes.
+  const dayNumber = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  const days = dayNumber(putOut) - dayNumber(today);
+  if (days === 0) return "Tonight";
+  if (days === 1) return "Tomorrow night";
+  return `in ${days} days`;
 }
 
 module.exports.render = async ({ schedule }) => {

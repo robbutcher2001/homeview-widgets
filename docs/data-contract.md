@@ -78,7 +78,8 @@ Tests include a synthetic February/March 2028 fixture with leap day. That fixtur
 checks year independence; it is not a council schedule. CI runs the validator,
 contract tests, mocked renderer checks and JavaScript syntax checks on relevant
 PRs and main-branch pushes. Renderer checks cover fixed Friday selection without
-parameters, relative Thursday-night reminders, month/year boundaries, annual pauses, holiday
+parameters, calendar-day countdowns across DST changes, relative Thursday-night
+reminders, month/year boundaries, annual pauses, holiday
 warnings, exhausted calendars, service lists and the icon. They do not verify
 actual Scriptable layout or device compatibility.
 
