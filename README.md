@@ -65,7 +65,9 @@ data/calendar.json            latest council Calendar B schedule
 
 Normal service lines use green (`#9BD09A`). Garden pauses, holiday warnings and
 unavailable-data/setup messages use amber (`#FFCA72`), with explicit wording and
-emphasis. The heading and normal put-out reminder stay white.
+emphasis. The heading, **Thursday night** and **Tomorrow night** stay white;
+**Tonight** uses warm red (`#FF5C5C`) against the navy background. Holiday
+warnings take priority and remain amber.
 
 Each text line and the icon sit in their own horizontal row with flexible spacers
 on both sides; balanced spacers above and below centre the content vertically.

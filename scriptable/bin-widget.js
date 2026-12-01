@@ -5,6 +5,7 @@
 const COLLECTION_WEEKDAY = 5;
 const STATUS_COLOR = "#9BD09A";
 const WARNING_COLOR = "#FFCA72";
+const TONIGHT_COLOR = "#FF5C5C";
 
 function text(stack, value, size, color, bold) {
   // Scriptable ignores text alignment inside stacks. Centre each row with spacers.
@@ -86,9 +87,11 @@ module.exports.render = async ({ schedule }) => {
     const delayed = schedule.delayed_pickup_period;
     const disrupted = delayed && today <= delayed.through &&
       (today >= delayed.from || (next >= delayed.from && next <= delayed.through));
+    const reminder = putOutReminder(now, next);
+    const reminderColor = reminder === "Tonight" ? TONIGHT_COLOR : "#FFFFFF";
     // A normal Thursday reminder must not imply a known replacement holiday date.
-    text(content, disrupted ? "Holiday delay: check council" : putOutReminder(now, next),
-      disrupted ? 12 : 17, disrupted ? WARNING_COLOR : "#FFFFFF", true);
+    text(content, disrupted ? "Holiday delay: check council" : reminder,
+      disrupted ? 12 : 17, disrupted ? WARNING_COLOR : reminderColor, true);
     content.addSpacer(10);
     if (colour === "green") {
       text(content, "Refuse + recycling", 12, STATUS_COLOR);
