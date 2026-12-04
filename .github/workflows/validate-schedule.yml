@@ -3,9 +3,10 @@ on:
   pull_request:
     paths:
       - 'data/calendar.json'
-      - 'schema/calendar.schema.json'
+      - 'schema/**'
       - 'scripts/validate_schedule.py'
       - 'scripts/check_javascript.cjs'
+      - 'src/**'
       - 'tests/**'
       - 'scriptable/**'
       - '.github/workflows/validate-schedule.yml'
@@ -13,9 +14,10 @@ on:
     branches: [main]
     paths:
       - 'data/calendar.json'
-      - 'schema/calendar.schema.json'
+      - 'schema/**'
       - 'scripts/validate_schedule.py'
       - 'scripts/check_javascript.cjs'
+      - 'src/**'
       - 'tests/**'
       - 'scriptable/**'
       - '.github/workflows/validate-schedule.yml'

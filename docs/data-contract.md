@@ -51,7 +51,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/validate_schedule.py
 .venv/bin/python -m unittest discover -s tests -v
 node scripts/check_javascript.cjs
-node --test tests/*.test.cjs
+TZ=Europe/London node --test tests/*.test.cjs
 ```
 
 To validate a future parser result before replacing the production file:

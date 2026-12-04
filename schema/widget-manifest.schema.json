@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Direct-download Scriptable module manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "entry", "files"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "entry": { "const": "src/app.js" },
+    "files": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(src/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.js|data/calendar\\.json)$"
+      },
+      "allOf": [
+        { "contains": { "const": "src/app.js" } },
+        { "contains": { "const": "data/calendar.json" } }
+      ]
+    }
+  }
+}

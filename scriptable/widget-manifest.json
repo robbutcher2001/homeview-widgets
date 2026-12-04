@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "entry": "src/app.js",
+  "files": [
+    "src/app.js",
+    "src/features/bins/model.js",
+    "src/features/bins/render.js",
+    "src/shared/dates.js",
+    "src/ui/layout.js",
+    "src/ui/theme.js",
+    "data/calendar.json"
+  ]
+}

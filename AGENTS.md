@@ -8,6 +8,14 @@ Build a low-maintenance **Scriptable iOS Home Screen widget** intended to run in
 
 The user is technically experienced and develops in an IDE using **Codex CLI**. Priorities: a small reliable UI, accuracy, a well-defined JSON contract, straightforward maintenance, privacy, and graceful offline behavior. Do not turn this into a large server, account-based app, or cloud backend; GitHub's public raw files are sufficient for distribution.
 
+The user has approved evolving this into **one dynamic widget with four isolated
+features**: bins, packages, trains and drying. The current restructure preserves
+the deployed standalone bin widget while reserving the other feature folders.
+The future display policy is package-only when detected; otherwise trains always,
+drying in daytime and bins on Thursdays, with at most three feature items. That
+policy and live integrations are not active yet. A future household-local Pi
+service is planned, not implemented. See `docs/architecture.md` for boundaries.
+
 ## 2. Product requirements
 
 ### Widget display
@@ -45,14 +53,14 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 This repository intentionally uses **Scriptable + GitHub**, not a server-side widget backend.
 
 1. `scriptable/Bootstrap.js` is installed **once** as a Scriptable script on the iPhone. This is the only locally maintained entry point.
-2. It loads these public raw GitHub files: `scriptable/bin-widget.js` (UI) and `data/calendar.json` (collection schedule), and saves copies using Scriptable `FileManager.local()`.
-3. On subsequent background widget executions, it checks each remote resource **at most once per ~24 hours** after a *successful* update check; failed checks may retry on a later widget execution. Running Bootstrap inside the Scriptable app (`config.runsInApp`) explicitly forces an immediate check of both resources, enabling testing without waiting for the daily cache. Distinguish this data-update cadence from the widget's visual refresh cadence. Older installed bootstraps need a one-time replacement to gain manual refresh support.
+2. It resolves the public GitHub ref to a commit SHA, downloads `scriptable/widget-manifest.json` and its declared `src/` modules plus `data/calendar.json` at that revision, and stages them using Scriptable `FileManager.local()`. There is no build step, package manager or generated artifact. The user explicitly rejects bundling or a local/CI build workflow.
+3. Background widget executions check GitHub **at most once per ~24 hours** after a successful check; failed checks may retry later. Running inside Scriptable (`config.runsInApp`) forces a check. An unchanged commit only refreshes the check timestamp. Distinguish source-update cadence from visual refresh cadence. Older single-file bootstraps need a one-time replacement to adopt module loading; subsequent source/calendar edits need no reinstall.
 4. When offline or GitHub is unreachable, continue rendering from previously validated local files. On a first run without a valid cache, show a clear setup/download error instead of a blank widget.
-5. The downloaded renderer exports `module.exports.render = async ({ schedule }) => ListWidget`; the loader calls it via Scriptable `importModule()`. Older bootstraps passing extra properties remain compatible with this renderer.
+5. The downloaded `src/app.js` exports an async `render({ schedule })` returning a ListWidget, called via Scriptable `importModule()`. Modules use literal relative imports and `module.exports`. Keep `scriptable/bin-widget.js` as legacy hand-written source for older installed bootstraps; it is not a generated artifact.
 6. The widget currently asks iOS for a refresh in approximately **one hour**. HomeView and iOS decide actual execution times, so **neither hourly widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates.
 7. Publishing new calendar dates should require: update the JSON in a branch, open a PR, pass schema/semantic tests, human-check the council PDF, then merge to the default branch. No manual change on the iPhone.
-8. Publishing UI changes should similarly be a PR changing `scriptable/bin-widget.js`; after merging, a later successful widget execution downloads the code.
-9. The loader should validate downloaded data **before** replacing the good cache; ideally use a safe temp/replace strategy. It should reject malformed/unexpected code and avoid destroying a working renderer. The current implementation makes an initial rollback attempt; assess its limitations and strengthen it before production.
+8. Edit widget source under `src/` and add/remove paths in `scriptable/widget-manifest.json` when modules change. Commit source and manifest together. Existing CI checks syntax, dependency coverage and behaviour only; it does not build or publish files. After merging, a successful update downloads the complete source/calendar release.
+9. The loader validates paths, basic data shape and declared imports, then imports and renders a staged candidate before promotion. It saves a previous working release pointer before moving a temporary active pointer into place. This is recoverable staging, not a multi-file atomicity guarantee or a code sandbox. Native file moves and module behaviour still need device validation.
 10. Prefer a stable public GitHub repo + protected default branch. `Bootstrap.js` is configured from the verified origin: `OWNER = 'robbutcher2001'`, `REPO = 'homeview-widgets'`, `REF = 'main'`. The repository is public and raw renderer downloads have been verified without authentication. Never invent GitHub settings; verify them before installation.
 
 ## 4. Data contract and yearly update process
@@ -77,20 +85,33 @@ AGENTS.md                           This Codex brief; keep it current.
 .gitignore                          Avoid committing source PDF/cache artefacts.
 README.md                           Human setup, publishing and user-facing caveats.
 scriptable/Bootstrap.js             One-time Scriptable-installed loader/cache/entry point.
-scriptable/bin-widget.js            GitHub-hosted renderer, using Scriptable APIs.
+scriptable/widget-manifest.json     Declared source paths and entry point.
+scriptable/bin-widget.js            Legacy hand-written renderer for older bootstraps.
+src/app.js                         Source entry point; currently delegates to bins.
+src/features/bins/                 Pure calendar model and Scriptable renderer.
+src/features/packages/             Reserved package feature (not implemented).
+src/features/trains/               Reserved train feature (not implemented).
+src/features/drying/               Reserved drying feature (not implemented).
+src/shared/                        Shared calendar-day helpers.
+src/ui/                            Shared centred layout primitives and palette.
+pi/README.md                       Future Pi service boundary; no server/deployment yet.
 data/calendar.json                Colour-coded 2026–27 Calendar B schedule.
 schema/calendar.schema.json         Versioned schedule JSON Schema.
+schema/widget-manifest.schema.json  Versioned source manifest contract.
 scripts/validate_schedule.py        JSON Schema + semantic consistency validation.
 scripts/check_javascript.cjs        Parse Scriptable JS without executing it (dev-only Node).
 tests/test_validate_schedule.py     Contract/validator regression tests, including 2028 leap day.
 tests/bin-widget.test.cjs           Renderer behaviour tests with minimal Scriptable mocks.
 tests/bootstrap.test.cjs            Manual/daily refresh and offline tests with in-memory APIs.
+tests/bin-model.test.cjs            Selection independent of Scriptable UI globals.
+tests/helpers/module-loader.cjs     Test-only relative Scriptable module loader.
+docs/architecture.md               Direct source loading and future feature migration.
 docs/data-contract.md               Field semantics, validation and annual parser workflow.
 docs/github-updates.md              Current download process and planned cache safeguards.
 .github/workflows/validate-schedule.yml   GitHub Actions PR/main validation.
 ```
 
-Current repository has Python contract tests, JavaScript syntax checks, renderer tests and basic loader refresh/offline tests with Scriptable mocks in CI. There is **no device/layout simulator**, and cache corruption, invalid downloads and rollback still need broader coverage. The loader still uses basic on-device data validation and direct cache writes; `docs/github-updates.md` records the gaps and candidate-promotion plan. Do not say the widget was tested on HomeView: **the user's HomeView device had not yet arrived at the time this starter was created**. The user's Scrypted snapshot widget and parking JSON widget were working in Scriptable on an iPhone, but they are *separate projects* and do not establish HomeView compatibility.
+Current repository has Python contract tests, source syntax/manifest checks, renderer tests and loader tests with Scriptable mocks in CI. Loader tests cover pinned downloads, daily/manual checks, invalid sources/data, interrupted pointer replacement, legacy migration and offline fallback. There is **no device/layout simulator**. On-device calendar validation remains basic; old release directories are retained without automatic cleanup. See `docs/github-updates.md` for remaining limitations. Do not say the widget was tested on HomeView: **the user's HomeView device had not yet arrived at the time this starter was created**. The user's Scrypted snapshot widget and parking JSON widget were working in Scriptable on an iPhone, but they are *separate projects* and do not establish HomeView compatibility.
 
 ## 6. Acceptance criteria / definition of done
 
@@ -107,6 +128,7 @@ Current repository has Python contract tests, JavaScript syntax checks, renderer
 ## 7. Suggested work in the IDE (do these in order)
 
 1. Inspect all current source files and run existing validator before making changes: `python -m pip install 'jsonschema>=4.20,<5' && python scripts/validate_schedule.py`.
+   For JS development use Node 22+, `node scripts/check_javascript.cjs` and `TZ=Europe/London node --test tests/*.test.cjs`. These use only the Node standard library; do not add a build step or generated distribution files.
 2. Review and, where appropriate, refactor pure date/collection-selection logic into testable functions. Extend tests for date boundaries, holiday exceptions and missing schedules. Preserve fixed-Friday selection, Thursday reminder, garden pause and icon coverage. Keep Scriptable-specific UI separate from pure logic where practical.
 3. Review loader correctness around failed updates, validation, atomic writes, stale cache, module-load failure and rollback. Add tests/mocks where practical. **Never execute arbitrary downloaded source from an untrusted URL.**
 4. Keep JS syntax, renderer behaviour and Python contract tests in CI; these run for widget/loader JS changes as well as schema/data changes. Add loader behaviour tests when implementing cache changes.
@@ -116,8 +138,9 @@ Current repository has Python contract tests, JavaScript syntax checks, renderer
 ## 8. Implementation guardrails
 
 - Scriptable's runtime is **not Node.js**. Use its documented APIs (`Request`, `FileManager`, `ListWidget`, `Font`, `Color`, `Size`, `SFSymbol`, `importModule`, `Script`, `config`, `args`). Do not use Node built-ins like `fs`, `process` or CommonJS `require` for runtime features. `module.exports` is specifically used for Scriptable module exports.
+- `src/` contains directly runnable Scriptable modules using literal relative `importModule()` calls and `module.exports`. Keep all widget modules in the manifest. Node tools/tests and future Pi code are separate and must not enter the widget download tree.
 - Avoid hardcoding private URLs, credentials, or household-specific location data.
-- Keep the widget usable without a new app, backend, token or subscription. Don't expand this into a multi-widget platform without asking.
-- Any additional external fetching requires a privacy/security review; the desired cloud dependency is limited to downloading **public GitHub-hosted JS and calendar JSON**. Camera imagery remains local to other separate widgets and isn't part of this repo.
+- The current bin feature needs no new app, backend, token or subscription. The user has approved planning one combined widget and a small Pi package-state service; do not expand this into an account-based app or cloud backend. No live provider is enabled by the structural migration.
+- Any additional external fetching requires a privacy/security review before implementation. The current runtime fetches only **public GitHub commit metadata, a source manifest, JS and calendar JSON**, with no token or household data sent. The metadata lookup pins the source release consistently. Future package text, National Rail and drying/weather features are planned; camera image fetching is not part of the combined widget.
 - Treat the uploaded calendar PDF as the authoritative source for **what it actually states**, and be transparent about uncertainty and holiday exceptions; do not silently replace it with assumed patterns.
 - If a design or functionality change conflicts with an item above, explain the trade-off and update this brief after explicit agreement.

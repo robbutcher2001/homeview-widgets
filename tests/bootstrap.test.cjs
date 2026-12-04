@@ -1,27 +1,52 @@
-// Exercise the full bootstrap with local fixtures and in-memory Scriptable APIs.
+// Full module-aware bootstrap with local fixtures and in-memory Scriptable APIs.
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve, posix } = require('node:path');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
-
+const { createModuleLoader } = require('./helpers/module-loader.cjs');
 const source = readFileSync(resolve(__dirname, '../scriptable/Bootstrap.js'), 'utf8');
 const calendar = readFileSync(resolve(__dirname, '../data/calendar.json'), 'utf8');
-const oldCode = 'module.exports.render = async () => new ListWidget("Set day");';
-const newCode = 'module.exports.render = async () => new ListWidget("Fri 4 Dec");';
 const cacheDir = '/documents/homeview-bin-widget-cache';
+const activePath = `${cacheDir}/active-source.json`;
+const previousPath = `${cacheDir}/previous-source.json`;
+const oldCommit = 'a'.repeat(40);
+const newCommit = 'b'.repeat(40);
 const now = Date.UTC(2026, 10, 30, 22);
 const hour = 60 * 60 * 1000;
+const manifest = { schema_version: 1, entry: 'src/app.js', files: ['src/app.js', 'src/feature.js', 'data/calendar.json'] };
+const oldCode = 'module.exports.render = async () => new ListWidget("Cached source");';
+const newFiles = {
+  'src/app.js': 'const { create } = importModule("./feature.js"); module.exports.render = async () => create();',
+  'src/feature.js': 'module.exports.create = () => new ListWidget("Fresh source");',
+  'data/calendar.json': calendar,
+};
 
-async function run({ inApp = false, age = hour, offline = false, empty = false } = {}) {
-  const stamp = String(now - age);
-  const files = new Map(empty ? [] : [
-    [`${cacheDir}/bin-widget.js`, oldCode],
-    [`${cacheDir}/calendar.json`, calendar],
-    [`${cacheDir}/code-checked-at.txt`, stamp],
-    [`${cacheDir}/schedule-checked-at.txt`, stamp],
-  ]);
+async function run({ inApp = false, age = hour, offline = false, mode = 'current',
+  remoteCommit = newCommit, remoteManifest = manifest, overrides = {}, failRequest,
+  failPromotion = false, failWrite = false, sharedFiles } = {}) {
+  const files = sharedFiles || new Map();
+  const stamp = now - age;
+  let initialState;
+  if (!sharedFiles && mode === 'current') {
+    initialState = { commit: oldCommit, directory: `${oldCommit}-1-seed`, checkedAt: stamp };
+    const directory = `${cacheDir}/releases/${initialState.directory}`;
+    for (const [path, text] of Object.entries({ ...newFiles, 'src/app.js': oldCode })) files.set(`${directory}/${path}`, text);
+    files.set(`${directory}/widget-manifest.json`, JSON.stringify(manifest));
+    files.set(activePath, JSON.stringify(initialState));
+  }
+  if (!sharedFiles && mode === 'legacy') {
+    files.set(`${cacheDir}/bin-widget.js`, oldCode);
+    files.set(`${cacheDir}/calendar.json`, calendar);
+  }
+  const directories = new Set(['/documents']);
+  function addDirectory(path) {
+    const parts = path.split('/');
+    for (let index = 2; index <= parts.length; index++) directories.add(parts.slice(0, index).join('/'));
+  }
+  for (const path of files.keys()) addDirectory(posix.dirname(path));
   const requests = [];
+  const revisions = [];
   let widget;
   let completed = false;
   class ListWidget {
@@ -31,33 +56,51 @@ async function run({ inApp = false, age = hour, offline = false, empty = false }
     addText(value) { this.texts.push(value); return { centerAlignText() {} }; }
     async presentSmall() { this.previewed = true; }
   }
-  const context = {
+  function read(path) {
+    if (!files.has(path)) throw new Error(`Missing cached file: ${path}`);
+    return files.get(path);
+  }
+  const globals = {
     config: { runsInApp: inApp, runsInWidget: !inApp },
     FileManager: { local: () => ({
-      joinPath: posix.join,
-      documentsDirectory: () => '/documents',
-      fileExists: (path) => path === cacheDir || files.has(path),
-      createDirectory() {},
-      readString: (path) => files.get(path),
-      writeString: (path, text) => files.set(path, text),
-      remove: (path) => files.delete(path),
+      joinPath: posix.join, documentsDirectory: () => '/documents',
+      fileExists: (path) => directories.has(path) || files.has(path),
+      createDirectory: addDirectory, readString: read,
+      writeString(path, text) {
+        if (failWrite && path.endsWith('/src/feature.js')) throw new Error('Disk write failed');
+        files.set(path, text);
+      },
+      move(from, to) {
+        if (failPromotion && to === activePath) {
+          files.delete(to); // Interrupted replacement: previous pointer must recover.
+          throw new Error('Pointer replacement interrupted');
+        }
+        files.set(to, read(from)); files.delete(from);
+      },
+      remove(path) {
+        for (const key of [...files.keys()]) if (key === path || key.startsWith(path + '/')) files.delete(key);
+        for (const key of [...directories]) if (key === path || key.startsWith(path + '/')) directories.delete(key);
+      },
     }) },
     Request: class {
       constructor(url) { this.url = url; this.response = { statusCode: 200 }; }
       async loadString() {
         requests.push(this.url);
         if (offline) throw new Error('Offline fixture');
-        return new URL(this.url).pathname.endsWith('.js') ? newCode : calendar;
+        const url = new URL(this.url);
+        if (url.hostname === 'api.github.com') return JSON.stringify({ sha: remoteCommit });
+        assert.equal(url.hostname, 'raw.githubusercontent.com');
+        const parts = url.pathname.split('/').filter(Boolean);
+        revisions.push(parts[2]);
+        const path = parts.slice(3).join('/');
+        if (path === failRequest) throw new Error('HTTP 404 fixture');
+        if (path === 'scriptable/widget-manifest.json') return JSON.stringify(remoteManifest);
+        const text = overrides[path] === undefined ? newFiles[path] : overrides[path];
+        if (text === undefined) throw new Error(`Unexpected request: ${path}`);
+        return text;
       }
     },
-    importModule(path) {
-      const module = { exports: {} };
-      // Only test-owned fixture code is executed; no network source is imported.
-      runInNewContext(files.get(path), { module, ListWidget });
-      return module.exports;
-    },
-    ListWidget,
-    Color: class { static white() {} static gray() {} },
+    ListWidget, Color: class { static white() {} },
     Font: { boldSystemFont() {}, systemFont() {} },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [now])); }
@@ -66,45 +109,94 @@ async function run({ inApp = false, age = hour, offline = false, empty = false }
     console: { warn() {}, error() {} },
     Script: { setWidget(value) { widget = value; }, complete() { completed = true; } },
   };
-  await runInNewContext(`(async () => {\n${source}\n})()`, context);
+  globals.importModule = createModuleLoader({ root: '/', globals, readSource: read });
+  await runInNewContext(`(async () => {\n${source}\n})()`, globals);
   assert.ok(completed);
-  return { files, requests, widget, stamp };
+  return { files, requests, revisions, widget, stamp, initialState };
 }
 
-test('manual app run replaces a fresh cached renderer immediately', async () => {
-  const { files, requests, widget } = await run({ inApp: true });
-  assert.equal(requests.length, 2);
-  assert.equal(files.get(`${cacheDir}/bin-widget.js`), newCode);
-  assert.equal(files.get(`${cacheDir}/bin-widget-previous.js`), oldCode);
-  assert.equal(files.get(`${cacheDir}/code-checked-at.txt`), String(now));
-  assert.deepEqual(widget.texts, ['Fri 4 Dec']);
-  assert.equal(widget.previewed, true);
+function assertCached(result) {
+  assert.deepEqual(result.widget.texts, ['Cached source']);
+  assert.deepEqual(JSON.parse(result.files.get(activePath)), result.initialState);
+}
+
+test('manual app run downloads a pinned module tree and promotes it after rendering', async () => {
+  const result = await run({ inApp: true });
+  assert.equal(result.requests.length, 5);
+  assert.ok(result.revisions.every((revision) => revision === newCommit));
+  const state = JSON.parse(result.files.get(activePath));
+  assert.equal(state.commit, newCommit);
+  assert.equal(state.checkedAt, now);
+  assert.deepEqual(JSON.parse(result.files.get(previousPath)), result.initialState);
+  assert.deepEqual(result.widget.texts, ['Fresh source']);
+  assert.equal(result.widget.previewed, true);
 });
 
 test('background widget keeps fresh cache without requesting GitHub', async () => {
-  const { requests, widget } = await run();
-  assert.equal(requests.length, 0);
-  assert.deepEqual(widget.texts, ['Set day']);
-  assert.equal(widget.previewed, undefined);
+  const result = await run();
+  assert.equal(result.requests.length, 0);
+  assertCached(result);
 });
 
-test('background widget checks again when the successful check is 24 hours old', async () => {
-  const { requests, widget } = await run({ age: 24 * hour });
-  assert.equal(requests.length, 2);
-  assert.deepEqual(widget.texts, ['Fri 4 Dec']);
+test('background widget checks again at 24 hours; an unchanged commit only needs metadata', async () => {
+  const updated = await run({ age: 24 * hour });
+  assert.deepEqual(updated.widget.texts, ['Fresh source']);
+  const unchanged = await run({ age: 24 * hour, remoteCommit: oldCommit });
+  assert.equal(unchanged.requests.length, 1);
+  assert.equal(JSON.parse(unchanged.files.get(activePath)).checkedAt, now);
+  assert.deepEqual(unchanged.widget.texts, ['Cached source']);
 });
 
-test('offline manual refresh preserves cached code and successful-check timestamps', async () => {
-  const { files, requests, widget, stamp } = await run({ inApp: true, offline: true });
-  assert.equal(requests.length, 2);
-  assert.equal(files.get(`${cacheDir}/bin-widget.js`), oldCode);
-  assert.equal(files.get(`${cacheDir}/code-checked-at.txt`), stamp);
-  assert.equal(files.get(`${cacheDir}/schedule-checked-at.txt`), stamp);
-  assert.deepEqual(widget.texts, ['Set day']);
+test('offline manual refresh preserves working source and successful-check timestamp', async () => {
+  assertCached(await run({ inApp: true, offline: true }));
 });
 
-test('first run offline supplies a fallback instead of a blank widget', async () => {
-  const { requests, widget } = await run({ inApp: true, offline: true, empty: true });
-  assert.equal(requests.length, 2);
-  assert.deepEqual(widget.texts, ['Bins', 'Check configuration']);
+test('partial module download or disk write never replaces the working release', async () => {
+  assertCached(await run({ inApp: true, failRequest: 'src/feature.js' }));
+  assertCached(await run({ inApp: true, failWrite: true }));
+});
+
+test('bad syntax, missing render and render failures leave the working release active', async () => {
+  for (const code of ['module.exports.render = (', 'module.exports = {};',
+    'module.exports.render = async () => { throw new Error("Broken"); };']) {
+    assertCached(await run({ inApp: true, overrides: { 'src/app.js': code } }));
+  }
+});
+
+test('invalid calendar and invalid GitHub commit responses preserve the working release', async () => {
+  assertCached(await run({ inApp: true, overrides: { 'data/calendar.json': '{"schema_version":2}' } }));
+  assertCached(await run({ inApp: true, remoteCommit: '../../untrusted' }));
+});
+
+test('unsafe manifest paths and undeclared/dynamic imports are rejected', async () => {
+  for (const path of ['../escape.js', 'src/../escape.js', 'https://example.com/a.js']) {
+    assertCached(await run({ inApp: true, remoteManifest: { ...manifest, files: [...manifest.files, path] } }));
+  }
+  for (const code of [
+    'const x = importModule("../../escape"); module.exports = {};',
+    'const name = "./feature.js"; const x = importModule(name); module.exports = {};',
+  ]) assertCached(await run({ inApp: true, overrides: { 'src/app.js': code } }));
+});
+
+test('interrupted active-pointer replacement recovers the previous source on the next offline run', async () => {
+  for (const remoteCommit of [newCommit, oldCommit]) {
+    const failed = await run({ inApp: true, failPromotion: true, remoteCommit });
+    assert.deepEqual(failed.widget.texts, ['Cached source']);
+    assert.ok(failed.files.has(previousPath));
+    const recovered = await run({ sharedFiles: failed.files, offline: true });
+    assert.deepEqual(recovered.widget.texts, ['Cached source']);
+  }
+});
+
+test('legacy single-file caches remain usable offline and survive a successful migration', async () => {
+  const offline = await run({ mode: 'legacy', offline: true });
+  assert.deepEqual(offline.widget.texts, ['Cached source']);
+  const migrated = await run({ mode: 'legacy' });
+  assert.deepEqual(migrated.widget.texts, ['Fresh source']);
+  assert.equal(migrated.files.get(`${cacheDir}/bin-widget.js`), oldCode);
+});
+
+test('first run offline supplies an actionable download fallback', async () => {
+  const { widget } = await run({ mode: 'empty', offline: true });
+  assert.deepEqual(widget.texts, ['Bins', 'Download failed\nRun in Scriptable online']);
 });

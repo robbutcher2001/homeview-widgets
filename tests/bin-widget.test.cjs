@@ -3,9 +3,8 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { test } = require('node:test');
-const { runInNewContext } = require('node:vm');
+const { createModuleLoader } = require('./helpers/module-loader.cjs');
 
-const source = readFileSync(resolve(__dirname, '../scriptable/bin-widget.js'), 'utf8');
 const calendar = JSON.parse(readFileSync(resolve(__dirname, '../data/calendar.json'), 'utf8'));
 
 async function render(today, widgetParameter, schedule = calendar, hasSymbol = true) {
@@ -28,7 +27,6 @@ async function render(today, widgetParameter, schedule = calendar, hasSymbol = t
     }
   }
   const context = {
-    module: { exports: {} },
     ListWidget: Stack,
     Color: class { constructor(hex) { this.hex = hex; } },
     Size: class { constructor(width, height) { Object.assign(this, { width, height }); } },
@@ -38,8 +36,8 @@ async function render(today, widgetParameter, schedule = calendar, hasSymbol = t
       constructor(...args) { super(...(args.length ? args : [...today, 12])); }
     },
   };
-  runInNewContext(source, context);
-  await context.module.exports.render({ schedule, widgetParameter });
+  const load = createModuleLoader({ root: resolve(__dirname, '..'), globals: context });
+  await load('src/app.js').render({ schedule, widgetParameter });
   return { texts, images };
 }
 

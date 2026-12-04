@@ -2,11 +2,25 @@
 
 A small, centred widget showing which bins to put out on Thursday night, managed through GitHub. You install a single Scriptable **Bootstrap.js** once; renderer changes and annual collection-schedule updates happen through GitHub pull requests. Changes to the bootstrap itself still require reinstalling that script.
 
+The repository now has separate source folders for **bins**, **packages**,
+**trains** and **drying**. Only bins are implemented and active in this structural
+migration. The current countdown and standalone bin layout remain in place;
+Thursday-only bin rows, package takeover and the other live features come next.
+
+Bootstrap downloads a small manifest and the plain JavaScript modules under
+`src/` directly from GitHub. **No build, bundler, npm installation or generated
+artifacts are needed.** Adding a module means adding its path to the manifest.
+Code and calendar files are fetched from one pinned commit and cached together.
+
+**Migration:** replace the installed Bootstrap once with this module-aware
+version. Future feature/UI and calendar changes download automatically. The older
+single-file renderer remains at its existing URL for devices not yet migrated.
+
 ## Schema and download process
 
 The year-independent [version 1 JSON Schema](schema/calendar.schema.json) defines the PDF parser's output, including explicit dates, fixed service meanings and optional holiday periods. The [data contract](docs/data-contract.md) explains every field, validation commands and the annual PDF workflow. The existing 2026–27 JSON conforms; future dates must come from the next source PDF.
 
-The [GitHub download process](docs/github-updates.md) explains configuration, first run, the current cache/rollback behaviour and the safeguards still needed before relying on it. It separates the one-time bootstrap from the remotely updated renderer and JSON. The current loader performs only basic validation and writes directly to live cache files; repository validation does not make its cache handling production-ready.
+The [GitHub download process](docs/github-updates.md) explains configuration, first run, the current cache/rollback behaviour and the safeguards still needed before relying on it. It separates the one-time bootstrap from the remotely updated renderer and JSON. The module loader stages and renders a complete source release before promoting its cache pointer. Its calendar checks are basic; repository validation and an iPhone test are still required.
 
 ## Start with Codex
 
@@ -16,29 +30,60 @@ Open this folder in VS Code and launch `codex` from its integrated terminal. Cod
 
 1. Use the public [robbutcher2001/homeview-widgets](https://github.com/robbutcher2001/homeview-widgets) repository. Downloads need no credentials; keep any fork used by this loader public too.
 2. Verify `OWNER`, `REPO` and `REF` in `scriptable/Bootstrap.js` **before installing it**. They are configured for `robbutcher2001/homeview-widgets` on `main`. Change them if using a different repository or branch.
-3. Import `scriptable/Bootstrap.js` into Scriptable on your iPhone. Only the bootstrap needs to be installed locally. The first run downloads `scriptable/bin-widget.js` and `data/calendar.json` from GitHub.
+3. Import `scriptable/Bootstrap.js` into Scriptable on your iPhone. Only the bootstrap needs to be installed locally. The first run fetches the source manifest, its JavaScript modules and `data/calendar.json` from a single GitHub commit.
 4. Add a **small Scriptable widget** to the iPhone Home Screen and select **Bootstrap** as its script. Leave *Widget Parameter* empty. The widget counts down to Thursday night: **in 6 days** on Friday down to **in 2 days** on Tuesday, then **Tomorrow night** on Wednesday and **Tonight** on Thursday. Garden waste is included automatically when due.
 5. Run the script inside the Scriptable app while online to download the latest files immediately and preview the widget. Later app runs also force an update check. Then test the widget on your iPhone. If HomeView is able to display Scriptable widgets, use the same widget there.
 
-No weekday or garden-subscription setup is needed. Any old Widget Parameter is ignored by the current renderer. An older installed bootstrap can still load this renderer; normal renderer updates do not need a fresh bootstrap installation.
+No weekday or garden-subscription setup is needed. Any old Widget Parameter is ignored by the current renderer. Older single-file bootstraps keep using their legacy renderer. Install this module-aware Bootstrap once to receive updates from `src/`; later source updates need no reinstallation.
 
 ## Repo layout
 
 ```
 AGENTS.md                        full project brief for Codex
 scriptable/Bootstrap.js          one-time installed loader (verify GitHub settings first)
-scriptable/bin-widget.js         GitHub-hosted widget UI code
-schema/calendar.schema.json     stable versioned JSON schema
+scriptable/widget-manifest.json  paths of all downloaded source modules and calendar
+scriptable/bin-widget.js         legacy hand-written renderer for older bootstraps
+src/app.js                      source entry point, currently delegates to bins
+src/features/bins/              pure calendar model and Scriptable renderer
+src/features/packages/          reserved package feature folder
+src/features/trains/            reserved train feature folder
+src/features/drying/            reserved drying feature folder
+src/shared/                     shared calendar-day helpers
+src/ui/                         shared layout and colour palette
+pi/README.md                    future Pi service boundary; no server yet
+schema/calendar.schema.json     stable versioned calendar schema
+schema/widget-manifest.schema.json  source manifest contract
 scripts/validate_schedule.py    schema + semantic checks (all weekdays present)
 scripts/check_javascript.cjs    syntax checks without executing Scriptable source
 tests/test_validate_schedule.py contract and validator regression tests
 tests/bin-widget.test.cjs       renderer behaviour checks with Scriptable mocks
 tests/bootstrap.test.cjs        manual refresh, daily checks and offline cache tests
+tests/bin-model.test.cjs        calendar model runs without Scriptable UI globals
+docs/architecture.md            direct-source loading and future feature migration
 docs/data-contract.md           schema meaning and parser validation
 docs/github-updates.md          download process and loader limitations
 .github/workflows/validate-schedule.yml    PR checks
 data/calendar.json            latest council Calendar B schedule
 ```
+
+## Editing widget source
+
+Edit the modules under `src/` directly. Use Scriptable's `importModule()` with
+literal relative paths and `module.exports`; there is no compilation step.
+When adding/removing a module, update `scriptable/widget-manifest.json` too.
+Commit source and manifest changes together. Existing CI only validates and tests;
+it does not build or publish generated files.
+
+Development checks use Node.js 22+ with its standard library only:
+
+```sh
+node scripts/check_javascript.cjs
+TZ=Europe/London node --test tests/*.test.cjs
+```
+
+The source/manifest check catches syntax errors, omitted modules and imports that
+escape or are absent from the declared source tree. See
+[architecture and migration](docs/architecture.md).
 
 ## Updating the collection dates next year
 
@@ -54,7 +99,7 @@ data/calendar.json            latest council Calendar B schedule
 - Garden waste is included automatically on blue collection dates for this subscribing household. During its annual break, the widget shows **Garden waste paused** instead of claiming it is due.
 - Scriptable asks iOS for an hourly widget refresh. iOS and HomeView determine actual update times. A daily GitHub check is therefore **best effort**, not an exact scheduled background task.
 - The widget fetches public GitHub URLs (cloud) for bin data and JavaScript. It does **not** send Scrypted/RTSP images or home-network credentials anywhere. A protected GitHub main branch is recommended, as the widget downloads and executes code from it.
-- The loader keeps locally cached code and JSON on the device for offline support; it also keeps the previous code as a basic rollback if a newly downloaded module fails to render.
+- The loader caches whole source/calendar releases and retains active/previous pointers. Failed candidate downloads or renders do not replace the working release. Legacy single-file caches remain available during migration.
 
 ## Widget output
 
@@ -76,21 +121,20 @@ provide horizontal centring. The updated layout still needs an iPhone preview.
 
 ## API behavior
 
-- Code URL: `https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/scriptable/bin-widget.js`
-- Data URL: `https://raw.githubusercontent.com/robbutcher2001/homeview-widgets/main/data/calendar.json`
-- Home Screen widget executions check each resource when its last successful check was at least 24 hours ago. Running Bootstrap inside the Scriptable app forces an immediate check of both resources, with cached files still used if the request fails.
+- Commit lookup: `https://api.github.com/repos/robbutcher2001/homeview-widgets/commits/main` (public metadata, no token).
+- Manifest: `scriptable/widget-manifest.json`; source modules and `data/calendar.json` are downloaded from raw GitHub URLs pinned to that commit.
+- An unchanged commit only needs the metadata request; there is no per-file download on that check.
+- Home Screen widget executions check GitHub when the last successful check was at least 24 hours ago. Running Bootstrap inside Scriptable forces an immediate check, with cached files still used if the request fails.
 - The current JSON includes 261 colour-marked dates (including Saturday 2 and 9 January 2027, excluding 25 December 2026 and 1 January 2027) covering 2026-12-01 through 2027-11-30. It is a transcription of the supplied PDF; validation checks consistency, not source accuracy.
 
 ## Seeing an older widget after an update
 
-An old **Set day** prompt or a separate collection-date row means an earlier
-renderer is still being displayed. The current renderer focuses on Thursday
-night, uses Friday's pattern internally and needs no parameter.
-Normal Home Screen executions can keep the cached renderer until a daily check is
-due. Run Bootstrap inside the Scriptable app while online to force a check.
+Run the module-aware Bootstrap inside Scriptable while online to force an update.
+Home Screen executions normally wait until the successful check is 24 hours old.
+If your installed Bootstrap predates module support, replace it once with the
+current `scriptable/Bootstrap.js`. Older loaders download only the legacy renderer.
 
-If the installed bootstrap predates manual refresh support, replace its contents
-once with the current `scriptable/Bootstrap.js`, then run it in the app. Older
-bootstraps apply the daily limit even to app runs. Clearing the widget parameter or
-repeatedly running those older scripts does not bypass their daily cache. If a
-forced check fails, it keeps the cache; check Scriptable's console for the error.
+Failed updates keep the prior release; inspect Scriptable's console for the
+underlying error. First-run failures show **Download failed / Run in Scriptable
+online**. GitHub API rate limits or an unreachable raw endpoint can prevent a
+check without erasing the last usable cache.
