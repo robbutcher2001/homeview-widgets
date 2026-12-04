@@ -148,13 +148,13 @@ test('HTTP errors, invalid JSON and unexpected responses stay contained in the t
   }
 });
 
-test('compact app has no icon/title and includes the train, bin details, render timestamp and 15-minute refresh', async () => {
+test('compact app has no icon/title and includes the train, bin details and 15-minute refresh', async () => {
   const h = harness();
   const widget = await h.load('src/app.js').render({ schedule: calendar });
   assert.equal(h.texts[0], '22:45 BBB · Cancelled');
   assert.ok(h.texts.includes('in 6 days'));
   assert.ok(h.texts.includes('+ Garden waste'));
-  assert.equal(h.texts.at(-1), 'Update: 22:32');
+  assert.ok(!h.texts.some((text) => text.startsWith('Update:')));
   assert.ok(!h.texts.includes('Bins'));
   assert.equal(h.nodes[0].textColor.hex, '#FFCA72');
   assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T22:47:00.000Z');

@@ -24,8 +24,10 @@ assert.deepEqual(manifest.files.filter((path) => path.endsWith('.js')).sort(), s
   'Every widget source module must be listed in widget-manifest.json');
 for (const name of ['scriptable/Bootstrap.js', 'scriptable/bin-widget.js', ...sourceFiles('src')]) {
   const text = readFileSync(resolve(root, name), 'utf8');
-  // Scriptable permits top-level await. This parses but never executes source.
-  new Script(`(async function () {\n${text}\n})`, { filename: name });
+  // Only the installed entry script may await at top level. Source modules use
+  // synchronous wrappers and export async functions; parse without executing.
+  const wrapper = name.startsWith('src/') ? 'function (module, exports, importModule)' : 'async function ()';
+  new Script(`(${wrapper} {\n${text}\n})`, { filename: name });
   if (name.startsWith('src/')) {
     assert.ok(text.includes('module.exports'), `Missing Scriptable export: ${name}`);
     const calls = text.match(/\bimportModule\s*\(/g) || [];

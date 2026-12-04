@@ -12,7 +12,7 @@ keeps a local working copy. **No build step, npm install or generated files.**
 
 The direct-source updater now runs a **bin and live-train test**. A compact train
 row sits above the existing bin reminder and services, with the bin icon/title
-removed and a small **Update: HH:mm** footer. The bin countdown still appears
+removed. The bin countdown still appears
 throughout the week. The full priority rules below remain the next stage.
 
 | Feature | Intended behaviour | Status |
@@ -22,8 +22,11 @@ throughout the week. The full priority rules below remain the next stage.
 | Trains | The next train from the local station to London, with on-time, delayed or cancelled status | Direct NRE test active with a private route; Pi migration planned |
 | Drying | Actionable advice such as “Good drying until 3pm”, based on rain, humidity, temperature and wind | Planned; weather integration not connected |
 
-HomeView compatibility has not been verified. The bin widget has been used on an
-iPhone; the new module-aware Bootstrap and combined train layout still need device testing.
+The revised loader renders on the iPhone Home Screen, confirmed by the user
+and screenshot on 4 December 2026. The shown layout is centred and readable,
+including the train row and bin details. The train row shows **Trains
+unavailable**, so live train retrieval on the device still needs checking.
+HomeView compatibility has not been verified.
 
 ## Planned display priorities
 
@@ -66,8 +69,9 @@ Older loaders continue using the retained legacy `scriptable/bin-widget.js`.
    public GitHub API. An unchanged commit needs no further downloads.
 3. For a new commit, it fetches [widget-manifest.json](scriptable/widget-manifest.json)
    and every listed module/data file from that same revision.
-4. It checks the files, saves a separate local release, imports `src/app.js` and
-   renders it. A successful render allows the new release to become active.
+4. It checks the files, saves a separate local release, loads `src/app.js` and
+   renders it. Modules run once per release/run in Bootstrap's JavaScript context,
+   using a cached relative importer instead of recursive native imports. A successful render allows the new release to become active.
 5. Failed updates use the working cache. With no usable cache, the widget shows
    **Download failed / Run in Scriptable online**.
 
@@ -105,10 +109,8 @@ unavailable**, without retaining an expired “On time” claim. Empty eligible
 results show **No direct trains**. Manual app runs force GitHub source checks;
 they still respect the train cache interval.
 
-**Update: HH:mm** shows the last widget render time, including renders with a
-failed train request; it is not a last-successful-NRE timestamp. Train times and
-the footer use the phone's local timezone (intended for UK use). The provider is
-isolated under `src/features/trains/` for later replacement with a Pi endpoint.
+Train times use the phone's local timezone (intended for UK use). The provider
+is isolated under `src/features/trains/` for later replacement with a Pi endpoint.
 
 Routes have no defaults in public source. A valid Widget Parameter is stored in
 `homeview-trains-settings.json` under Scriptable's local documents directory;
@@ -117,6 +119,14 @@ fetches the new route without reusing the old route's cached data. An invalid
 parameter shows **Set train route** instead of silently reusing saved settings.
 These private files are excluded by `.gitignore`; do not copy real routes into
 source, docs or fixtures. Tests use fictional station codes.
+
+## Troubleshooting
+
+If the widget is blank, confirm the Home Screen widget selects the installed
+Bootstrap script, then run it inside Scriptable and inspect any console warnings.
+After replacing Bootstrap, reselect the script in the Home Screen widget. Missing
+train settings show **Set train route**; failed requests show **Trains unavailable**.
+Keep the private Widget Parameter out of shared screenshots and console output.
 
 ## Current bin behaviour
 
@@ -174,7 +184,8 @@ AGENTS.md                       Detailed project brief for coding agents
 ## Development
 
 Edit plain JavaScript under `src/`, using literal relative `importModule()` calls
-and `module.exports`. Add/remove paths in the manifest when modules change and
+and `module.exports`. Modules export async functions instead of awaiting at the
+top level. Add/remove paths in the manifest when modules change and
 commit them with the source. After merging to `main`, run Bootstrap inside
 Scriptable to check immediately, or wait for a background update check.
 

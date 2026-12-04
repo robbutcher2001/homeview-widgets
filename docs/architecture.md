@@ -6,7 +6,7 @@ request with the existing bin countdown. Packages and drying remain planned.
 
 ## Source layout
 
-- `src/app.js` exports `render({ schedule })`, composing trains, bins and an update clock.
+- `src/app.js` exports `render({ schedule })`, composing trains and bins.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
   reminders without Scriptable UI globals or network access.
 - `src/features/bins/render.js` draws the bin details without the old title/icon.
@@ -26,15 +26,22 @@ calls and `module.exports`. `scriptable/widget-manifest.json` lists the entry
 there when adding/removing modules; ordinary edits need no manifest version bump.
 
 Bootstrap resolves the configured GitHub ref to a commit and downloads the
-manifest/tree at that SHA. It preserves the directory structure locally so native
-relative imports work. It stages, imports and renders a candidate before selecting
-it as the active cache. See `github-updates.md` for update and recovery details.
+manifest/tree at that SHA, preserving the directory structure locally. A loader
+injects a manifest-scoped relative importer into each source module's synchronous
+Function wrapper. Exports are cached once per module/release/run in Bootstrap's
+own JavaScript context. No source transformation or output file is generated.
+Native recursive imports stopped the observed Home Screen run before rendering;
+the revised loader bypasses them. It stages, loads and
+renders a candidate before selecting it as the active cache. See `github-updates.md` for update and recovery details.
 There is no npm dependency, generated source or local/CI build step. Development
 checks and tests use only Node's standard library and Python's existing jsonschema.
 
 The source/manifest checker parses every module and checks declared dependencies;
-renderer tests import the actual module graph with a test-only Scriptable loader.
-The test loader is not shipped or downloaded to the phone.
+feature tests import modules through a test-only loader. Bootstrap integration
+tests run its actual source loader against the real manifest and module graph
+with native imports disabled, plus file mocks that reject overwriting moves.
+No Node helper is shipped or downloaded to the phone. Export async functions from
+source modules; top-level await is only supported in Bootstrap itself.
 
 A one-time Bootstrap replacement is required to migrate from the earlier
 single-file loader. Its legacy hand-written renderer remains at the old URL;
@@ -73,8 +80,7 @@ journey-planner endpoint directly with station codes and the current request tim
 The app requests a refresh after 15 minutes. NRE results, including failures,
 are cached for 15 minutes across source releases and keyed by the private route
 to avoid duplicate requests during Bootstrap validation. A failed train request stays inside the feature and
-does not reject an otherwise valid source release. The update footer records
-render time, not successful fetch time. GitHub source checks remain daily.
+does not reject an otherwise valid source release. GitHub source checks remain daily.
 
 iOS controls widget execution. A webhook changing Pi state cannot guarantee an
 immediate redraw. Live features need fresh/stale/error states and on-device refresh

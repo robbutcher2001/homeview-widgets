@@ -10,8 +10,8 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 
 The user has approved evolving this into **one dynamic widget with four isolated
 features**: bins, packages, trains and drying. The current prototype adds a live
-privately configured train row above the existing bin countdown, without the bin title/icon,
-and an `Update: HH:mm` footer. Packages and drying have reserved folders only.
+privately configured train row above the existing bin countdown, without the bin
+title/icon. Packages and drying have reserved folders only.
 The future display policy is package-only when detected; otherwise trains always,
 drying in daytime and bins on Thursdays, with at most three feature items. That
 policy is not active yet; only the direct NRE train integration is enabled. A future household-local Pi
@@ -24,13 +24,13 @@ service is planned, not implemented. See `docs/architecture.md` for boundaries.
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
 - For the train test, show the train row above the Thursday-night put-out reminder and service summary. Omit the old **Bins** title and icon. Omit the separate Friday collection-date row. The reminder is **in X days** with lowercase **in** (normally 6 on Friday down to 2 on Tuesday), **Tomorrow night** on the Wednesday before the selected Friday, then **Tonight** on Thursday. Calculate calendar-day differences from local date components, not elapsed hours across DST changes. Missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
 - Centre the content block vertically and horizontally; use balanced flexible spacers. Each displayed text line must have its own horizontal row with flexible spacers before and after. Scriptable's `centerAlignText()` has no effect inside stacks. The user observed left-aligned text in the earlier iPhone rendering; visually verify this corrected layout on a device.
-- The train test uses 12 points below the train row, 10 points before the bin service lines and 10 points before the small update footer. There is no heading gap.
+- The train test uses 12 points below the train row and 10 points before the bin service lines. There is no heading or update footer.
 - Keep the visual design simple: dark navy background (currently `#192536`), white heading/reminders except **Tonight** in warm red (`#FF5C5C`), green service text and amber warnings, no lengthy text overflowing the square. Make the actual bin names clear; colour alone is insufficient. Holiday warnings take priority over the red Tonight reminder.
 - Display normal services in green (`#9BD09A`), including **Food + paper** and garden waste. Use amber (`#FFCA72`) for **Garden waste paused**, holiday warnings and unavailable-calendar/setup messages. Keep warnings explicit in wording and bold where appropriate. Use no orange or blue-grey text. UI colours do not change the source calendar's green/blue pattern meanings.
 - The bin icon and title are removed in the active train test. The legacy single-file renderer retains them for older bootstraps.
 - Show an actionable fallback when the schedule is unavailable/expired or the current date is beyond its covered period. **Never invent future pickup dates by extrapolating the alternation.**
 - In an exceptional holiday window, show an obvious warning rather than confidently claiming a precise pickup date that the council PDF does not specify.
-- The debug footer `Update: HH:mm` records the last widget render time, including train request failures. It does not indicate the last successful NRE fetch.
+- Normal runs have no progress logging, persistent diagnostic reports or update-time footer. Keep normal failure warnings and actionable unavailable/setup messages.
 
 ### Collection semantics
 
@@ -57,11 +57,11 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 2. It resolves the public GitHub ref to a commit SHA, downloads `scriptable/widget-manifest.json` and its declared `src/` modules plus `data/calendar.json` at that revision, and stages them using Scriptable `FileManager.local()`. There is no build step, package manager or generated artifact. The user explicitly rejects bundling or a local/CI build workflow.
 3. Background widget executions check GitHub **at most once per ~24 hours** after a successful check; failed checks may retry later. Running inside Scriptable (`config.runsInApp`) forces a check. An unchanged commit only refreshes the check timestamp. Distinguish source-update cadence from visual refresh cadence. Older single-file bootstraps need a one-time replacement to adopt module loading; subsequent source/calendar edits need no reinstall.
 4. When offline or GitHub is unreachable, continue rendering from previously validated local files. On a first run without a valid cache, show a clear setup/download error instead of a blank widget.
-5. The downloaded `src/app.js` exports an async `render({ schedule })` returning a ListWidget, called via Scriptable `importModule()`. Modules use literal relative imports and `module.exports`. Keep `scriptable/bin-widget.js` as legacy hand-written source for older installed bootstraps; it is not a generated artifact.
+5. The downloaded `src/app.js` exports an async `render({ schedule })` returning a ListWidget. Bootstrap evaluates trusted modules using synchronous `Function` wrappers in its own JavaScript context, injecting a manifest-scoped `importModule` function and caching exports once per module/release/run. Source still uses literal relative imports and `module.exports`, with no transformation, build or generated artifact. Native recursive imports stopped the observed Home Screen run; only legacy single-file fallback still uses the native importer. Keep `scriptable/bin-widget.js` as legacy hand-written source for older installed bootstraps; it is not a generated artifact.
 6. The active train/bin app asks iOS for a refresh after **15 minutes**, changed from the legacy renderer's one hour at the user's request. NRE responses, including failures, have a separate 15-minute cache shared across source releases. GitHub source checks remain daily. Refresh/provider intervals for packages and weather remain to be designed. HomeView and iOS decide actual execution times, so **neither 15-minute widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates.
 7. Publishing new calendar dates should require: update the JSON in a branch, open a PR, pass schema/semantic tests, human-check the council PDF, then merge to the default branch. No manual change on the iPhone.
 8. Edit widget source under `src/` and add/remove paths in `scriptable/widget-manifest.json` when modules change. Commit source and manifest together. Existing CI checks syntax, dependency coverage and behaviour only; it does not build or publish files. After merging, a successful update downloads the complete source/calendar release.
-9. The loader validates paths, basic data shape and declared imports, then imports and renders a staged candidate before promotion. It saves a previous working release pointer before moving a temporary active pointer into place. This is recoverable staging, not a multi-file atomicity guarantee or a code sandbox. Native file moves and module behaviour still need device validation.
+9. The loader validates paths, basic data shape and declared imports, then imports and renders a staged candidate before promotion. It saves a previous working release pointer before replacing the active pointer. Device moves rejected existing destinations: valid pointers now rotate to `.backup` before moving a temporary pointer into the vacant target. Restore is attempted on failure, and reads can recover from backups. This is recoverable staging, not a multi-file atomicity guarantee or a code sandbox. The revised loader renders on the iPhone Home Screen; broader update/offline testing and HomeView validation remain outstanding.
 10. Prefer a stable public GitHub repo + protected default branch. `Bootstrap.js` is configured from the verified origin: `OWNER = 'robbutcher2001'`, `REPO = 'homeview-widgets'`, `REF = 'main'`. The repository is public and raw renderer downloads have been verified without authentication. Never invent GitHub settings; verify them before installation.
 
 ## 4. Data contract and yearly update process
@@ -85,7 +85,7 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 AGENTS.md                           This Codex brief; keep it current.
 .gitignore                          Avoid committing source PDF/cache artefacts.
 README.md                           Human setup, publishing and user-facing caveats.
-scriptable/Bootstrap.js             One-time Scriptable-installed loader/cache/entry point.
+scriptable/Bootstrap.js             Installed loader/cache and startup fallback.
 scriptable/widget-manifest.json     Declared source paths and entry point.
 scriptable/bin-widget.js            Legacy hand-written renderer for older bootstraps.
 src/app.js                         Train/bin composition and 15-minute refresh request.
@@ -103,7 +103,7 @@ scripts/validate_schedule.py        JSON Schema + semantic consistency validatio
 scripts/check_javascript.cjs        Parse Scriptable JS without executing it (dev-only Node).
 tests/test_validate_schedule.py     Contract/validator regression tests, including 2028 leap day.
 tests/bin-widget.test.cjs           Renderer behaviour tests with minimal Scriptable mocks.
-tests/bootstrap.test.cjs            Manual/daily refresh and offline tests with in-memory APIs.
+tests/bootstrap.test.cjs            Refresh, offline, startup fallback and real source graph tests.
 tests/bin-model.test.cjs            Selection independent of Scriptable UI globals.
 tests/trains.test.cjs               Private configuration, NRE cache and layout checks.
 tests/fixtures/nre-journeys.json    Synthetic NRE-shaped response with fictional station codes.
@@ -115,6 +115,21 @@ docs/github-updates.md              Current download process and planned cache s
 ```
 
 Current repository has Python contract tests, source syntax/manifest checks, renderer tests and loader tests with Scriptable mocks in CI. Loader tests cover pinned downloads, daily/manual checks, invalid sources/data, interrupted pointer replacement, legacy migration and offline fallback. There is **no device/layout simulator**. On-device calendar validation remains basic; old release directories are retained without automatic cleanup. See `docs/github-updates.md` for remaining limitations. Do not say the widget was tested on HomeView: **the user's HomeView device had not yet arrived at the time this starter was created**. The user's Scrypted snapshot widget and parking JSON widget were working in Scriptable on an iPhone, but they are *separate projects* and do not establish HomeView compatibility.
+
+Observed device status: on 4 December 2026 the user confirmed the revised loader
+renders on the iPhone Home Screen. The supplied screenshot was inspected: the
+train-unavailable row and bin countdown/services were centred and readable. The
+original blank rendering is resolved in this observed case. The train row says
+`Trains unavailable`; successful live train retrieval on the device is not
+established. HomeView compatibility and broader device tests remain open.
+
+The original Home Screen failure stopped during native module imports; the app
+also reported an existing-destination pointer-move error. The revised loader uses
+one JS context and module memoization plus non-overwriting pointer moves with
+recovery backups. This Bootstrap replacement can load already cached source
+without a GitHub release. The exact native failure cause and all cache-recovery
+behaviour on device have not been established. Temporary instrumentation and the
+update-time footer were removed after the successful rendering test.
 
 ## 6. Acceptance criteria / definition of done
 
@@ -141,7 +156,7 @@ Current repository has Python contract tests, source syntax/manifest checks, ren
 ## 8. Implementation guardrails
 
 - Scriptable's runtime is **not Node.js**. Use its documented APIs (`Request`, `FileManager`, `ListWidget`, `Font`, `Color`, `Size`, `SFSymbol`, `importModule`, `Script`, `config`, `args`). Do not use Node built-ins like `fs`, `process` or CommonJS `require` for runtime features. `module.exports` is specifically used for Scriptable module exports.
-- `src/` contains directly runnable Scriptable modules using literal relative `importModule()` calls and `module.exports`. Keep all widget modules in the manifest. Node tools/tests and future Pi code are separate and must not enter the widget download tree.
+- `src/` contains plain JavaScript modules using literal relative `importModule()` calls and `module.exports`. Bootstrap injects the manifest-scoped importer into same-context Function wrappers. Modules must export async functions rather than use top-level await. Keep all widget modules in the manifest. Node tools/tests and future Pi code are separate and must not enter the widget download tree.
 - Avoid hardcoding private URLs, credentials, or household-specific location data.
 - The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved one combined widget and a future small Pi package-state service; do not expand this into an account-based app or cloud backend. The only live provider currently enabled is the temporary direct NRE integration.
 - The user explicitly authorized the temporary direct NRE POST to `https://jpservices.nationalrail.co.uk/journey-planner` for an on-device configured route, with the current UTC time and `directTrains: true`. Privacy review: this sends station codes and request time to NRE, with no credentials, address or camera data; station names and real route codes must never appear in public source, docs or fixtures. Read the route from the private Widget Parameter (`AAA,BBB` is a fictional example), save it only in Scriptable local documents and key responses by route. Missing/invalid configuration must not issue a request. Keep this provider isolated for later Pi migration. Other current fetching is public GitHub metadata/source/calendar. Any additional provider still needs review; package/weather integrations and camera fetching are not enabled.

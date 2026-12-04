@@ -24,7 +24,8 @@ const newFiles = {
 
 async function run({ inApp = false, age = hour, offline = false, mode = 'current',
   remoteCommit = newCommit, remoteManifest = manifest, overrides = {}, failRequest,
-  failPromotion = false, failWrite = false, sharedFiles } = {}) {
+  failPromotion = false, failWrite = false, sharedFiles, failStorage = false,
+  remoteFiles = newFiles, disableNativeImports = false } = {}) {
   const files = sharedFiles || new Map();
   const stamp = now - age;
   let initialState;
@@ -47,11 +48,15 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
   for (const path of files.keys()) addDirectory(posix.dirname(path));
   const requests = [];
   const revisions = [];
+  const logs = [];
+  const nativeImports = [];
   let widget;
   let completed = false;
   class ListWidget {
     constructor(label) { this.texts = label ? [label] : []; }
     addSpacer() {}
+    addStack() { return this; }
+    layoutVertically() {}
     setPadding() {}
     addText(value) { this.texts.push(value); return { centerAlignText() {} }; }
     async presentSmall() { this.previewed = true; }
@@ -62,7 +67,9 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
   }
   const globals = {
     config: { runsInApp: inApp, runsInWidget: !inApp },
-    FileManager: { local: () => ({
+    FileManager: { local: () => {
+      if (failStorage) throw new Error('Storage unavailable');
+      return {
       joinPath: posix.join, documentsDirectory: () => '/documents',
       fileExists: (path) => directories.has(path) || files.has(path),
       createDirectory: addDirectory, readString: read,
@@ -71,6 +78,7 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
         files.set(path, text);
       },
       move(from, to) {
+        if (files.has(to) || directories.has(to)) throw new Error('An item with the same name already exists');
         if (failPromotion && to === activePath) {
           files.delete(to); // Interrupted replacement: previous pointer must recover.
           throw new Error('Pointer replacement interrupted');
@@ -81,7 +89,7 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
         for (const key of [...files.keys()]) if (key === path || key.startsWith(path + '/')) files.delete(key);
         for (const key of [...directories]) if (key === path || key.startsWith(path + '/')) directories.delete(key);
       },
-    }) },
+    }; } },
     Request: class {
       constructor(url) { this.url = url; this.response = { statusCode: 200 }; }
       async loadString() {
@@ -95,7 +103,7 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
         const path = parts.slice(3).join('/');
         if (path === failRequest) throw new Error('HTTP 404 fixture');
         if (path === 'scriptable/widget-manifest.json') return JSON.stringify(remoteManifest);
-        const text = overrides[path] === undefined ? newFiles[path] : overrides[path];
+        const text = overrides[path] === undefined ? remoteFiles[path] : overrides[path];
         if (text === undefined) throw new Error(`Unexpected request: ${path}`);
         return text;
       }
@@ -106,13 +114,22 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
       constructor(...args) { super(...(args.length ? args : [now])); }
       static now() { return now; }
     },
-    console: { warn() {}, error() {} },
+    console: {
+      log(value) { logs.push(value); },
+      warn(value) { logs.push(value); },
+      error(value) { logs.push(value); },
+    },
     Script: { setWidget(value) { widget = value; }, complete() { completed = true; } },
   };
-  globals.importModule = createModuleLoader({ root: '/', globals, readSource: read });
+  const nativeLoader = createModuleLoader({ root: '/', globals, readSource: read });
+  globals.importModule = (name) => {
+    nativeImports.push(name);
+    if (disableNativeImports) throw new Error('Native imports disabled for test');
+    return nativeLoader(name);
+  };
   await runInNewContext(`(async () => {\n${source}\n})()`, globals);
   assert.ok(completed);
-  return { files, requests, revisions, widget, stamp, initialState };
+  return { files, requests, revisions, widget, stamp, initialState, logs, nativeImports };
 }
 
 function assertCached(result) {
@@ -135,6 +152,7 @@ test('manual app run downloads a pinned module tree and promotes it after render
 test('background widget keeps fresh cache without requesting GitHub', async () => {
   const result = await run();
   assert.equal(result.requests.length, 0);
+  assert.equal(result.logs.length, 0);
   assertCached(result);
 });
 
@@ -157,7 +175,7 @@ test('partial module download or disk write never replaces the working release',
 });
 
 test('bad syntax, missing render and render failures leave the working release active', async () => {
-  for (const code of ['module.exports.render = (', 'module.exports = {};',
+  for (const code of ['module.exports.render = (', 'await Promise.resolve(); module.exports = {};', 'module.exports = {};',
     'module.exports.render = async () => { throw new Error("Broken"); };']) {
     assertCached(await run({ inApp: true, overrides: { 'src/app.js': code } }));
   }
@@ -199,4 +217,59 @@ test('legacy single-file caches remain usable offline and survive a successful m
 test('first run offline supplies an actionable download fallback', async () => {
   const { widget } = await run({ mode: 'empty', offline: true });
   assert.deepEqual(widget.texts, ['Bins', 'Download failed\nRun in Scriptable online']);
+});
+
+test('an early storage exception produces a visible startup fallback instead of escaping', async () => {
+  const result = await run({ mode: 'empty', failStorage: true });
+  assert.deepEqual(result.widget.texts, ['Bins', 'Startup failed\nRun in Scriptable for details']);
+  assert.ok(result.logs.some((line) => line.includes('Storage unavailable')));
+  assert.equal(result.requests.length, 0);
+});
+
+test('the actual manifest and train/bin module graph render in widget context through Bootstrap', async () => {
+  const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
+  const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
+    path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
+  ]));
+  const result = await run({ mode: 'empty', remoteManifest: realManifest, remoteFiles, disableNativeImports: true });
+  assert.ok(result.widget.texts.includes('Set train route'));
+  assert.ok(result.widget.texts.includes('Food + paper'));
+  assert.ok(!result.widget.texts.some((text) => text.startsWith('Update:')));
+  assert.equal(result.nativeImports.length, 0);
+});
+
+test('shared source dependencies evaluate once in the same context without native imports', async () => {
+  const result = await run({ mode: 'empty', disableNativeImports: true, overrides: {
+    'src/app.js': `
+      const first = importModule('./feature.js');
+      const second = importModule('./feature');
+      module.exports.render = async () => new ListWidget(
+        first === second && globalThis.fixtureModuleLoads === 1 ? 'One shared context' : 'Duplicate evaluation');`,
+    'src/feature.js': 'globalThis.fixtureModuleLoads = (globalThis.fixtureModuleLoads || 0) + 1; module.exports = {};',
+  } });
+  assert.deepEqual(result.widget.texts, ['One shared context']);
+  assert.equal(result.nativeImports.length, 0);
+});
+
+test('repeated manual checks replace existing pointers using native non-overwriting moves', async () => {
+  const first = await run({ inApp: true });
+  const second = await run({ inApp: true, sharedFiles: first.files });
+  const third = await run({ inApp: true, sharedFiles: second.files });
+  for (const result of [second, third]) {
+    assert.equal(result.requests.length, 1);
+    assert.ok(!result.logs.some((line) => line.includes('Source update:')));
+    assert.equal(JSON.parse(result.files.get(activePath)).commit, newCommit);
+    assert.deepEqual(result.widget.texts, ['Fresh source']);
+  }
+  assert.ok(third.files.has(`${activePath}.backup`));
+  assert.ok(third.files.has(`${previousPath}.backup`));
+});
+
+test('a malformed primary pointer can recover its backup without a network request', async () => {
+  const first = await run();
+  first.files.set(`${activePath}.backup`, first.files.get(activePath));
+  first.files.set(activePath, '{broken');
+  const recovered = await run({ sharedFiles: first.files, offline: true });
+  assert.deepEqual(recovered.widget.texts, ['Cached source']);
+  assert.equal(recovered.requests.length, 0);
 });

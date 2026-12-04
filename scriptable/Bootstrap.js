@@ -1,18 +1,26 @@
 // HomeView - install this bootstrap once, then update source through GitHub.
 // This module-aware loader replaces older single-file bootstraps once.
-// Leave Widget Parameter empty. Friday collection/Thursday reminders live in src/.
+// The train route is a private Widget Parameter. Bin settings live in src/.
 const OWNER = "robbutcher2001";
 const REPO = "homeview-widgets";
 const REF = "main";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const fm = FileManager.local();
-const cacheDir = fm.joinPath(fm.documentsDirectory(), "homeview-bin-widget-cache");
-const releasesDir = fm.joinPath(cacheDir, "releases");
-const activePath = fm.joinPath(cacheDir, "active-source.json");
-const previousPath = fm.joinPath(cacheDir, "previous-source.json");
-if (!fm.fileExists(releasesDir)) fm.createDirectory(releasesDir, true);
+let fm, cacheDir, releasesDir, activePath, previousPath;
 
-function readState(path) {
+function reportFailure(label, error) {
+  console.warn(`${label}: ${error}`);
+}
+
+function initializeCache() {
+  fm = FileManager.local();
+  cacheDir = fm.joinPath(fm.documentsDirectory(), "homeview-bin-widget-cache");
+  releasesDir = fm.joinPath(cacheDir, "releases");
+  activePath = fm.joinPath(cacheDir, "active-source.json");
+  previousPath = fm.joinPath(cacheDir, "previous-source.json");
+  if (!fm.fileExists(releasesDir)) fm.createDirectory(releasesDir, true);
+}
+
+function readPointer(path) {
   try {
     const state = JSON.parse(fm.readString(path));
     if (!state || !/^[a-f0-9]{40}$/.test(state.commit) ||
@@ -24,12 +32,30 @@ function readState(path) {
   } catch (_) { return null; }
 }
 
+function readState(path) {
+  return readPointer(path) || readPointer(`${path}.backup`);
+}
+
 function writeState(path, state) {
   const temporary = `${path}.tmp-${Math.random().toString(36).slice(2)}`;
+  const backup = `${path}.backup`;
   try {
     fm.writeString(temporary, JSON.stringify(state));
-    // A single pointer moves only after a whole release has rendered successfully.
+    // Native moves on the device reject existing destinations. Retain a recovery
+    // pointer and move only into vacant paths, after the candidate has rendered.
+    if (fm.fileExists(path)) {
+      if (readPointer(path)) {
+        if (fm.fileExists(backup)) fm.remove(backup);
+        fm.move(path, backup);
+      } else fm.remove(path); // Preserve an existing valid backup of a broken pointer.
+    }
     fm.move(temporary, path);
+  } catch (error) {
+    if (!fm.fileExists(path) && fm.fileExists(backup)) {
+      try { fm.move(backup, path); }
+      catch (_) { /* readState can recover from the backup on the next run. */ }
+    }
+    throw error;
   } finally {
     if (fm.fileExists(temporary)) fm.remove(temporary);
   }
@@ -61,6 +87,24 @@ function validateCalendar(text) {
   return json;
 }
 
+function resolveSource(parent, name, manifest) {
+  if (typeof name !== "string" || !name.startsWith(".")) throw new Error(`Non-relative module import: ${parent}`);
+  const parts = parent.split("/").slice(0, -1);
+  for (const part of name.split("/")) {
+    if (part === ".") continue;
+    if (part === "..") {
+      if (!parts.length) throw new Error(`Module import escapes release: ${parent}`);
+      parts.pop();
+    } else parts.push(part);
+  }
+  let dependency = parts.join("/");
+  if (!dependency.endsWith(".js")) dependency += ".js";
+  if (!dependency.startsWith("src/") || !manifest.files.includes(dependency)) {
+    throw new Error(`Undeclared module import in ${parent}: ${name}`);
+  }
+  return dependency;
+}
+
 function validateSource(path, text, manifest) {
   if (!text || text.length > 200000 || !text.includes("module.exports")) {
     throw new Error(`Invalid Scriptable module: ${path}`);
@@ -70,23 +114,35 @@ function validateSource(path, text, manifest) {
   const calls = text.match(/\bimportModule\s*\(/g) || [];
   const imports = [...text.matchAll(/\bimportModule\s*\(\s*["']([^"']+)["']\s*\)/g)];
   if (calls.length !== imports.length) throw new Error(`Non-literal module import: ${path}`);
-  for (const match of imports) {
-    if (!match[1].startsWith(".")) throw new Error(`Non-relative module import: ${path}`);
-    const parts = path.split("/").slice(0, -1);
-    for (const part of match[1].split("/")) {
-      if (part === ".") continue;
-      if (part === "..") {
-        if (!parts.length) throw new Error(`Module import escapes release: ${path}`);
-        parts.pop();
-      }
-      else parts.push(part);
+  for (const match of imports) resolveSource(path, match[1], manifest);
+}
+
+const releaseLoaders = new Map();
+
+function sourceLoader(directory, manifest) {
+  if (releaseLoaders.has(directory)) return releaseLoaders.get(directory);
+  const modules = new Map();
+  function load(path) {
+    if (!path.startsWith("src/") || !manifest.files.includes(path)) throw new Error("Undeclared source module");
+    if (modules.has(path)) return modules.get(path).exports;
+    const source = fm.readString(fm.joinPath(directory, path));
+    validateSource(path, source, manifest);
+    const module = { exports: {}, filename: fm.joinPath(directory, path) };
+    modules.set(path, module);
+    try {
+      // Run unmodified trusted source in this JavaScript context. The injected
+      // import function resolves relative paths and evaluates each module once.
+      // No bundling, generated artifact or native recursive import is needed.
+      const execute = new Function("module", "exports", "importModule", `"use strict";\n${source}\n//# sourceURL=homeview/${path}`);
+      execute(module, module.exports, (name) => load(resolveSource(path, name, manifest)));
+    } catch (error) {
+      modules.delete(path);
+      throw error;
     }
-    let dependency = parts.join("/");
-    if (!dependency.endsWith(".js")) dependency += ".js";
-    if (!dependency.startsWith("src/") || !manifest.files.includes(dependency)) {
-      throw new Error(`Undeclared module import in ${path}: ${match[1]}`);
-    }
+    return module.exports;
   }
+  releaseLoaders.set(directory, load);
+  return load;
 }
 
 async function downloadText(url, githubApi = false) {
@@ -114,7 +170,7 @@ async function renderRelease(state) {
     if (path.endsWith(".js")) validateSource(path, contents, manifest);
   }
   const schedule = validateCalendar(fm.readString(fm.joinPath(directory, "data/calendar.json")));
-  const remote = importModule(fm.joinPath(directory, manifest.entry));
+  const remote = sourceLoader(directory, manifest)(manifest.entry);
   if (typeof remote.render !== "function") throw new Error("Widget module has no render export");
   const widget = await remote.render({ schedule });
   if (!widget || typeof widget.addText !== "function") throw new Error("Renderer did not return a widget");
@@ -168,7 +224,7 @@ async function legacyWidget() {
   return null;
 }
 
-function fallbackWidget() {
+function fallbackWidget(message = "Download failed\nRun in Scriptable online") {
   const widget = new ListWidget();
   widget.backgroundColor = new Color("#192536");
   widget.setPadding(0, 12, 0, 12);
@@ -177,7 +233,7 @@ function fallbackWidget() {
   title.font = Font.boldSystemFont(22);
   title.textColor = Color.white();
   title.centerAlignText();
-  const status = widget.addText("Download failed\nRun in Scriptable online");
+  const status = widget.addText(message);
   status.font = Font.systemFont(12);
   status.textColor = new Color("#FFCA72");
   status.centerAlignText();
@@ -186,52 +242,65 @@ function fallbackWidget() {
   return widget;
 }
 
-const active = readState(activePath);
-const previous = readState(previousPath);
-let cached = null;
-for (const state of [active, previous]) {
-  if (!state) continue;
-  try {
-    cached = { state, widget: await renderRelease(state) };
-    break;
-  } catch (error) { console.warn(`Cached source unavailable: ${error}`); }
-}
-let widget = cached && cached.widget;
-const due = config.runsInApp || !active || !cached || cached.state !== active ||
-  active.checkedAt > Date.now() || Date.now() - active.checkedAt >= DAY_MS;
-if (due) {
-  let candidate = null;
-  try {
-    const commit = await resolveCommit();
-    if (cached && cached.state.commit === commit) {
-      // Same immutable revision: no need to download unchanged modules again.
-      writeState(previousPath, cached.state);
-      writeState(activePath, { ...cached.state, checkedAt: Date.now() });
-    } else {
-      candidate = await stageRelease(commit);
-      const rendered = await renderRelease(candidate);
-      // Preserve a working release pointer before attempting to promote the candidate.
-      if (cached) writeState(previousPath, cached.state);
-      writeState(activePath, candidate);
-      widget = rendered;
-    }
-  } catch (error) {
-    console.warn(`GitHub source update failed; using last working cache: ${error}`);
-    // Remove only this unaccepted candidate; never remove active/previous releases.
+async function runBootstrap() {
+  initializeCache();
+  const active = readState(activePath);
+  const previous = readState(previousPath);
+  let cached = null;
+  for (const state of [active, previous]) {
+    if (!state) continue;
     try {
-      const saved = readState(activePath);
-      if (candidate && (!saved || saved.directory !== candidate.directory)) {
-        const directory = fm.joinPath(releasesDir, candidate.directory);
-        if (fm.fileExists(directory)) fm.remove(directory);
-      }
-    } catch (cleanupError) { console.warn(`Candidate cleanup failed: ${cleanupError}`); }
+      cached = { state, widget: await renderRelease(state) };
+      break;
+    } catch (error) { reportFailure("Cached source", error); }
   }
+  let widget = cached && cached.widget;
+  const due = config.runsInApp || !active || !cached || cached.state !== active ||
+    active.checkedAt > Date.now() || Date.now() - active.checkedAt >= DAY_MS;
+  if (due) {
+    let candidate = null;
+    try {
+      const commit = await resolveCommit();
+      if (cached && cached.state.commit === commit) {
+        // Same immutable revision: no need to download unchanged modules again.
+        writeState(previousPath, cached.state);
+        writeState(activePath, { ...cached.state, checkedAt: Date.now() });
+      } else {
+        candidate = await stageRelease(commit);
+        const rendered = await renderRelease(candidate);
+        // Preserve a working release pointer before attempting to promote the candidate.
+        if (cached) writeState(previousPath, cached.state);
+        writeState(activePath, candidate);
+        widget = rendered;
+      }
+    } catch (error) {
+      reportFailure("Source update", error);
+      // Remove only this unaccepted candidate; never remove active/previous releases.
+      try {
+        const saved = readState(activePath);
+        if (candidate && (!saved || saved.directory !== candidate.directory)) {
+          const directory = fm.joinPath(releasesDir, candidate.directory);
+          if (fm.fileExists(directory)) fm.remove(directory);
+        }
+      } catch (cleanupError) { console.warn(`Candidate cleanup failed: ${cleanupError}`); }
+    }
+  }
+  if (!widget) {
+    try { widget = await legacyWidget(); }
+    catch (error) { reportFailure("Legacy cache", error); }
+  }
+  if (!widget) widget = fallbackWidget();
+  Script.setWidget(widget);
+  if (!config.runsInWidget) await widget.presentSmall();
+  Script.complete();
 }
-if (!widget) {
-  try { widget = await legacyWidget(); }
-  catch (error) { console.warn(`No legacy cache: ${error}`); }
+
+try {
+  await runBootstrap();
+} catch (error) {
+  reportFailure("Bootstrap", error);
+  const widget = fallbackWidget("Startup failed\nRun in Scriptable for details");
+  Script.setWidget(widget);
+  if (!config.runsInWidget) await widget.presentSmall();
+  Script.complete();
 }
-if (!widget) widget = fallbackWidget();
-Script.setWidget(widget);
-if (!config.runsInWidget) await widget.presentSmall();
-Script.complete();

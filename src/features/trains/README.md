@@ -19,8 +19,7 @@ credentials must stay outside public source, docs and test fixtures. The local
 settings/cache filenames are ignored by Git; route changes invalidate the cache.
 
 The app requests a 15-minute refresh; iOS controls when it executes. Manual app
-runs still respect the 15-minute train cache. The `Update: HH:mm` footer records
-widget render time, including failed requests. Displayed times use the phone's
+runs still respect the 15-minute train cache. Displayed times use the phone's
 local timezone, intended for UK use. The remaining package/drying priority policy
 is not active yet.
 

@@ -27,17 +27,24 @@ compiled artifact or build pipeline.
 5. Validate the manifest paths, basic calendar structure, source exports and
    declared literal relative imports. Paths may only name `src/...js` modules
    and `data/calendar.json`; no arbitrary URLs or filesystem traversal.
-6. Stage the complete tree in a new versioned local directory. Import its entry
-   and render the widget. Only a successful render can promote the release.
-7. Save the last working release pointer, then replace the active pointer via a
-   temporary file and file move. This is a recoverable pointer change, not a
+6. Stage the complete tree in a new versioned local directory. Load its entry
+   through a same-context cached importer and render the widget. Only a successful render can promote the release.
+7. Save the last working release pointer, then rotate any valid destination
+   pointer to a `.backup` and move the temporary replacement into the vacant path.
+   Attempt to restore the backup after a failed replacement; pointer reads can
+   also recover from a backup if the primary is missing or malformed. This is a recoverable pointer change, not a
    claim that multiple files are written in one atomic transaction.
 8. On failure, use the active or previous working release. The failed check can
    retry on a later execution. Source, data and their imports stay together.
 
-Scriptable's [importModule](https://scriptable.app/docs/reference/importmodule/)
-supports relative module paths and returns `module.exports`. The source uses
-that API directly, with no Node `require()` or ES-module transformation.
+The source retains the relative-import and `module.exports` convention of
+Scriptable's [importModule](https://scriptable.app/docs/reference/importmodule/).
+Bootstrap now injects its own importer, resolving only declared source paths and
+evaluating unmodified trusted JavaScript in synchronous Function wrappers within
+one context. A per-release/run cache prevents duplicate dependency evaluation.
+There is no Node `require()`, transformation or build step; source modules export
+async functions instead of using top-level await. Native imports are used only
+for legacy single-file fallback.
 [GitHub's commit API](https://docs.github.com/en/rest/commits/commits#get-a-commit)
 provides the revision used to pin the raw requests. Public API rate limits apply;
 a failed/rate-limited request falls back to cache.
@@ -65,13 +72,16 @@ Release trees live under the existing local cache directory's `releases/` folder
 Active/previous JSON pointers select working releases; older unreferenced release
 folders are retained for now, with automatic garbage collection left for later.
 Candidate failures never intentionally delete an active/previous source tree.
-The previous pointer allows recovery if active-pointer replacement is interrupted.
+The previous pointer and per-pointer `.backup` files allow recovery if pointer
+replacement is interrupted. Native file moves on the tested device reject
+existing targets, so replacements explicitly move only into vacant paths.
 
 Calendar validation in Bootstrap is basic, not the full Python/schema validator.
 Trusted repository JavaScript executes with Scriptable's permissions; path/export
 checks are not a code sandbox or protection against a compromised trusted branch.
-Use reviewed changes and a protected default branch. Device testing is still needed
-for the module-aware loader, especially native file moves and import caching.
+Use reviewed changes and a protected default branch. The user confirmed successful
+iPhone Home Screen rendering with the revised loader on 4 December 2026. Broader
+cache recovery/update tests, live train retrieval and HomeView testing remain open.
 
 The current train/bin app requests a visual refresh after 15 minutes; iOS controls
 actual timing. Its NRE request cache is independent of the daily GitHub check,
@@ -82,3 +92,18 @@ needed for devices already using the module-aware loader.
 Neither background widget execution nor daily source checks are guaranteed to run
 on a precise schedule. The future Pi service is separate from this updater;
 source downloads do not deploy or restart server processes.
+
+## Device validation
+
+The user confirmed successful iPhone Home Screen rendering with the revised
+loader on 4 December 2026. The inspected screenshot showed centred bin details
+and `Trains unavailable`; successful live train retrieval is still unconfirmed.
+The original run stopped during native imports, while the app reported a separate
+existing-destination pointer-move failure. The same-context loader and pointer
+rotation address those observed stages without requiring a build step.
+
+Normal executions are quiet, with console warnings for failures and visible
+setup/unavailable messages. The installed Bootstrap must be replaced manually
+to adopt loader changes. It can use already cached source, so testing does not
+require publishing a new source release first. Broader device recovery tests and
+HomeView testing remain outstanding.
