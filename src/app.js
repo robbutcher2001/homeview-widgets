@@ -3,7 +3,7 @@
 const { renderBins } = importModule('./features/bins/render.js');
 const { loadTrain } = importModule('./features/trains/provider.js');
 const { renderTrain } = importModule('./features/trains/render.js');
-const { REFRESH_MS } = importModule('./features/trains/model.js');
+const { nextRefreshDate } = importModule('./features/trains/model.js');
 const { createWidget } = importModule('./ui/layout.js');
 
 async function render({ schedule }) {
@@ -18,7 +18,7 @@ async function render({ schedule }) {
   renderBins(content, { schedule, now });
   widget.addSpacer();
   // Best-effort execution request; source/calendar downloads still check daily.
-  widget.refreshAfterDate = new Date(now.getTime() + REFRESH_MS);
+  widget.refreshAfterDate = nextRefreshDate(now);
   return widget;
 }
 

@@ -83,8 +83,11 @@ Use reviewed changes and a protected default branch. The user confirmed successf
 iPhone Home Screen rendering with the revised loader on 4 December 2026. Broader
 cache recovery/update tests, live train retrieval and HomeView testing remain open.
 
-The current train/bin app requests a visual refresh after 15 minutes; iOS controls
-actual timing. Its NRE request cache is independent of the daily GitHub check,
+The current train/bin app requests visual refreshes every 15 minutes between
+06:00 and 22:00 local phone time. Overnight it skips NRE requests and asks for
+refreshes at midnight for bin-day rollover, then 06:00. Manual app runs obey the
+same NRE hours; their forced GitHub source check remains available at any time.
+iOS controls actual timing. The NRE cache is independent of the daily GitHub check,
 shared across source releases, and covers both successful and failed requests.
 Cached/candidate rendering therefore does not normally duplicate a train request.
 The new train modules are delivered through the manifest; no Bootstrap change is

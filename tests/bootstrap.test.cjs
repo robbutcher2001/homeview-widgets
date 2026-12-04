@@ -232,7 +232,7 @@ test('the actual manifest and train/bin module graph render in widget context th
     path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
   ]));
   const result = await run({ mode: 'empty', remoteManifest: realManifest, remoteFiles, disableNativeImports: true });
-  assert.ok(result.widget.texts.includes('Set train route'));
+  assert.ok(result.widget.texts.includes('Train updates from 06:00'));
   assert.ok(result.widget.texts.includes('Food + paper'));
   assert.ok(!result.widget.texts.some((text) => text.startsWith('Update:')));
   assert.equal(result.nativeImports.length, 0);

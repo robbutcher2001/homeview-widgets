@@ -13,7 +13,7 @@ const route = { origin: 'AAA', destination: 'BBB' };
 const parameter = 'AAA,BBB';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-function harness({ at = '2026-12-04T22:32:00Z', files = new Map(), data = response,
+function harness({ at = '2026-12-04T12:32:00Z', files = new Map(), data = response,
   status = 200, offline = false, diskFailure = false, routeParameter = parameter } = {}) {
   let timestamp = Date.parse(at);
   const requests = [];
@@ -54,32 +54,32 @@ function harness({ at = '2026-12-04T22:32:00Z', files = new Map(), data = respon
 }
 
 test('synthetic NRE response skips a departed train and keeps the next cancellation visible', () => {
-  const train = model.nextTrain(response, new Date('2026-12-04T22:32:00Z'), route);
-  assert.equal(train.text, '22:45 BBB · Cancelled');
+  const train = model.nextTrain(response, new Date('2026-12-04T12:32:00Z'), route);
+  assert.equal(train.text, '12:45 BBB · Cancelled');
   assert.equal(train.warning, true);
 });
 
 test('on-time and unknown statuses are explicit; missing live data never invents on-time status', () => {
-  assert.equal(model.nextTrain(response, new Date('2026-12-04T22:20:00Z'), route).text, '22:25 BBB · On time');
+  assert.equal(model.nextTrain(response, new Date('2026-12-04T12:20:00Z'), route).text, '12:25 BBB · On time');
   const unknown = clone(response);
   for (const item of [unknown.outwardJourneys[0], unknown.outwardJourneys[0].legs[0]]) {
     delete item.status; delete item.rawStatus;
   }
-  assert.match(model.nextTrain(unknown, new Date('2026-12-04T22:20:00Z'), route).text, /Status unknown$/);
+  assert.match(model.nextTrain(unknown, new Date('2026-12-04T12:20:00Z'), route).text, /Status unknown$/);
 });
 
 test('a delayed train remains eligible after its scheduled departure and uses leg-level realtime', () => {
   const delayed = clone(response);
-  delayed.outwardJourneys[0].legs[0].timetable.realtime.departure = '2026-12-04T22:35:00Z';
-  const train = model.nextTrain(delayed, new Date('2026-12-04T22:32:00Z'), route);
-  assert.equal(train.text, '22:25 BBB · Delayed 10m');
+  delayed.outwardJourneys[0].legs[0].timetable.realtime.departure = '2026-12-04T12:35:00Z';
+  const train = model.nextTrain(delayed, new Date('2026-12-04T12:32:00Z'), route);
+  assert.equal(train.text, '12:25 BBB · Delayed 10m');
 });
 
 test('unknown-length delays and invalid/non-direct journeys never claim an on-time departure', () => {
   const delayed = clone(response);
   delayed.outwardJourneys[0].status = 'Delayed';
   delayed.outwardJourneys[0].legs[0].timetable.realtime.departure = null;
-  assert.match(model.nextTrain(delayed, new Date('2026-12-04T22:20:00Z'), route).text, /Delayed$/);
+  assert.match(model.nextTrain(delayed, new Date('2026-12-04T12:20:00Z'), route).text, /Delayed$/);
   for (const change of [
     (j) => { j.legs.push(clone(j.legs[0])); },
     (j) => { j.origin.crsCode = 'XXX'; },
@@ -89,7 +89,7 @@ test('unknown-length delays and invalid/non-direct journeys never claim an on-ti
   ]) {
     const data = clone(response); data.outwardJourneys = data.outwardJourneys.slice(0, 1);
     change(data.outwardJourneys[0]);
-    assert.equal(model.nextTrain(data, new Date('2026-12-04T22:20:00Z'), route).text, 'No direct trains');
+    assert.equal(model.nextTrain(data, new Date('2026-12-04T12:20:00Z'), route).text, 'No direct trains');
   }
   assert.throws(() => model.nextTrain({}, new Date(), route), /Invalid NRE/);
 });
@@ -98,7 +98,7 @@ test('local departure text handles summer time and the next calendar day', () =>
   const data = clone(response); data.outwardJourneys = data.outwardJourneys.slice(0, 1);
   data.outwardJourneys[0].timetable.scheduled.departure = '2027-07-02T23:29:00Z';
   data.outwardJourneys[0].legs[0].timetable.realtime.departure = null;
-  assert.equal(model.nextTrain(data, new Date('2027-07-02T22:20:00Z'), route).text, 'Sat 00:29 BBB · On time');
+  assert.equal(model.nextTrain(data, new Date('2027-07-02T12:20:00Z'), route).text, 'Sat 00:29 BBB · On time');
 });
 
 test('provider posts the route and current time, shares its cache across source loads and polls at 15 minutes', async () => {
@@ -111,7 +111,7 @@ test('provider posts the route and current time, shares its cache across source 
   assert.equal(request.headers['Content-Type'], 'application/json');
   assert.equal(request.body.origin.crs, 'AAA');
   assert.equal(request.body.destination.crs, 'BBB');
-  assert.equal(request.body.outwardTime.travelTime, '2026-12-04T22:32:00.000Z');
+  assert.equal(request.body.outwardTime.travelTime, '2026-12-04T12:32:00.000Z');
   assert.equal(request.body.outwardTime.type, 'DEPART');
   assert.equal(request.body.directTrains, true);
   const nextSourceLoad = harness({ files: first.files });
@@ -122,13 +122,13 @@ test('provider posts the route and current time, shares its cache across source 
   nextSourceLoad.advance(1);
   await provider.loadTrain({ parameter });
   assert.equal(nextSourceLoad.requests.length, 1);
-  assert.equal(nextSourceLoad.requests[0].body.outwardTime.travelTime, '2026-12-04T22:47:00.000Z');
+  assert.equal(nextSourceLoad.requests[0].body.outwardTime.travelTime, '2026-12-04T12:47:00.000Z');
 });
 
 test('expired on-time data is not shown on failed refresh; failures also wait 15 minutes before retrying', async () => {
-  const first = harness({ at: '2026-12-04T22:10:00Z' });
+  const first = harness({ at: '2026-12-04T12:10:00Z' });
   assert.match((await first.load('src/features/trains/provider.js').loadTrain({ parameter })).text, /On time/);
-  const failed = harness({ at: '2026-12-04T22:25:00Z', files: first.files, offline: true });
+  const failed = harness({ at: '2026-12-04T12:25:00Z', files: first.files, offline: true });
   const provider = failed.load('src/features/trains/provider.js');
   assert.equal((await provider.loadTrain({ parameter })).text, 'Trains unavailable');
   await provider.loadTrain({ parameter });
@@ -144,20 +144,20 @@ test('HTTP errors, invalid JSON and unexpected responses stay contained in the t
     const widget = await h.load('src/app.js').render({ schedule: calendar });
     assert.ok(h.texts.includes('Trains unavailable'));
     assert.ok(h.texts.includes('Food + paper'));
-    assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T22:47:00.000Z');
+    assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T12:47:00.000Z');
   }
 });
 
 test('compact app has no icon/title and includes the train, bin details and 15-minute refresh', async () => {
   const h = harness();
   const widget = await h.load('src/app.js').render({ schedule: calendar });
-  assert.equal(h.texts[0], '22:45 BBB · Cancelled');
-  assert.ok(h.texts.includes('in 6 days'));
+  assert.equal(h.texts[0], '12:45 BBB · Cancelled');
+  assert.ok(h.texts.includes('Bins in 6 days'));
   assert.ok(h.texts.includes('+ Garden waste'));
   assert.ok(!h.texts.some((text) => text.startsWith('Update:')));
   assert.ok(!h.texts.includes('Bins'));
   assert.equal(h.nodes[0].textColor.hex, '#FFCA72');
-  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T22:47:00.000Z');
+  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T12:47:00.000Z');
 });
 
 test('empty departures, broken caches and disk errors still produce a usable row', async () => {
@@ -202,7 +202,7 @@ test('app preview reuses only validated local route settings', async () => {
   assert.deepEqual(saved, route);
   const preview = harness({ files: configured.files, routeParameter: '' });
   await preview.load('src/app.js').render({ schedule: calendar });
-  assert.equal(preview.texts[0], '22:45 BBB · Cancelled');
+  assert.equal(preview.texts[0], '12:45 BBB · Cancelled');
   assert.equal(preview.requests.length, 0);
   configured.files.set('/documents/homeview-trains-settings.json', '{broken');
   const corrupt = harness({ files: configured.files, routeParameter: '' });
@@ -224,5 +224,72 @@ test('changing private route bypasses the old route cache and changes the displa
   assert.equal(changed.requests.length, 1);
   assert.equal(changed.requests[0].body.origin.crs, 'CCC');
   assert.equal(changed.requests[0].body.destination.crs, 'DDD');
-  assert.equal(changed.texts[0], '22:45 DDD · Cancelled');
+  assert.equal(changed.texts[0], '12:45 DDD · Cancelled');
+});
+
+test('train lookup includes 06:00 and stops at 22:00 using local time, including summer time', async () => {
+  for (const [at, active] of [
+    ['2026-12-04T05:59:59.999Z', false], ['2026-12-04T06:00:00Z', true],
+    ['2026-12-04T21:59:59Z', true], ['2026-12-04T22:00:00Z', false],
+    ['2026-12-04T23:59:59Z', false], ['2026-12-05T00:00:00Z', false],
+    ['2027-07-01T04:59:59Z', false], ['2027-07-01T05:00:00Z', true],
+    ['2027-07-01T20:59:59Z', true], ['2027-07-01T21:00:00Z', false],
+  ]) {
+    const h = harness({ at });
+    const train = await h.load('src/features/trains/provider.js').loadTrain({ parameter });
+    assert.equal(h.requests.length, active ? 1 : 0, at);
+    if (!active) {
+      assert.equal(train.text, 'Train updates from 06:00');
+      assert.equal(train.warning, false);
+      assert.equal(h.files.size, 0, 'Overnight runs must not write failure cache entries');
+    }
+  }
+});
+
+test('overnight runs suppress cached results without changing the cache and request fresh data at 06:00', async () => {
+  const evening = harness({ at: '2026-12-04T21:55:00Z' });
+  await evening.load('src/app.js').render({ schedule: calendar });
+  const cached = evening.files.get('/documents/homeview-trains-cache.json');
+  for (const at of ['2026-12-04T22:00:00Z', '2026-12-05T00:00:00Z', '2026-12-05T05:59:59Z']) {
+    const night = harness({ at, files: evening.files });
+    await night.load('src/app.js').render({ schedule: calendar });
+    assert.equal(night.texts[0], 'Train updates from 06:00');
+    assert.equal(night.requests.length, 0);
+    assert.equal(night.files.get('/documents/homeview-trains-cache.json'), cached);
+  }
+  const morning = harness({ at: '2026-12-05T06:00:00Z', files: evening.files });
+  await morning.load('src/app.js').render({ schedule: calendar });
+  assert.equal(morning.requests.length, 1);
+  assert.equal(morning.requests[0].body.outwardTime.travelTime, '2026-12-05T06:00:00.000Z');
+});
+
+test('refresh requests stop at closing time and use calendar midnight/morning across DST and year boundaries', () => {
+  for (const [at, expected] of [
+    ['2026-12-04T12:32:00Z', '2026-12-04T12:47:00Z'],
+    ['2026-12-04T21:55:00Z', '2026-12-04T22:00:00Z'],
+    ['2026-12-04T22:00:00Z', '2026-12-05T00:00:00Z'],
+    ['2026-12-05T00:00:00Z', '2026-12-05T06:00:00Z'],
+    ['2026-12-05T05:59:59Z', '2026-12-05T06:00:00Z'],
+    ['2026-12-05T06:00:00Z', '2026-12-05T06:15:00Z'],
+    ['2026-12-31T22:00:00Z', '2027-01-01T00:00:00Z'],
+    ['2027-03-28T00:00:00Z', '2027-03-28T05:00:00Z'],
+    ['2027-10-30T23:00:00Z', '2027-10-31T06:00:00Z'],
+  ]) {
+    assert.equal(model.nextRefreshDate(new Date(at)).getTime(), Date.parse(expected), at);
+  }
+});
+
+test('overnight widget refresh changes Thursday Tonight to the prefixed Friday countdown at midnight', async () => {
+  const h = harness({ at: '2026-12-03T23:58:00Z' });
+  const app = h.load('src/app.js');
+  const thursday = await app.render({ schedule: calendar });
+  assert.ok(h.texts.includes('Tonight'));
+  assert.equal(thursday.refreshAfterDate.toISOString(), '2026-12-04T00:00:00.000Z');
+  h.advance(2 * minute);
+  h.texts.length = 0;
+  const friday = await app.render({ schedule: calendar });
+  assert.ok(h.texts.includes('Bins in 6 days'));
+  assert.ok(!h.texts.includes('Tonight'));
+  assert.equal(friday.refreshAfterDate.toISOString(), '2026-12-04T06:00:00.000Z');
+  assert.equal(h.requests.length, 0);
 });

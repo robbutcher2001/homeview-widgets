@@ -3,6 +3,24 @@ const { parseRoute } = importModule('./config.js');
 
 const REFRESH_MS = 15 * 60 * 1000;
 
+function trainUpdatesActive(now) {
+  return now.getHours() >= 6 && now.getHours() < 22;
+}
+
+function nextRefreshDate(now) {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const day = now.getDate();
+  if (trainUpdatesActive(now)) {
+    const closing = new Date(year, month, day, 22);
+    return new Date(Math.min(now.getTime() + REFRESH_MS, closing.getTime()));
+  }
+  const morning = new Date(year, month, day + (now.getHours() >= 22 ? 1 : 0), 6);
+  // Bin reminders change at midnight, including Thursday Tonight becoming Friday.
+  const midnight = new Date(year, month, day + 1);
+  return new Date(Math.min(morning.getTime(), midnight.getTime()));
+}
+
 function journeyRequest(now, route) {
   const selected = parseRoute(route);
   if (!selected) throw new Error('Invalid train route');
@@ -59,4 +77,4 @@ function nextTrain(response, now, route) {
   return { text: `${prefix}${clockTime(departure)} ${selected.destination} · ${service.status}`, warning: service.warning };
 }
 
-module.exports = { REFRESH_MS, journeyRequest, nextTrain };
+module.exports = { REFRESH_MS, trainUpdatesActive, nextRefreshDate, journeyRequest, nextTrain };

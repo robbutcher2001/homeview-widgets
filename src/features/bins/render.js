@@ -9,9 +9,10 @@ function renderBins(content, { schedule, now }) {
     content.addSpacer(4);
     centeredText(content, 'Update calendar', 11, theme.warning);
   } else {
+    const reminder = model.reminder.startsWith('in ') ? `Bins ${model.reminder}` : model.reminder;
     const reminderColor = model.reminder === 'Tonight' ? theme.tonight : theme.text;
     // Normal reminders must not imply a known replacement holiday date.
-    centeredText(content, model.disrupted ? 'Holiday delay: check council' : model.reminder,
+    centeredText(content, model.disrupted ? 'Holiday delay: check council' : reminder,
       model.disrupted ? 12 : 17, model.disrupted ? theme.warning : reminderColor, true);
     content.addSpacer(10);
     if (model.pattern === 'green') {

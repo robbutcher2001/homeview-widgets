@@ -10,7 +10,7 @@
   endpoint using the current UTC time. It caches responses and failures locally
   for 15 minutes, shared across source releases. Failed refreshes show unavailable
   rather than keeping an expired on-time claim.
-- `render.js` draws one compact row, such as `22:45 BBB · Cancelled`.
+- `render.js` draws one compact row, such as `12:45 BBB · Cancelled`.
 
 This temporary provider will eventually be replaced by a Pi endpoint. It sends
 station codes and request time to NRE without credentials or camera data. There
@@ -18,8 +18,12 @@ are no default station codes. Real routes, station names, private settings and
 credentials must stay outside public source, docs and test fixtures. The local
 settings/cache filenames are ignored by Git; route changes invalidate the cache.
 
-The app requests a 15-minute refresh; iOS controls when it executes. Manual app
-runs still respect the 15-minute train cache. Displayed times use the phone's
+Lookups run only from 06:00 inclusive until 22:00 exclusive, in the phone's local
+timezone, including manual app runs. Overnight the row reads **Train updates from
+06:00**, with no NRE request or cached departure display. The app requests
+15-minute refreshes during the window, capped at closing time; overnight it asks
+for midnight (to update bin reminders), then 06:00. Calendar times handle DST.
+iOS controls actual execution. Daytime manual runs respect the 15-minute cache. Displayed times use the phone's
 local timezone, intended for UK use. The remaining package/drying priority policy
 is not active yet.
 

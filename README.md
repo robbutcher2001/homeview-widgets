@@ -32,8 +32,8 @@ HomeView compatibility has not been verified.
 
 - A detected package takes over the widget and hides all other items. The alert
   uses text; no camera image is fetched.
-- Otherwise, show trains at all times, drying advice during the day, and bins on
-  Thursdays.
+- Otherwise, keep a train row (live updates from 06:00 until 22:00), drying
+  advice during the day, and bins on Thursdays.
 - This gives one to three visible items. The night boundary and handling of stale
   provider data still need to be defined.
 
@@ -77,9 +77,11 @@ Older loaders continue using the retained legacy `scriptable/bin-widget.js`.
 
 Background runs normally check once the last successful check is at least 24
 hours old. Running inside Scriptable forces a source check immediately. The app
-now requests a visual refresh after **15 minutes**, with a separate 15-minute
-cache for NRE responses. iOS controls actual execution, so neither refreshes nor
-source checks have guaranteed timing. A widget that runs late requests trains
+requests a visual refresh every **15 minutes from 06:00 until 22:00**, using the
+phone's local time, with a separate 15-minute cache for NRE responses. At closing,
+the next requested refresh is midnight for bin-day rollover, then 06:00 to resume
+train updates. iOS controls actual execution, so neither refreshes nor source
+checks have guaranteed timing. A widget that runs late requests trains
 when it next executes; no background timer polls NRE independently. Future
 package events will not guarantee an immediate widget redraw.
 
@@ -98,10 +100,15 @@ The widget POSTs to `https://jpservices.nationalrail.co.uk/journey-planner` for
 and the current UTC time as `outwardTime.travelTime`. The route and time are sent to NRE; no
 credentials, camera data or private Pi endpoints are involved in this test.
 
-Example row: **22:45 BBB · Cancelled**. On-time results are green; delayed,
+Example row: **12:45 BBB · Cancelled**. On-time results are green; delayed,
 cancelled and unknown statuses use amber and explicit text. Services already
 departed are filtered out. A delayed service can remain eligible after its
 scheduled time when a future live departure is supplied.
+
+Train lookups run only from **06:00 inclusive until 22:00 exclusive**, in the
+phone's local timezone, including manual app runs. Overnight the row reads
+**Train updates from 06:00**, without showing cached departures or making an NRE
+request. The first execution after 06:00 can fetch fresh data.
 
 The response is cached locally for 15 minutes, shared across cached/candidate
 source renders. Failures also wait 15 minutes before retrying and show **Trains
@@ -135,7 +142,7 @@ renderer selects Friday's explicit calendar entry internally and displays no
 separate collection-date row. No weekday or garden-subscription parameter is
 needed; garden waste is included automatically for this subscribing household.
 
-- Reminder: **in X days**, then **Tomorrow night** on Wednesday and **Tonight**
+- Reminder: **Bins in X days**, then **Tomorrow night** on Wednesday and **Tonight**
   on Thursday. Thursday counts until the end of its local day.
 - Green calendar pattern: **Refuse + recycling** and **Food + paper**.
 - Blue calendar pattern: **Food + paper** and **+ Garden waste**.
@@ -164,7 +171,7 @@ review the dates against the PDF before merging. The year-independent
 scriptable/Bootstrap.js          Installed loader, cache and entry point
 scriptable/widget-manifest.json Downloaded module/data paths
 scriptable/bin-widget.js         Legacy renderer for older bootstraps
-src/app.js                      Train/bin layout and 15-minute refresh request
+src/app.js                      Train/bin layout and daytime/overnight refresh requests
 src/features/bins/              Calendar selection and bin rendering
 src/features/packages/          Reserved package feature
 src/features/trains/            NRE request/cache, selection and train row

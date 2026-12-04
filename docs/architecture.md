@@ -77,8 +77,19 @@ Server deployment is a separate concern; the widget updater cannot deploy a Pi
 process. No Pi dependency is enabled; the temporary NRE provider calls the public
 journey-planner endpoint directly with station codes and the current request time.
 
-The app requests a refresh after 15 minutes. NRE results, including failures,
-are cached for 15 minutes across source releases and keyed by the private route
+Train requests run from 06:00 inclusive until 22:00 exclusive in the phone's
+local timezone, including manual app runs. Outside those hours the provider
+returns `Train updates from 06:00` before reading route settings or cached results;
+there is no NRE request or cached departure display. The app requests refreshes
+at 15-minute intervals during that window, capped at 22:00. Overnight the next
+refresh is midnight for bin-day rollover, then 06:00, using calendar date
+components so DST and year boundaries work correctly.
+
+The temporary bin countdown reads `Bins in X days`; Wednesday and Thursday retain
+`Tomorrow night` and `Tonight`. Holiday warnings continue to take priority.
+
+NRE results, including failures, are cached for 15 minutes across source releases
+and keyed by the private route
 to avoid duplicate requests during Bootstrap validation. A failed train request stays inside the feature and
 does not reject an otherwise valid source release. GitHub source checks remain daily.
 

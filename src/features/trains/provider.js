@@ -1,9 +1,11 @@
-const { REFRESH_MS, journeyRequest, nextTrain } = importModule('./model.js');
+const { REFRESH_MS, trainUpdatesActive, journeyRequest, nextTrain } = importModule('./model.js');
 const { loadRoute } = importModule('./config.js');
 
 const ENDPOINT = 'https://jpservices.nationalrail.co.uk/journey-planner';
 
 async function loadTrain({ now = new Date(), parameter } = {}) {
+  // Apply before reading cache or settings: no overnight lookup, even on app runs.
+  if (!trainUpdatesActive(now)) return { text: 'Train updates from 06:00', warning: false };
   const route = loadRoute(parameter);
   if (!route) return { text: 'Set train route', warning: true };
   const routeKey = `${route.origin}-${route.destination}`;

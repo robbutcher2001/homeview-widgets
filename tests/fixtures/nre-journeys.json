@@ -11,7 +11,7 @@
       "rawStatus": "ONTIME",
       "timetable": {
         "scheduled": {
-          "departure": "2026-12-04T22:25:00Z"
+          "departure": "2026-12-04T12:25:00Z"
         },
         "realtime": {
           "departure": null
@@ -26,10 +26,10 @@
           "rawStatus": "ONTIME",
           "timetable": {
             "scheduled": {
-              "departure": "2026-12-04T22:25:00Z"
+              "departure": "2026-12-04T12:25:00Z"
             },
             "realtime": {
-              "departure": "2026-12-04T22:24:00Z"
+              "departure": "2026-12-04T12:24:00Z"
             }
           },
           "delayInMinutes": 0
@@ -47,7 +47,7 @@
       "rawStatus": "CANCELLED",
       "timetable": {
         "scheduled": {
-          "departure": "2026-12-04T22:45:00Z"
+          "departure": "2026-12-04T12:45:00Z"
         },
         "realtime": {
           "departure": null
@@ -62,7 +62,7 @@
           "rawStatus": "CANCELLED",
           "timetable": {
             "scheduled": {
-              "departure": "2026-12-04T22:45:00Z"
+              "departure": "2026-12-04T12:45:00Z"
             },
             "realtime": {
               "departure": null
