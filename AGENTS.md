@@ -1,10 +1,10 @@
-# AGENTS.md — HomeView Bin Widget (Codex project handover)
+# AGENTS.md — HomeView Widgets (Codex project handover)
 
 Read this file and `README.md` before editing the repository. This is the project brief, including decisions from the original ChatGPT discussion. The files in this repository are a **starter implementation**, not a production-hardened or HomeView-tested release. Inspect the actual source before making claims about what already works.
 
 ## 1. Goal and user experience
 
-Build a low-maintenance **Scriptable iOS Home Screen widget** intended to run in one of the small, square third-party widget slots of an **Apple HomeView standard Modular face** in the kitchen. It should show **when to put the bins out on Thursday night and which bins/services are due**, without a separate Friday collection-date row. The user must not need to paste revised widget JavaScript or new calendars into Scriptable every year. Updating the council schedule should be a GitHub PR to data files, validated by CI; merging it should cause the widget to adopt the new dates at its next successful update check.
+Build one low-maintenance **Scriptable iOS Home Screen widget** for timely household information: bins, package alerts, trains to London and outdoor washing advice. It is intended for one small, square third-party widget slot on an **Apple HomeView standard Modular face** in the kitchen. Only bins are currently implemented. The user must not need to paste revised feature JavaScript or new calendars into Scriptable every year. Updating the council schedule should be a GitHub PR to data files, validated by CI; merging it should cause the widget to adopt the new dates at its next successful update check.
 
 The user is technically experienced and develops in an IDE using **Codex CLI**. Priorities: a small reliable UI, accuracy, a well-defined JSON contract, straightforward maintenance, privacy, and graceful offline behavior. Do not turn this into a large server, account-based app, or cloud backend; GitHub's public raw files are sufficient for distribution.
 
@@ -18,7 +18,7 @@ service is planned, not implemented. See `docs/architecture.md` for boundaries.
 
 ## 2. Product requirements
 
-### Widget display
+### Current bin display
 
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
 - Show **Bins**, a prominent Thursday-night put-out reminder and a readable summary of services. Omit the separate Friday collection-date row. The reminder is **in X days** with lowercase **in** (normally 6 on Friday down to 2 on Tuesday), **Tomorrow night** on the Wednesday before the selected Friday, then **Tonight** on Thursday. Calculate calendar-day differences from local date components, not elapsed hours across DST changes. Missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
@@ -57,7 +57,7 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 3. Background widget executions check GitHub **at most once per ~24 hours** after a successful check; failed checks may retry later. Running inside Scriptable (`config.runsInApp`) forces a check. An unchanged commit only refreshes the check timestamp. Distinguish source-update cadence from visual refresh cadence. Older single-file bootstraps need a one-time replacement to adopt module loading; subsequent source/calendar edits need no reinstall.
 4. When offline or GitHub is unreachable, continue rendering from previously validated local files. On a first run without a valid cache, show a clear setup/download error instead of a blank widget.
 5. The downloaded `src/app.js` exports an async `render({ schedule })` returning a ListWidget, called via Scriptable `importModule()`. Modules use literal relative imports and `module.exports`. Keep `scriptable/bin-widget.js` as legacy hand-written source for older installed bootstraps; it is not a generated artifact.
-6. The widget currently asks iOS for a refresh in approximately **one hour**. HomeView and iOS decide actual execution times, so **neither hourly widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates.
+6. The current bin renderer asks iOS for a refresh in approximately **one hour**, unchanged since the initial implementation. The user's separate Scrypted camera snapshot widget used a 15-minute interval; that is not implemented here. Refresh and provider-polling intervals for the combined live features remain to be designed. HomeView and iOS decide actual execution times, so **neither hourly widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates.
 7. Publishing new calendar dates should require: update the JSON in a branch, open a PR, pass schema/semantic tests, human-check the council PDF, then merge to the default branch. No manual change on the iPhone.
 8. Edit widget source under `src/` and add/remove paths in `scriptable/widget-manifest.json` when modules change. Commit source and manifest together. Existing CI checks syntax, dependency coverage and behaviour only; it does not build or publish files. After merging, a successful update downloads the complete source/calendar release.
 9. The loader validates paths, basic data shape and declared imports, then imports and renders a staged candidate before promotion. It saves a previous working release pointer before moving a temporary active pointer into place. This is recoverable staging, not a multi-file atomicity guarantee or a code sandbox. Native file moves and module behaviour still need device validation.

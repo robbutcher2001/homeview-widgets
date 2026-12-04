@@ -6,5 +6,5 @@ yet; this repository restructure does not deploy or add a backend dependency.
 
 Store household settings, addresses and credentials outside the public repository.
 Future Pi/server code has its own runtime; it must not be included in the
-Scriptable bundle. Pi deployment/update automation is a separate future task;
+Scriptable source manifest. Pi deployment/update automation is a separate future task;
 the widget's GitHub updater does not deploy server processes.
