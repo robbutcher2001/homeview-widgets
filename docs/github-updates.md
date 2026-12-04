@@ -73,7 +73,12 @@ checks are not a code sandbox or protection against a compromised trusted branch
 Use reviewed changes and a protected default branch. Device testing is still needed
 for the module-aware loader, especially native file moves and import caching.
 
-The bin renderer requests an hourly visual refresh; iOS controls actual timing.
+The current train/bin app requests a visual refresh after 15 minutes; iOS controls
+actual timing. Its NRE request cache is independent of the daily GitHub check,
+shared across source releases, and covers both successful and failed requests.
+Cached/candidate rendering therefore does not normally duplicate a train request.
+The new train modules are delivered through the manifest; no Bootstrap change is
+needed for devices already using the module-aware loader.
 Neither background widget execution nor daily source checks are guaranteed to run
 on a precise schedule. The future Pi service is separate from this updater;
 source downloads do not deploy or restart server processes.

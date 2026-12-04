@@ -7,7 +7,7 @@ const { createModuleLoader } = require('./helpers/module-loader.cjs');
 
 const calendar = JSON.parse(readFileSync(resolve(__dirname, '../data/calendar.json'), 'utf8'));
 
-async function render(today, widgetParameter, schedule = calendar, hasSymbol = true) {
+async function render(today, widgetParameter, schedule = calendar) {
   const texts = [];
   const images = [];
   class Stack {
@@ -29,15 +29,15 @@ async function render(today, widgetParameter, schedule = calendar, hasSymbol = t
   const context = {
     ListWidget: Stack,
     Color: class { constructor(hex) { this.hex = hex; } },
-    Size: class { constructor(width, height) { Object.assign(this, { width, height }); } },
     Font: { systemFont() {}, boldSystemFont() {} },
-    SFSymbol: { named: (name) => hasSymbol ? { image: name, applyFont() {} } : null },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [...today, 12])); }
     },
   };
   const load = createModuleLoader({ root: resolve(__dirname, '..'), globals: context });
-  await load('src/app.js').render({ schedule, widgetParameter });
+  load('src/features/bins/render.js').renderBins(new Stack(), {
+    schedule, widgetParameter, now: new context.Date(),
+  });
   return { texts, images };
 }
 
@@ -177,14 +177,9 @@ test('calendar exhaustion does not invent another Friday or a put-out reminder',
   }
 });
 
-test('bin icon is a compact green symbol and missing symbols do not prevent rendering', async () => {
-  const { images } = await render([2027, 0, 18]);
-  assert.equal(images.length, 1);
-  assert.equal(images[0].image, 'trash');
-  assert.equal(images[0].imageSize.width, 24);
-  assert.equal(images[0].imageSize.height, 24);
-  assert.equal(images[0].tintColor.hex, '#61DCA3');
-  const withoutIcon = await render([2027, 0, 18], undefined, calendar, false);
-  assert.equal(withoutIcon.images.length, 0);
-  assert.ok(withoutIcon.texts.includes('Bins'));
+test('bin details omit the heading and icon to leave room for the train row', async () => {
+  const { images, texts } = await render([2027, 0, 18]);
+  assert.equal(images.length, 0);
+  assert.ok(!texts.includes('Bins'));
+  assert.ok(texts.includes('Food + paper'));
 });

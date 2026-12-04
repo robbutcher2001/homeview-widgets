@@ -80,7 +80,7 @@ contract tests, mocked renderer checks and JavaScript syntax checks on relevant
 PRs and main-branch pushes. Renderer checks cover fixed Friday selection without
 parameters, calendar-day countdowns across DST changes, relative Thursday-night
 reminders, month/year boundaries, annual pauses, holiday
-warnings, exhausted calendars, service lists and the icon. They do not verify
+warnings, exhausted calendars, service lists and removal of the title/icon for the train test. They do not verify
 actual Scriptable layout or device compatibility.
 
 ## Annual PDF workflow

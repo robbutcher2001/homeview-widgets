@@ -1,0 +1,76 @@
+{
+  "outwardJourneys": [
+    {
+      "origin": {
+        "crsCode": "AAA"
+      },
+      "destination": {
+        "crsCode": "BBB"
+      },
+      "status": "OnTime",
+      "rawStatus": "ONTIME",
+      "timetable": {
+        "scheduled": {
+          "departure": "2026-12-04T22:25:00Z"
+        },
+        "realtime": {
+          "departure": null
+        }
+      },
+      "delayInMinutes": 0,
+      "legs": [
+        {
+          "mode": "TRAIN",
+          "isReplacementBus": false,
+          "status": "OnTime",
+          "rawStatus": "ONTIME",
+          "timetable": {
+            "scheduled": {
+              "departure": "2026-12-04T22:25:00Z"
+            },
+            "realtime": {
+              "departure": "2026-12-04T22:24:00Z"
+            }
+          },
+          "delayInMinutes": 0
+        }
+      ]
+    },
+    {
+      "origin": {
+        "crsCode": "AAA"
+      },
+      "destination": {
+        "crsCode": "BBB"
+      },
+      "status": "Cancelled",
+      "rawStatus": "CANCELLED",
+      "timetable": {
+        "scheduled": {
+          "departure": "2026-12-04T22:45:00Z"
+        },
+        "realtime": {
+          "departure": null
+        }
+      },
+      "delayInMinutes": 0,
+      "legs": [
+        {
+          "mode": "TRAIN",
+          "isReplacementBus": false,
+          "status": "Cancelled",
+          "rawStatus": "CANCELLED",
+          "timetable": {
+            "scheduled": {
+              "departure": "2026-12-04T22:45:00Z"
+            },
+            "realtime": {
+              "departure": null
+            }
+          },
+          "delayInMinutes": 0
+        }
+      ]
+    }
+  ]
+}

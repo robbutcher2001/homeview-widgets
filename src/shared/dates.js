@@ -17,4 +17,8 @@ function calendarDaysBetween(from, through) {
   return dayNumber(through) - dayNumber(from);
 }
 
-module.exports = { localDateKey, fromDateKey, calendarDaysBetween };
+function clockTime(date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+module.exports = { localDateKey, fromDateKey, calendarDaysBetween, clockTime };

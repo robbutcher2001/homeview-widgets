@@ -1,19 +1,21 @@
 # One installed bootstrap, four source feature folders
 
 The intended product is one dynamic widget with bins, package alerts, train
-information and drying advice. This restructure preserves the deployed bin-only
-behaviour while reserving the other feature folders.
+information and drying advice. The current prototype combines a direct NRE train
+request with the existing bin countdown. Packages and drying remain planned.
 
 ## Source layout
 
-- `src/app.js` exports `render({ schedule })`, currently delegating to bins.
+- `src/app.js` exports `render({ schedule })`, composing trains, bins and an update clock.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
   reminders without Scriptable UI globals or network access.
-- `src/features/bins/render.js` presents that model in the current standalone UI.
+- `src/features/bins/render.js` draws the bin details without the old title/icon.
 - `src/ui/` contains centred rows/icons and the palette; `src/shared/` contains
   local calendar-day helpers.
-- `src/features/packages/`, `trains/` and `drying/` reserve future feature boundaries.
-  No live code, placeholders or fetching are enabled for them yet.
+- `src/features/trains/` isolates private on-device route configuration, a pure
+  journey selector, a temporary direct NRE provider with a shared 15-minute cache,
+  and the train row. This provider can later move to the Pi. `packages/` and
+  `drying/` reserve future feature boundaries.
 - `pi/` reserves the future private service boundary, with no server implemented.
 
 ## No build step
@@ -50,11 +52,12 @@ The next step is a shared display model and priority policy, tested with fixture
 | No package, Thursday night | Trains, bins |
 | No package, other night | Trains |
 
-This policy is not active yet. The restructure does not hide bins on other days,
-remove its countdown or replace its current layout. Confirm the night boundary,
-station/London calling points, package clear action and Pi connectivity before
-implementing integrations. Preserve holiday uncertainty and expired-calendar
-fallbacks when bins become a Thursday-only item.
+This policy is not active yet. Bins still appear every day with their countdown;
+the train test removes only their title/icon to make space. The route comes from
+a private Widget Parameter, direct trains only; there is no real station code or
+name in the repository. Confirm the night boundary, package clear action and Pi
+connectivity before implementing the remaining integrations. Preserve holiday
+uncertainty and expired-calendar fallbacks when bins become a Thursday-only item.
 
 Keep global exclusive-mode/visibility rules in the app layer rather than letting
 features hide one another. Keep feature data and decisions independent of native
@@ -64,7 +67,14 @@ The proposed Pi service can receive package events and normalize train/weather
 responses with separate freshness timestamps. Credentials, private endpoints and
 household location belong in private settings, never this public repository.
 Server deployment is a separate concern; the widget updater cannot deploy a Pi
-process. No Pi dependency or new live provider is enabled by this restructure.
+process. No Pi dependency is enabled; the temporary NRE provider calls the public
+journey-planner endpoint directly with station codes and the current request time.
+
+The app requests a refresh after 15 minutes. NRE results, including failures,
+are cached for 15 minutes across source releases and keyed by the private route
+to avoid duplicate requests during Bootstrap validation. A failed train request stays inside the feature and
+does not reject an otherwise valid source release. The update footer records
+render time, not successful fetch time. GitHub source checks remain daily.
 
 iOS controls widget execution. A webhook changing Pi state cannot guarantee an
 immediate redraw. Live features need fresh/stale/error states and on-device refresh

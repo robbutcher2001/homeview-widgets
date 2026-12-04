@@ -10,20 +10,20 @@ keeps a local working copy. **No build step, npm install or generated files.**
 
 ## Current status
 
-The repository structure and direct-source updater are in place. **Only the bin
-feature is implemented.** It still shows the existing standalone bin layout and
-Thursday-night countdown throughout the week. The combined layout and priority
-rules below are the next stage.
+The direct-source updater now runs a **bin and live-train test**. A compact train
+row sits above the existing bin reminder and services, with the bin icon/title
+removed and a small **Update: HH:mm** footer. The bin countdown still appears
+throughout the week. The full priority rules below remain the next stage.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
-| Bins | A Thursday-only line showing which bins to put out that night | Existing standalone feature; line-item conversion planned |
+| Bins | A Thursday-only line showing which bins to put out that night | Compact details active; Thursday-only visibility planned |
 | Packages | A text alert such as “Package outside!” occupying the whole widget when detected | Planned; Pi webhook/state service not built |
-| Trains | The next train from the local station to London, with on-time, delayed or cancelled status | Planned; National Rail integration not connected |
+| Trains | The next train from the local station to London, with on-time, delayed or cancelled status | Direct NRE test active with a private route; Pi migration planned |
 | Drying | Actionable advice such as “Good drying until 3pm”, based on rain, humidity, temperature and wind | Planned; weather integration not connected |
 
 HomeView compatibility has not been verified. The bin widget has been used on an
-iPhone; the new module-aware Bootstrap still needs device testing.
+iPhone; the new module-aware Bootstrap and combined train layout still need device testing.
 
 ## Planned display priorities
 
@@ -48,7 +48,11 @@ and planned Pi service.
 3. Run the script inside Scriptable while online. It downloads the source and
    calendar, then opens a small-widget preview.
 4. Add a small Scriptable widget to the iPhone Home Screen and select that script.
-   Leave **Widget Parameter** empty.
+   Set **Widget Parameter** to your origin and destination CRS codes, separated by
+   a comma: `AAA,BBB` (fictional placeholders; enter your own codes on the phone).
+   Until configured, the train row shows **Set train route** and makes no request.
+   Bins need no parameter. After the widget runs with a valid route, it saves it
+   locally so later Scriptable app previews can reuse it.
 
 **Upgrading from the old single-file loader requires replacing Bootstrap once.**
 After that, source and calendar updates download automatically. Bootstrap itself
@@ -68,11 +72,12 @@ Older loaders continue using the retained legacy `scriptable/bin-widget.js`.
    **Download failed / Run in Scriptable online**.
 
 Background runs normally check once the last successful check is at least 24
-hours old. Running inside Scriptable forces a check immediately. The current
-bin renderer requests an hourly visual refresh. Refresh and provider-polling
-intervals for packages, trains and weather are still to be designed. iOS controls
-actual execution, so neither refreshes nor source checks have guaranteed timing.
-Future package events will not guarantee an immediate widget redraw.
+hours old. Running inside Scriptable forces a source check immediately. The app
+now requests a visual refresh after **15 minutes**, with a separate 15-minute
+cache for NRE responses. iOS controls actual execution, so neither refreshes nor
+source checks have guaranteed timing. A widget that runs late requests trains
+when it next executes; no background timer polls NRE independently. Future
+package events will not guarantee an immediate widget redraw.
 
 The loader performs basic calendar checks; full schema and semantic validation
 happen in the repository. Downloaded source runs with Scriptable's permissions,
@@ -81,6 +86,37 @@ endpoints, household locations and credentials outside this public repository.
 The planned Pi service will have a separate deployment process.
 
 See [download, cache and recovery details](docs/github-updates.md).
+
+## Live train test
+
+The widget POSTs to `https://jpservices.nationalrail.co.uk/journey-planner` for
+**your privately configured origin and destination**, with `directTrains: true`
+and the current UTC time as `outwardTime.travelTime`. The route and time are sent to NRE; no
+credentials, camera data or private Pi endpoints are involved in this test.
+
+Example row: **22:45 BBB · Cancelled**. On-time results are green; delayed,
+cancelled and unknown statuses use amber and explicit text. Services already
+departed are filtered out. A delayed service can remain eligible after its
+scheduled time when a future live departure is supplied.
+
+The response is cached locally for 15 minutes, shared across cached/candidate
+source renders. Failures also wait 15 minutes before retrying and show **Trains
+unavailable**, without retaining an expired “On time” claim. Empty eligible
+results show **No direct trains**. Manual app runs force GitHub source checks;
+they still respect the train cache interval.
+
+**Update: HH:mm** shows the last widget render time, including renders with a
+failed train request; it is not a last-successful-NRE timestamp. Train times and
+the footer use the phone's local timezone (intended for UK use). The provider is
+isolated under `src/features/trains/` for later replacement with a Pi endpoint.
+
+Routes have no defaults in public source. A valid Widget Parameter is stored in
+`homeview-trains-settings.json` under Scriptable's local documents directory;
+the response cache is local too and is keyed by route. Changing the parameter
+fetches the new route without reusing the old route's cached data. An invalid
+parameter shows **Set train route** instead of silently reusing saved settings.
+These private files are excluded by `.gitignore`; do not copy real routes into
+source, docs or fixtures. Tests use fictional station codes.
 
 ## Current bin behaviour
 
@@ -94,7 +130,7 @@ needed; garden waste is included automatically for this subscribing household.
 - Green calendar pattern: **Refuse + recycling** and **Food + paper**.
 - Blue calendar pattern: **Food + paper** and **+ Garden waste**.
 - Normal service text is green, **Tonight** is warm red, and warnings are amber,
-  against a dark navy background with a local outline bin icon.
+  against a dark navy background. The title and icon are removed for the train test.
 - During the annual garden break, show **Garden waste paused**. During the
   council's Christmas/New Year disruption, show a council-check warning rather
   than guessing a replacement date.
@@ -118,10 +154,10 @@ review the dates against the PDF before merging. The year-independent
 scriptable/Bootstrap.js          Installed loader, cache and entry point
 scriptable/widget-manifest.json Downloaded module/data paths
 scriptable/bin-widget.js         Legacy renderer for older bootstraps
-src/app.js                      App entry; currently delegates to bins
+src/app.js                      Train/bin layout and 15-minute refresh request
 src/features/bins/              Calendar selection and bin rendering
 src/features/packages/          Reserved package feature
-src/features/trains/            Reserved train feature
+src/features/trains/            NRE request/cache, selection and train row
 src/features/drying/            Reserved drying feature
 src/shared/                     Shared date helpers
 src/ui/                         Shared layout and colours
