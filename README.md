@@ -1,7 +1,7 @@
 # HomeView Widgets
 
 One dynamic Scriptable widget for household information: bins, package alerts,
-trains to London and outdoor washing advice. Designed for a small square widget,
+trains to London, outdoor washing advice and calendar events. Designed for a small square widget,
 with information shown according to its priority and the time of day.
 
 Install one [Bootstrap.js](scriptable/Bootstrap.js) script in Scriptable. It
@@ -10,10 +10,11 @@ keeps a local working copy. **No build step, npm install or generated files.**
 
 ## Current status
 
-The direct-source updater now runs a **bin and live-train test**. A compact train
-row sits above the existing bin reminder and services, with the bin icon/title
-removed. The bin countdown still appears
-throughout the week. The full priority rules below remain the next stage.
+The prototype combines **bins, trains and a next-calendar-event row**. The train
+row sits above the existing bin reminder/services, with the bin icon/title
+removed, and the extra calendar item sits below them. This is a test layout.
+The bin countdown still appears throughout the week; the final priorities and
+visibility rules remain to be designed.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
@@ -21,6 +22,7 @@ throughout the week. The full priority rules below remain the next stage.
 | Packages | A text alert such as “Package outside!” occupying the whole widget when detected | Planned; Pi webhook/state service not built |
 | Trains | The next train from the local station to London, with on-time, delayed or cancelled status | Direct NRE test active with a private route; Pi migration planned |
 | Drying | Actionable advice such as “Good drying until 3pm”, based on rain, humidity, temperature and wind | Planned; weather integration not connected |
+| Calendar events | Next event from one calendar already subscribed to on the iPhone | Temporary native-calendar row; device selection/permission/layout test pending |
 
 The revised loader renders on the iPhone Home Screen, confirmed by the user
 and screenshot on 4 December 2026. The shown layout is centred and readable,
@@ -34,8 +36,9 @@ HomeView compatibility has not been verified.
   uses text; no camera image is fetched.
 - Otherwise, keep a train row (live updates from 06:00 until 22:00), drying
   advice during the day, and bins on Thursdays.
-- This gives one to three visible items. The night boundary and handling of stale
-  provider data still need to be defined.
+- Calendar events are a fifth desired item. Their final priority/visibility and
+  the previous three-item maximum need revisiting. The current added row is a
+  prototype; the drying night boundary and stale-data policy also remain open.
 
 See [architecture and next steps](docs/architecture.md) for the feature boundaries
 and planned Pi service.
@@ -56,6 +59,9 @@ and planned Pi service.
    Until configured, the train row shows **Set train route** and makes no request.
    Bins need no parameter. After the widget runs with a valid route, it saves it
    locally so later Scriptable app previews can reuse it.
+5. For calendar events, run Bootstrap inside Scriptable, allow calendar read
+   access and choose the intended subscribed calendar. The selection stays on
+   the phone. Until configured, the extra row says **Select calendar in app**.
 
 **Upgrading from the old single-file loader requires replacing Bootstrap once.**
 After that, source and calendar updates download automatically. Bootstrap itself
@@ -80,7 +86,8 @@ hours old. Running inside Scriptable forces a source check immediately. The app
 requests a visual refresh every **15 minutes from 06:00 until 22:00**, using the
 phone's local time, with a separate 15-minute cache for NRE responses. At closing,
 the next requested refresh is midnight for bin-day rollover, then 06:00 to resume
-train updates. iOS controls actual execution, so neither refreshes nor source
+train updates. An upcoming calendar event start/end can bring that refresh
+forward, including overnight, without making an NRE request. iOS controls actual execution, so neither refreshes nor source
 checks have guaranteed timing. A widget that runs late requests trains
 when it next executes; no background timer polls NRE independently. Future
 package events will not guarantee an immediate widget redraw.
@@ -135,6 +142,26 @@ After replacing Bootstrap, reselect the script in the Home Screen widget. Missin
 train settings show **Set train route**; failed requests show **Trains unavailable**.
 Keep the private Widget Parameter out of shared screenshots and console output.
 
+## Calendar event prototype
+
+The extra item reads from the calendar already subscribed to in iOS, using native
+Scriptable APIs. Select that subscription on the phone; there is no calendar feed
+URL or real identifier in the repository. Only the selected identifier is saved
+in local `homeview-calendar-settings.json`. Event content is not written to a
+widget cache, log or GitHub, and no event is created or edited.
+
+The query covers today through 365 calendar days ahead, for that one calendar
+only. It shows an ongoing event first, otherwise the earliest upcoming event.
+Example fictional rows: **Now: Sample event**, **Next: Today 14:00 · Sample event**,
+or **Next: Tomorrow, all day · Sample event**. Empty results say **No events within
+365 days**. The row wraps to at most two lines; this is not the final design.
+
+Calendar access errors display **Calendar unavailable · open app** while the
+other items keep working. iOS handles recurring-event expansion and subscription
+sync. Calendar events are read each time the widget runs, and the next event's
+start/end can request an earlier refresh. iOS controls the actual timing.
+See [calendar module details](src/features/calendar/README.md).
+
 ## Current bin behaviour
 
 The household has Friday collections and puts bins out on Thursday night. The
@@ -171,8 +198,9 @@ review the dates against the PDF before merging. The year-independent
 scriptable/Bootstrap.js          Installed loader, cache and entry point
 scriptable/widget-manifest.json Downloaded module/data paths
 scriptable/bin-widget.js         Legacy renderer for older bootstraps
-src/app.js                      Train/bin layout and daytime/overnight refresh requests
-src/features/bins/              Calendar selection and bin rendering
+src/app.js                      Train/bin/calendar layout and refresh requests
+src/features/bins/              Collection selection and bin rendering
+src/features/calendar/          Private calendar selection and temporary event row
 src/features/packages/          Reserved package feature
 src/features/trains/            NRE request/cache, selection and train row
 src/features/drying/            Reserved drying feature

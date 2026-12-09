@@ -87,10 +87,12 @@ The current train/bin app requests visual refreshes every 15 minutes between
 06:00 and 22:00 local phone time. Overnight it skips NRE requests and asks for
 refreshes at midnight for bin-day rollover, then 06:00. Manual app runs obey the
 same NRE hours; their forced GitHub source check remains available at any time.
+Calendar events can request an earlier refresh at a start/end boundary without
+enabling an overnight NRE request.
 iOS controls actual timing. The NRE cache is independent of the daily GitHub check,
 shared across source releases, and covers both successful and failed requests.
 Cached/candidate rendering therefore does not normally duplicate a train request.
-The new train modules are delivered through the manifest; no Bootstrap change is
+The train and calendar-event modules are delivered through the manifest; no Bootstrap change is
 needed for devices already using the module-aware loader.
 Neither background widget execution nor daily source checks are guaranteed to run
 on a precise schedule. The future Pi service is separate from this updater;

@@ -1,0 +1,182 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { resolve, posix } = require('node:path');
+const { test } = require('node:test');
+const { createModuleLoader } = require('./helpers/module-loader.cjs');
+
+const root = resolve(__dirname, '..');
+const load = createModuleLoader({ root });
+const { queryWindow, nextCalendarEvent } = load('src/features/calendar/model.js');
+const { calendarDaysBetween } = load('src/shared/dates.js');
+const now = new Date('2026-12-09T12:00:00Z');
+const settingsPath = '/documents/homeview-calendar-settings.json';
+const selected = { identifier: 'test-subscription', title: 'Example subscription', isSubscribed: true };
+const privateCalendar = { identifier: 'other-calendar', title: 'Other example', isSubscribed: false };
+const schedule = JSON.parse(readFileSync(resolve(root, 'data/calendar.json'), 'utf8'));
+const event = (start, end, title = 'Sample event', isAllDay = false) => ({
+  startDate: new Date(start), endDate: new Date(end), title, isAllDay,
+});
+const future = event('2026-12-09T14:00:00Z', '2026-12-09T15:00:00Z');
+
+function harness({ inApp = false, configured = true, at = now.toISOString(), files = new Map(),
+  calendars = [privateCalendar, selected], events = [future], selection = 0,
+  failList = false, failEvents = false, failSave = false } = {}) {
+  if (configured && !files.has(settingsPath)) {
+    files.set(settingsPath, JSON.stringify({ schema_version: 1, calendarId: selected.identifier }));
+  }
+  let timestamp = Date.parse(at);
+  const calls = { lists: 0, queries: [], pickers: [], requests: 0, warnings: [] };
+  const texts = [];
+  const nodes = [];
+  class Stack {
+    addStack() { return this; }
+    addSpacer() {}
+    layoutVertically() {}
+    setPadding() {}
+    addText(text) { texts.push(text); const node = {}; nodes.push(node); return node; }
+  }
+  const load = createModuleLoader({ root, globals: {
+    config: { runsInApp: inApp, runsInWidget: !inApp },
+    FileManager: { local: () => ({
+      documentsDirectory: () => '/documents', joinPath: posix.join,
+      readString(path) { if (!files.has(path)) throw new Error('No settings'); return files.get(path); },
+      writeString(path, text) { if (failSave) throw new Error('Disk full'); files.set(path, text); },
+    }) },
+    Calendar: { async forEvents() { calls.lists++; if (failList) throw new Error('Permission denied'); return calendars; } },
+    CalendarEvent: { async between(from, through, calendars) {
+      calls.queries.push({ from, through, calendars });
+      if (failEvents) throw new Error('Private fixture detail');
+      return events;
+    } },
+    Alert: class {
+      constructor() { this.actions = []; calls.pickers.push(this); }
+      addAction(title) { this.actions.push(title); }
+      addCancelAction() {}
+      async presentSheet() { return selection; }
+    },
+    Request: class { constructor() { calls.requests++; throw new Error('Unexpected request'); } },
+    Date: class extends Date {
+      constructor(...args) { super(...(args.length ? args : [timestamp])); }
+      static now() { return timestamp; }
+    },
+    ListWidget: Stack, Color: class {}, Font: { systemFont() {}, boldSystemFont() {} },
+    console: { warn(value) { calls.warnings.push(value); } },
+  } });
+  return { load, files, calls, texts, nodes, advance(ms) { timestamp += ms; } };
+}
+
+test('next event selection ignores expired/malformed entries and sorts upcoming dates', () => {
+  const model = nextCalendarEvent([
+    event('2026-12-09T16:00:00Z', '2026-12-09T17:00:00Z', 'Later sample'),
+    event('2026-12-09T10:00:00Z', '2026-12-09T12:00:00Z', 'Finished sample'),
+    null, { startDate: new Date('invalid'), endDate: now }, future,
+  ], now, queryWindow(now).through);
+  assert.equal(model.text, 'Next: Today 14:00 · Sample event');
+  assert.equal(model.refreshAt, Date.parse('2026-12-09T14:00:00Z'));
+});
+
+test('ongoing and all-day events remain relevant until their exclusive end time', () => {
+  const ongoing = event('2026-12-09T11:30:00Z', '2026-12-09T12:30:00Z');
+  const model = nextCalendarEvent([future, ongoing], now, queryWindow(now).through);
+  assert.equal(model.text, 'Now: Sample event');
+  assert.equal(model.refreshAt, Date.parse('2026-12-09T12:30:00Z'));
+  const allDay = event('2026-12-09T00:00:00Z', '2026-12-10T00:00:00Z', 'All-day example', true);
+  assert.equal(nextCalendarEvent([allDay], now, queryWindow(now).through).text,
+    'Next: Today, all day · All-day example');
+  const nextDay = new Date('2026-12-10T00:00:00Z');
+  assert.equal(nextCalendarEvent([allDay], nextDay, queryWindow(nextDay).through).text,
+    'No events within 365 days');
+});
+
+test('event labels handle tomorrow, year boundaries, whitespace and untitled events', () => {
+  const until = queryWindow(now).through;
+  assert.equal(nextCalendarEvent([event('2026-12-10T08:00:00Z', '2026-12-10T09:00:00Z', '  Example\n event  ')], now, until).text,
+    'Next: Tomorrow 08:00 · Example event');
+  assert.equal(nextCalendarEvent([event('2027-01-02T08:00:00Z', '2027-01-02T09:00:00Z', '')], now, until).text,
+    'Next: 2 Jan 2027 08:00 · Untitled event');
+});
+
+test('query bounds use local calendar days across DST and never claim no events beyond the window', () => {
+  for (const date of [new Date(2027, 2, 27, 12), new Date(2027, 9, 30, 12)]) {
+    const window = queryWindow(date);
+    assert.equal(window.from.getHours(), 0);
+    assert.equal(window.through.getHours(), 12);
+    assert.equal(calendarDaysBetween(date, window.through), 365);
+  }
+  const until = queryWindow(now).through;
+  assert.equal(nextCalendarEvent([event(until, new Date(until.getTime() + 3600000))], now, until).text,
+    'No events within 365 days');
+  assert.throws(() => nextCalendarEvent({}, now, until), /Invalid calendar events/);
+});
+
+test('unconfigured widgets never invoke permission or calendar selection APIs', async () => {
+  const h = harness({ configured: false });
+  const model = await h.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(model.text, 'Select calendar in app');
+  assert.equal(h.calls.lists, 0);
+  assert.equal(h.calls.pickers.length, 0);
+  assert.equal(h.calls.queries.length, 0);
+});
+
+test('app setup offers only subscribed calendars and persists only the selected identifier', async () => {
+  const h = harness({ inApp: true, configured: false });
+  const model = await h.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(model.text, 'Next: Today 14:00 · Sample event');
+  assert.deepEqual(h.calls.pickers[0].actions, [selected.title]);
+  assert.deepEqual(JSON.parse(h.files.get(settingsPath)), { schema_version: 1, calendarId: selected.identifier });
+  assert.equal(h.calls.queries[0].calendars.length, 1);
+  assert.equal(h.calls.queries[0].calendars[0], selected);
+  assert.equal(h.calls.requests, 0);
+  assert.ok(![...h.files.values()].join('').includes(future.title));
+});
+
+test('configured widgets query only the saved calendar without selection UI', async () => {
+  const h = harness();
+  await h.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(h.calls.pickers.length, 0);
+  assert.equal(h.calls.queries.length, 1);
+  assert.equal(h.calls.queries[0].calendars.length, 1);
+  assert.equal(h.calls.queries[0].calendars[0].identifier, selected.identifier);
+});
+
+test('cancelled setup, missing subscriptions and stale selection never read another calendar', async () => {
+  for (const options of [
+    { inApp: true, configured: false, selection: -1 },
+    { inApp: true, configured: false, calendars: [privateCalendar] },
+    { calendars: [privateCalendar] },
+  ]) {
+    const h = harness(options);
+    const model = await h.load('src/features/calendar/provider.js').loadCalendarEvent();
+    assert.equal(model.warning, true);
+    assert.equal(h.calls.queries.length, 0);
+  }
+});
+
+test('permission, query, invalid payload and settings failures stay inside the calendar feature', async () => {
+  for (const options of [{ failList: true }, { failEvents: true }, { events: {} },
+    { inApp: true, configured: false, failSave: true }]) {
+    const h = harness(options);
+    await h.load('src/app.js').render({ schedule });
+    assert.ok(h.texts.includes('Calendar unavailable · open app'));
+    assert.ok(h.texts.includes('Food + paper'));
+    assert.ok(!h.calls.warnings.join('').includes('Private fixture detail'));
+    assert.ok(!h.calls.warnings.join('').includes(selected.title));
+  }
+});
+
+test('temporary calendar row can advance an overnight refresh without making train requests', async () => {
+  const h = harness({ at: '2026-12-09T23:00:00Z', events: [
+    event('2026-12-09T23:15:00Z', '2026-12-09T23:45:00Z'),
+  ] });
+  const app = h.load('src/app.js');
+  const upcoming = await app.render({ schedule });
+  assert.ok(h.texts.includes('Next: Today 23:15 · Sample event'));
+  assert.equal(upcoming.refreshAfterDate.toISOString(), '2026-12-09T23:15:00.000Z');
+  assert.equal(h.nodes.at(-1).lineLimit, 2);
+  h.advance(15 * 60000);
+  const ongoing = await app.render({ schedule });
+  assert.ok(h.texts.includes('Now: Sample event'));
+  assert.equal(ongoing.refreshAfterDate.toISOString(), '2026-12-09T23:45:00.000Z');
+  assert.equal(h.calls.requests, 0);
+  assert.ok(!h.texts.some((text) => text.startsWith('Update:')));
+});

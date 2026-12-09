@@ -1,12 +1,13 @@
-# One installed bootstrap, four source feature folders
+# One installed bootstrap, five source feature folders
 
 The intended product is one dynamic widget with bins, package alerts, train
-information and drying advice. The current prototype combines a direct NRE train
-request with the existing bin countdown. Packages and drying remain planned.
+information, drying advice and calendar events. The current prototype combines a
+direct NRE train request, the existing bin countdown and a temporary next-event
+row from an on-device subscription. Packages and drying remain planned.
 
 ## Source layout
 
-- `src/app.js` exports `render({ schedule })`, composing trains and bins.
+- `src/app.js` exports `render({ schedule })`, composing trains, bins and a calendar-event row.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
   reminders without Scriptable UI globals or network access.
 - `src/features/bins/render.js` draws the bin details without the old title/icon.
@@ -16,6 +17,9 @@ request with the existing bin countdown. Packages and drying remain planned.
   journey selector, a temporary direct NRE provider with a shared 15-minute cache,
   and the train row. This provider can later move to the Pi. `packages/` and
   `drying/` reserve future feature boundaries.
+- `src/features/calendar/` uses native iOS calendar access, a private on-device
+  selection, a pure next-event model and a temporary extra row. It has no external
+  feed request and does not persist or log event contents.
 - `pi/` reserves the future private service boundary, with no server implemented.
 
 ## No build step
@@ -49,7 +53,9 @@ future widget features update automatically from `src/` on migrated devices.
 
 ## Next feature stage
 
-The next step is a shared display model and priority policy, tested with fixtures:
+The previous baseline priority plan is below. Calendar events are now a fifth
+desired item: their final placement/visibility and the earlier three-item maximum
+are undecided. The current extra row is explicitly a test, not this final policy.
 
 | Situation | Intended feature items |
 | --- | --- |
@@ -83,7 +89,9 @@ returns `Train updates from 06:00` before reading route settings or cached resul
 there is no NRE request or cached departure display. The app requests refreshes
 at 15-minute intervals during that window, capped at 22:00. Overnight the next
 refresh is midnight for bin-day rollover, then 06:00, using calendar date
-components so DST and year boundaries work correctly.
+components so DST and year boundaries work correctly. The calendar model can
+bring a refresh forward to its next event start/end, including overnight. That
+extra execution still obeys the provider's no-NRE-outside-hours guard.
 
 The temporary bin countdown reads `Bins in X days`; Wednesday and Thursday retain
 `Tomorrow night` and `Tonight`. Holiday warnings continue to take priority.

@@ -6,3 +6,4 @@ node_modules/
 *.pdf
 homeview-trains-settings.json
 homeview-trains-cache.json
+homeview-calendar-settings.json
