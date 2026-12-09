@@ -3,7 +3,7 @@
 The intended product is one dynamic widget with bins, package alerts, train
 information, drying advice and calendar events. The current prototype combines a
 direct NRE train request, the existing bin countdown and a temporary next-event
-row from an on-device subscription. Packages and drying remain planned.
+row from an on-device event calendar. Packages and drying remain planned.
 
 ## Source layout
 
@@ -18,7 +18,7 @@ row from an on-device subscription. Packages and drying remain planned.
   and the train row. This provider can later move to the Pi. `packages/` and
   `drying/` reserve future feature boundaries.
 - `src/features/calendar/` uses native iOS calendar access, a private on-device
-  selection, a pure next-event model and a temporary extra row. It has no external
+  selection covering shared/native event calendars and subscribed feeds, a pure next-event model and a temporary extra row. It has no external
   feed request and does not persist or log event contents.
 - `pi/` reserves the future private service boundary, with no server implemented.
 

@@ -1,10 +1,12 @@
 # Calendar event row (prototype)
 
-Reads the next event from one calendar already subscribed to on the iPhone.
+Reads the next event from one event calendar on the iPhone, including shared
+iCloud calendars, normal calendars and subscribed feeds.
 This is a temporary additional item, not the final layout or priority policy.
 
 Run Bootstrap in Scriptable, allow calendar read access and choose the intended
-subscription from the on-device list. Only its identifier is saved in
+calendar from the on-device list. The picker includes all valid event calendars
+returned by iOS; it does not filter by the subscription flag. Only its identifier is saved in
 `homeview-calendar-settings.json` in Scriptable local documents. The public repo
 contains no feed URL, real calendar identifier/title or event content. Widget
 runs with no selection show **Select calendar in app** and do not trigger setup

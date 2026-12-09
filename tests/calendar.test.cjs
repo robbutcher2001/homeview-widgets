@@ -118,11 +118,11 @@ test('unconfigured widgets never invoke permission or calendar selection APIs', 
   assert.equal(h.calls.queries.length, 0);
 });
 
-test('app setup offers only subscribed calendars and persists only the selected identifier', async () => {
-  const h = harness({ inApp: true, configured: false });
+test('app setup offers all event calendars and persists only the selected identifier', async () => {
+  const h = harness({ inApp: true, configured: false, selection: 1 });
   const model = await h.load('src/features/calendar/provider.js').loadCalendarEvent();
   assert.equal(model.text, 'Next: Today 14:00 · Sample event');
-  assert.deepEqual(h.calls.pickers[0].actions, [selected.title]);
+  assert.deepEqual(h.calls.pickers[0].actions, [privateCalendar.title, selected.title]);
   assert.deepEqual(JSON.parse(h.files.get(settingsPath)), { schema_version: 1, calendarId: selected.identifier });
   assert.equal(h.calls.queries[0].calendars.length, 1);
   assert.equal(h.calls.queries[0].calendars[0], selected);
@@ -139,10 +139,10 @@ test('configured widgets query only the saved calendar without selection UI', as
   assert.equal(h.calls.queries[0].calendars[0].identifier, selected.identifier);
 });
 
-test('cancelled setup, missing subscriptions and stale selection never read another calendar', async () => {
+test('cancelled setup, empty calendar lists and stale selection never read another calendar', async () => {
   for (const options of [
     { inApp: true, configured: false, selection: -1 },
-    { inApp: true, configured: false, calendars: [privateCalendar] },
+    { inApp: true, configured: false, calendars: [] },
     { calendars: [privateCalendar] },
   ]) {
     const h = harness(options);
@@ -150,6 +150,20 @@ test('cancelled setup, missing subscriptions and stale selection never read anot
     assert.equal(model.warning, true);
     assert.equal(h.calls.queries.length, 0);
   }
+});
+
+test('a shared calendar without the subscription flag can be selected and reused by the widget', async () => {
+  const app = harness({ inApp: true, configured: false, selection: 0 });
+  const first = await app.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(first.text, 'Next: Today 14:00 · Sample event');
+  assert.equal(app.calls.queries[0].calendars[0], privateCalendar);
+  assert.equal(JSON.parse(app.files.get(settingsPath)).calendarId, privateCalendar.identifier);
+  const widget = harness({ files: app.files });
+  const next = await widget.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(next.text, 'Next: Today 14:00 · Sample event');
+  assert.equal(widget.calls.pickers.length, 0);
+  assert.equal(widget.calls.queries[0].calendars.length, 1);
+  assert.equal(widget.calls.queries[0].calendars[0].identifier, privateCalendar.identifier);
 });
 
 test('permission, query, invalid payload and settings failures stay inside the calendar feature', async () => {

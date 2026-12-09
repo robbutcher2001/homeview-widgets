@@ -11,7 +11,7 @@ The user is technically experienced and develops in an IDE using **Codex CLI**. 
 The user has approved evolving this into **one dynamic widget with five isolated
 features**: bins, packages, trains, drying and calendar events. The current prototype adds a live
 privately configured train row above the existing bin countdown, without the bin
-title/icon, plus a temporary next-event row from one on-device subscribed
+title/icon, plus a temporary next-event row from one on-device event
 calendar. Packages and drying have reserved folders only.
 The future display policy is package-only when detected; otherwise a train row always (live updates 06:00–22:00),
 drying in daytime and bins on Thursdays. Calendar events are a fifth desired
@@ -93,7 +93,7 @@ scriptable/widget-manifest.json     Declared source paths and entry point.
 scriptable/bin-widget.js            Legacy hand-written renderer for older bootstraps.
 src/app.js                         Train/bin/calendar prototype and refresh scheduling.
 src/features/bins/                 Pure collection model and Scriptable renderer.
-src/features/calendar/             Private subscribed-calendar selection and next-event row.
+src/features/calendar/             Private event-calendar selection and next-event row.
 src/features/packages/             Reserved package feature (not implemented).
 src/features/trains/               Private route settings, NRE cache, model and row.
 src/features/drying/               Reserved drying feature (not implemented).
@@ -165,6 +165,6 @@ update-time footer were removed after the successful rendering test.
 - Avoid hardcoding private URLs, credentials, or household-specific location data.
 - The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved one combined widget and a future small Pi package-state service; do not expand this into an account-based app or cloud backend. The only external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store.
 - The user explicitly authorized the temporary direct NRE POST to `https://jpservices.nationalrail.co.uk/journey-planner` for an on-device configured route, with the current UTC time and `directTrains: true`. Privacy review: this sends station codes and request time to NRE, with no credentials, address or camera data; station names and real route codes must never appear in public source, docs or fixtures. Read the route from the private Widget Parameter (`AAA,BBB` is a fictional example), save it only in Scriptable local documents and key responses by route. Missing/invalid configuration must not issue a request. Keep this provider isolated for later Pi migration. Other current fetching is public GitHub metadata/source/calendar. Any additional provider still needs review; package/weather integrations and camera fetching are not enabled.
-- The user authorized reading one calendar already subscribed to on iOS for a temporary next-event row. Choose it only in the Scriptable app from subscribed calendars and save only its identifier in local `homeview-calendar-settings.json`, ignored by Git. Never commit the feed URL, real calendar names/identifiers, event titles or contents. Query `CalendarEvent.between` with exactly the selected calendar, from local today through 365 calendar days ahead; show ongoing events before upcoming ones, handle all-day exclusive end dates, and make empty results explicit about the window. iOS handles recurrence and sync. No feed fetching, event disk cache, event writes or private calendar logging. Missing selection/permission errors must show an actionable row without breaking bins/trains. The new calendar row still needs on-device permission/selection/layout testing.
+- The user authorized reading one on-device event calendar for a temporary next-event row, including shared iCloud calendars as well as subscribed feeds. Do not filter by `isSubscribed`: shared/native event calendars may have that flag false. Choose it only in the Scriptable app from event calendars available to Scriptable and save only its identifier in local `homeview-calendar-settings.json`, ignored by Git. Never commit the feed URL, real calendar names/identifiers, event titles or contents. Query `CalendarEvent.between` with exactly the selected calendar, from local today through 365 calendar days ahead; show ongoing events before upcoming ones, handle all-day exclusive end dates, and make empty results explicit about the window. iOS handles recurrence and sync. No feed fetching, event disk cache, event writes or private calendar logging. Missing selection/permission errors must show an actionable row without breaking bins/trains. The new calendar row still needs on-device permission/selection/layout testing.
 - Treat the uploaded calendar PDF as the authoritative source for **what it actually states**, and be transparent about uncertainty and holiday exceptions; do not silently replace it with assumed patterns.
 - If a design or functionality change conflicts with an item above, explain the trade-off and update this brief after explicit agreement.

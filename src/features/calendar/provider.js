@@ -10,13 +10,14 @@ async function loadCalendarEvent({ now = new Date() } = {}) {
   try {
     const calendars = await Calendar.forEvents();
     if (!Array.isArray(calendars)) throw new Error('Calendar list unavailable');
-    let selected = calendars.find((calendar) => calendar.identifier === selectedId && calendar.isSubscribed === true);
+    const available = calendars.filter((calendar) => typeof calendar?.identifier === 'string' && calendar.identifier.trim());
+    let selected = available.find((calendar) => calendar.identifier === selectedId);
     if (!selected) {
       if (!inApp) return setup;
-      if (!calendars.some((calendar) => calendar.isSubscribed === true)) {
-        return { text: 'No subscribed calendars', warning: true };
+      if (!available.length) {
+        return { text: 'No calendars available', warning: true };
       }
-      selected = await chooseCalendar(calendars);
+      selected = await chooseCalendar(available);
       if (!selected) return setup;
     }
     const window = queryWindow(now);

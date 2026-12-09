@@ -22,7 +22,7 @@ visibility rules remain to be designed.
 | Packages | A text alert such as “Package outside!” occupying the whole widget when detected | Planned; Pi webhook/state service not built |
 | Trains | The next train from the local station to London, with on-time, delayed or cancelled status | Direct NRE test active with a private route; Pi migration planned |
 | Drying | Actionable advice such as “Good drying until 3pm”, based on rain, humidity, temperature and wind | Planned; weather integration not connected |
-| Calendar events | Next event from one calendar already subscribed to on the iPhone | Temporary native-calendar row; device selection/permission/layout test pending |
+| Calendar events | Next event from one event calendar on the iPhone, including shared calendars | Temporary native-calendar row; device selection/permission/layout test pending |
 
 The revised loader renders on the iPhone Home Screen, confirmed by the user
 and screenshot on 4 December 2026. The shown layout is centred and readable,
@@ -60,7 +60,7 @@ and planned Pi service.
    Bins need no parameter. After the widget runs with a valid route, it saves it
    locally so later Scriptable app previews can reuse it.
 5. For calendar events, run Bootstrap inside Scriptable, allow calendar read
-   access and choose the intended subscribed calendar. The selection stays on
+   access and choose the intended calendar. Shared iCloud calendars and subscribed feeds are both supported. The selection stays on
    the phone. Until configured, the extra row says **Select calendar in app**.
 
 **Upgrading from the old single-file loader requires replacing Bootstrap once.**
@@ -144,8 +144,9 @@ Keep the private Widget Parameter out of shared screenshots and console output.
 
 ## Calendar event prototype
 
-The extra item reads from the calendar already subscribed to in iOS, using native
-Scriptable APIs. Select that subscription on the phone; there is no calendar feed
+The extra item reads from one event calendar in iOS, using native Scriptable
+APIs. Select it on the phone; shared iCloud calendars, normal event calendars and
+subscribed feeds are all eligible. The picker does not filter by `isSubscribed`; there is no calendar feed
 URL or real identifier in the repository. Only the selected identifier is saved
 in local `homeview-calendar-settings.json`. Event content is not written to a
 widget cache, log or GitHub, and no event is created or edited.

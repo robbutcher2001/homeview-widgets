@@ -11,12 +11,12 @@ function savedCalendarId() {
 }
 
 async function chooseCalendar(calendars) {
-  const choices = calendars.filter((calendar) => calendar.isSubscribed === true);
+  const choices = calendars.filter((calendar) => typeof calendar?.identifier === 'string' && calendar.identifier.trim());
   if (!choices.length) return null;
   const picker = new Alert();
-  picker.title = 'Choose subscribed calendar';
+  picker.title = 'Choose calendar';
   picker.message = 'Choose the calendar whose next event should appear in HomeView.';
-  for (const calendar of choices) picker.addAction(calendar.title || 'Subscribed calendar');
+  for (const calendar of choices) picker.addAction(calendar.title || 'Calendar');
   picker.addCancelAction('Cancel');
   const index = await picker.presentSheet();
   if (!Number.isInteger(index) || index < 0 || index >= choices.length) return null;
