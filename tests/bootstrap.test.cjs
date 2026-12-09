@@ -25,7 +25,7 @@ const newFiles = {
 async function run({ inApp = false, age = hour, offline = false, mode = 'current',
   remoteCommit = newCommit, remoteManifest = manifest, overrides = {}, failRequest,
   failPromotion = false, failWrite = false, sharedFiles, failStorage = false,
-  remoteFiles = newFiles, disableNativeImports = false } = {}) {
+  remoteFiles = newFiles, disableNativeImports = false, runtimeGlobals = {} } = {}) {
   const files = sharedFiles || new Map();
   const stamp = now - age;
   let initialState;
@@ -120,6 +120,7 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
       error(value) { logs.push(value); },
     },
     Script: { setWidget(value) { widget = value; }, complete() { completed = true; } },
+    ...runtimeGlobals,
   };
   const nativeLoader = createModuleLoader({ root: '/', globals, readSource: read });
   globals.importModule = (name) => {
@@ -249,6 +250,38 @@ test('shared source dependencies evaluate once in the same context without nativ
   } });
   assert.deepEqual(result.widget.texts, ['One shared context']);
   assert.equal(result.nativeImports.length, 0);
+});
+
+test('calendar reselection prompts once while cached and candidate source both render', async () => {
+  const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
+  const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
+    path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
+  ]));
+  const calendars = [{ identifier: 'example-first', title: 'Example first' },
+    { identifier: 'example-second', title: 'Example second' }];
+  let prompts = 0;
+  let selection = 0;
+  const queries = [];
+  const options = { inApp: true, remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
+    runtimeGlobals: {
+      Calendar: { async forEvents() { return calendars; } },
+      CalendarEvent: { async between(from, through, selected) { queries.push(selected[0].identifier); return []; } },
+      Alert: class {
+        addAction() {}
+        addCancelAction() {}
+        async presentSheet() { prompts++; return selection; }
+      },
+    },
+  };
+  const first = await run({ ...options, mode: 'empty', remoteCommit: oldCommit });
+  assert.equal(prompts, 1);
+  selection = 1;
+  const updated = await run({ ...options, sharedFiles: first.files });
+  assert.equal(prompts, 2); // One additional picker, shared by both source releases.
+  assert.deepEqual(queries, ['example-first', 'example-second', 'example-second']);
+  assert.equal(JSON.parse(updated.files.get(activePath)).commit, newCommit);
+  assert.equal(JSON.parse(updated.files.get('/documents/homeview-calendar-settings.json')).calendarId, 'example-second');
+  assert.ok(updated.widget.texts.includes('No events within 365 days'));
 });
 
 test('repeated manual checks replace existing pointers using native non-overwriting moves', async () => {

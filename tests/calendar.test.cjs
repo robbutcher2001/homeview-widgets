@@ -20,7 +20,7 @@ const future = event('2026-12-09T14:00:00Z', '2026-12-09T15:00:00Z');
 
 function harness({ inApp = false, configured = true, at = now.toISOString(), files = new Map(),
   calendars = [privateCalendar, selected], events = [future], selection = 0,
-  failList = false, failEvents = false, failSave = false } = {}) {
+  failList = false, failEvents = false, failSave = false, session = {} } = {}) {
   if (configured && !files.has(settingsPath)) {
     files.set(settingsPath, JSON.stringify({ schema_version: 1, calendarId: selected.identifier }));
   }
@@ -36,6 +36,7 @@ function harness({ inApp = false, configured = true, at = now.toISOString(), fil
     addText(text) { texts.push(text); const node = {}; nodes.push(node); return node; }
   }
   const load = createModuleLoader({ root, globals: {
+    globalThis: session,
     config: { runsInApp: inApp, runsInWidget: !inApp },
     FileManager: { local: () => ({
       documentsDirectory: () => '/documents', joinPath: posix.join,
@@ -51,7 +52,7 @@ function harness({ inApp = false, configured = true, at = now.toISOString(), fil
     Alert: class {
       constructor() { this.actions = []; calls.pickers.push(this); }
       addAction(title) { this.actions.push(title); }
-      addCancelAction() {}
+      addCancelAction(title) { this.cancelTitle = title; }
       async presentSheet() { return selection; }
     },
     Request: class { constructor() { calls.requests++; throw new Error('Unexpected request'); } },
@@ -137,6 +138,56 @@ test('configured widgets query only the saved calendar without selection UI', as
   assert.equal(h.calls.queries.length, 1);
   assert.equal(h.calls.queries[0].calendars.length, 1);
   assert.equal(h.calls.queries[0].calendars[0].identifier, selected.identifier);
+});
+
+test('manual runs can replace a saved calendar and subsequent widgets use the replacement', async () => {
+  const app = harness({ inApp: true, selection: 0 });
+  await app.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.deepEqual(app.calls.pickers[0].actions, [privateCalendar.title, `${selected.title} (current)`]);
+  assert.equal(app.calls.pickers[0].cancelTitle, 'Keep current');
+  assert.equal(app.calls.queries[0].calendars[0], privateCalendar);
+  assert.equal(JSON.parse(app.files.get(settingsPath)).calendarId, privateCalendar.identifier);
+  const widget = harness({ files: app.files });
+  await widget.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(widget.calls.pickers.length, 0);
+  assert.equal(widget.calls.queries[0].calendars[0], privateCalendar);
+});
+
+test('keeping the current calendar leaves settings and the query unchanged', async () => {
+  const app = harness({ inApp: true, selection: -1 });
+  const saved = app.files.get(settingsPath);
+  await app.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(app.calls.pickers[0].cancelTitle, 'Keep current');
+  assert.equal(app.files.get(settingsPath), saved);
+  assert.equal(app.calls.queries[0].calendars[0], selected);
+});
+
+test('cached and candidate releases prompt once per execution; a new execution prompts again', async () => {
+  const session = {};
+  const cached = harness({ inApp: true, selection: 0, session });
+  await cached.load('src/features/calendar/provider.js').loadCalendarEvent();
+  const candidate = harness({ inApp: true, files: cached.files, session });
+  await candidate.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(cached.calls.pickers.length, 1);
+  assert.equal(candidate.calls.pickers.length, 0);
+  assert.equal(candidate.calls.queries[0].calendars[0], privateCalendar);
+  const nextRun = harness({ inApp: true, files: cached.files, selection: -1 });
+  await nextRun.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(nextRun.calls.pickers.length, 1);
+});
+
+test('cancelled initial setup is not repeated during candidate validation', async () => {
+  const session = {};
+  const cached = harness({ inApp: true, configured: false, selection: -1, session });
+  const first = await cached.load('src/features/calendar/provider.js').loadCalendarEvent();
+  const candidate = harness({ inApp: true, configured: false, files: cached.files, session });
+  const second = await candidate.load('src/features/calendar/provider.js').loadCalendarEvent();
+  assert.equal(first.text, 'Select calendar in app');
+  assert.equal(second.text, 'Select calendar in app');
+  assert.equal(cached.calls.pickers[0].cancelTitle, 'Cancel');
+  assert.equal(candidate.calls.pickers.length, 0);
+  assert.equal(candidate.calls.queries.length, 0);
+  assert.equal(candidate.files.has(settingsPath), false);
 });
 
 test('cancelled setup, empty calendar lists and stale selection never read another calendar', async () => {

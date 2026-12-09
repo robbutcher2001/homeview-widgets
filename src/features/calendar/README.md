@@ -12,6 +12,12 @@ contains no feed URL, real calendar identifier/title or event content. Widget
 runs with no selection show **Select calendar in app** and do not trigger setup
 or permission UI. Calendar access failures stay within this feature.
 
+Each manual app execution offers the picker, marking the current selection.
+Choose another calendar to replace it, or **Keep current** to leave it unchanged.
+A flag in Bootstrap's shared JavaScript context prevents duplicate prompts when
+cached and candidate releases render in one execution; it is not saved to disk.
+Removing a Home Screen widget does not delete Scriptable's local settings.
+
 `provider.js` queries native `CalendarEvent.between()` with an explicit one-calendar
 filter, from today's local midnight through 365 calendar days ahead. iOS handles
 subscription synchronisation and recurring occurrences. Event data is read into

@@ -60,8 +60,10 @@ and planned Pi service.
    Bins need no parameter. After the widget runs with a valid route, it saves it
    locally so later Scriptable app previews can reuse it.
 5. For calendar events, run Bootstrap inside Scriptable, allow calendar read
-   access and choose the intended calendar. Shared iCloud calendars and subscribed feeds are both supported. The selection stays on
-   the phone. Until configured, the extra row says **Select calendar in app**.
+   access and choose the intended calendar. Shared iCloud calendars and subscribed
+   feeds are both supported. Each manual run offers the picker again; choose
+   **Keep current** to retain your selection. Until configured, the extra row
+   says **Select calendar in app**.
 
 **Upgrading from the old single-file loader requires replacing Bootstrap once.**
 After that, source and calendar updates download automatically. Bootstrap itself
@@ -150,6 +152,13 @@ subscribed feeds are all eligible. The picker does not filter by `isSubscribed`;
 URL or real identifier in the repository. Only the selected identifier is saved
 in local `homeview-calendar-settings.json`. Event content is not written to a
 widget cache, log or GitHub, and no event is created or edited.
+
+To change calendars, run Bootstrap inside Scriptable and choose another one.
+The current calendar is marked in the picker; **Keep current** dismisses it
+without changing anything. The picker appears at most once per script execution,
+even when Bootstrap renders both cached and updated source. Home Screen runs
+use the saved selection without prompting. Removing a Home Screen widget or
+creating another Bootstrap script does not clear Scriptable's shared local settings.
 
 The query covers today through 365 calendar days ahead, for that one calendar
 only. It shows an ongoing event first, otherwise the earliest upcoming event.

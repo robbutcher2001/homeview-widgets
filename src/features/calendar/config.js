@@ -10,14 +10,21 @@ function savedCalendarId() {
   return null;
 }
 
-async function chooseCalendar(calendars) {
+async function chooseCalendar(calendars, current = null) {
+  // Bootstrap may render both cached and newly downloaded source in one run.
+  // Share this in-memory guard across releases, never across script executions.
+  if (globalThis.__homeviewCalendarPickerShown) return null;
   const choices = calendars.filter((calendar) => typeof calendar?.identifier === 'string' && calendar.identifier.trim());
   if (!choices.length) return null;
+  globalThis.__homeviewCalendarPickerShown = true;
   const picker = new Alert();
   picker.title = 'Choose calendar';
   picker.message = 'Choose the calendar whose next event should appear in HomeView.';
-  for (const calendar of choices) picker.addAction(calendar.title || 'Calendar');
-  picker.addCancelAction('Cancel');
+  for (const calendar of choices) {
+    const title = calendar.title || 'Calendar';
+    picker.addAction(calendar.identifier === current?.identifier ? `${title} (current)` : title);
+  }
+  picker.addCancelAction(current ? 'Keep current' : 'Cancel');
   const index = await picker.presentSheet();
   if (!Number.isInteger(index) || index < 0 || index >= choices.length) return null;
   const selected = choices[index];

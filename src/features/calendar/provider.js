@@ -12,14 +12,13 @@ async function loadCalendarEvent({ now = new Date() } = {}) {
     if (!Array.isArray(calendars)) throw new Error('Calendar list unavailable');
     const available = calendars.filter((calendar) => typeof calendar?.identifier === 'string' && calendar.identifier.trim());
     let selected = available.find((calendar) => calendar.identifier === selectedId);
-    if (!selected) {
-      if (!inApp) return setup;
+    if (inApp) {
       if (!available.length) {
         return { text: 'No calendars available', warning: true };
       }
-      selected = await chooseCalendar(available);
-      if (!selected) return setup;
+      selected = await chooseCalendar(available, selected) || selected;
     }
+    if (!selected) return setup;
     const window = queryWindow(now);
     // Never omit this filter: query only the explicitly selected calendar.
     const events = await CalendarEvent.between(window.from, window.through, [selected]);
