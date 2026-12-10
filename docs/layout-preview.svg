@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="220" viewBox="0 0 540 220" role="img" aria-labelledby="title desc">
+  <title id="title">HomeView two-section layout sketches</title>
+  <desc id="desc">Three illustrative small widgets with a two-line sample calendar event and delayed train above a divider. The lower section shows bins, a package alert or drying advice. This is a design sketch, not an iOS screenshot.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; text-anchor: middle; }
+    .label { font-size: 11px; fill: #344357; }
+    .white { fill: #fff; }
+    .green { fill: #9BD09A; }
+    .amber { fill: #FFCA72; }
+    .bold { font-weight: 700; }
+  </style>
+  <rect width="540" height="220" fill="#F3F5F7"/>
+  <defs>
+    <g id="upper">
+      <rect width="160" height="160" rx="28" fill="#192536"/>
+      <text x="80" y="26" class="white bold" font-size="12">Today 18:30 · Sample</text>
+      <text x="80" y="40" class="white" font-size="12">concert &amp; refreshments</text>
+      <text x="80" y="61" class="amber bold" font-size="11.5">Train 18:42 · Delayed 12m</text>
+      <path d="M10 75H150" stroke="#fff" stroke-opacity=".15"/>
+    </g>
+  </defs>
+  <text x="90" y="18" class="label">Thursday bins · crowded</text>
+  <g transform="translate(10 30)">
+    <use href="#upper"/>
+    <text x="80" y="104" fill="#FF5C5C" class="bold" font-size="18">Bins tonight</text>
+    <text x="80" y="125" class="green" font-size="12">Refuse + recycling</text>
+    <text x="80" y="139" class="green" font-size="12">Food + paper</text>
+  </g>
+  <text x="270" y="18" class="label">Package overrides lower section</text>
+  <g transform="translate(190 30)">
+    <use href="#upper"/>
+    <text x="80" y="111" class="amber bold" font-size="22">Package</text>
+    <text x="80" y="135" class="amber bold" font-size="20">outside!</text>
+  </g>
+  <text x="450" y="18" class="label">Other daytime</text>
+  <g transform="translate(370 30)">
+    <use href="#upper"/>
+    <text x="80" y="111" class="green bold" font-size="17">Good drying</text>
+    <text x="80" y="134" class="green" font-size="12">until 3pm</text>
+  </g>
+  <text x="270" y="210" class="label">Illustrative layout · fictional content · verify sizing on the iPhone</text>
+</svg>

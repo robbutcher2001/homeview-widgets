@@ -1,5 +1,11 @@
 # One installed bootstrap, five source feature folders
 
+On `feat/layout-preview`, `src/app.js` temporarily renders static fictional
+examples from `src/ui/layout-preview.js`. The live composition documented here is
+retained as `src/live.js` and remains covered by the existing feature tests.
+See [the preview test and cache caveats](layout-preview.md). This branch does not
+implement live priority switching or the proposed Thursday-evening cutoff.
+
 The intended product is one dynamic widget with bins, package alerts, train
 information, drying advice and calendar events. The current prototype combines a
 direct NRE train request, the existing bin countdown and a temporary next-event

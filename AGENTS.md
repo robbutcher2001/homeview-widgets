@@ -1,5 +1,16 @@
 # AGENTS.md — HomeView Widgets (Codex project handover)
 
+## Temporary branch override: layout preview
+
+On `feat/layout-preview`, the user authorized a static crowded-layout experiment
+and publishing that branch for iPhone testing. `src/app.js` renders fictional
+calendar/train content above a divider and bins (default), packages or drying
+below it via `src/ui/layout-preview.js`. No live provider or saved setting is
+accessed by this preview. `src/live.js` retains the previous live composition;
+feature tests continue targeting it. Main behaviour described below is unchanged
+on `main`. See `docs/layout-preview.md` for branch switching and shared-cache
+limitations. This is a draft, not implementation of the final display policy.
+
 Read this file and `README.md` before editing the repository. This is the project brief, including decisions from the original ChatGPT discussion. The files in this repository are a **starter implementation**, not a production-hardened or HomeView-tested release. Inspect the actual source before making claims about what already works.
 
 ## 1. Goal and user experience
@@ -91,7 +102,8 @@ README.md                           Human setup, publishing and user-facing cave
 scriptable/Bootstrap.js             Installed loader/cache and startup fallback.
 scriptable/widget-manifest.json     Declared source paths and entry point.
 scriptable/bin-widget.js            Legacy hand-written renderer for older bootstraps.
-src/app.js                         Train/bin/calendar prototype and refresh scheduling.
+src/app.js                         Static layout-preview entry point on this branch.
+src/live.js                        Retained train/bin/calendar app and refresh scheduling.
 src/features/bins/                 Pure collection model and Scriptable renderer.
 src/features/calendar/             Private event-calendar selection and next-event row.
 src/features/packages/             Reserved package feature (not implemented).

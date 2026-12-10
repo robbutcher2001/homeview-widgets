@@ -221,7 +221,7 @@ test('permission, query, invalid payload and settings failures stay inside the c
   for (const options of [{ failList: true }, { failEvents: true }, { events: {} },
     { inApp: true, configured: false, failSave: true }]) {
     const h = harness(options);
-    await h.load('src/app.js').render({ schedule });
+    await h.load('src/live.js').render({ schedule });
     assert.ok(h.texts.includes('Calendar unavailable · open app'));
     assert.ok(h.texts.includes('Food + paper'));
     assert.ok(!h.calls.warnings.join('').includes('Private fixture detail'));
@@ -233,7 +233,7 @@ test('temporary calendar row can advance an overnight refresh without making tra
   const h = harness({ at: '2026-12-09T23:00:00Z', events: [
     event('2026-12-09T23:15:00Z', '2026-12-09T23:45:00Z'),
   ] });
-  const app = h.load('src/app.js');
+  const app = h.load('src/live.js');
   const upcoming = await app.render({ schedule });
   assert.ok(h.texts.includes('Next: Today 23:15 · Sample event'));
   assert.equal(upcoming.refreshAfterDate.toISOString(), '2026-12-09T23:15:00.000Z');

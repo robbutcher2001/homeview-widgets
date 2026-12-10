@@ -1,5 +1,15 @@
 # HomeView Widgets
 
+**Layout preview branch:** `feat/layout-preview` runs a static two-section mock
+with fictional content. Change Bootstrap's `REF` to `"feat/layout-preview"` and
+run it inside Scriptable while online. The default is the most crowded normal
+state: two calendar lines, a delayed train, and three bin lines.
+See [the sketch, optional scenarios and return-to-main instructions](docs/layout-preview.md).
+The live app described below is retained in `src/live.js`; this branch's
+downloaded `src/app.js` displays the static preview instead.
+
+![Layout sketch with bins, package and drying variants](docs/layout-preview.svg)
+
 One dynamic Scriptable widget for household information: bins, package alerts,
 trains to London, outdoor washing advice and calendar events. Designed for a small square widget,
 with information shown according to its priority and the time of day.
@@ -208,14 +218,15 @@ review the dates against the PDF before merging. The year-independent
 scriptable/Bootstrap.js          Installed loader, cache and entry point
 scriptable/widget-manifest.json Downloaded module/data paths
 scriptable/bin-widget.js         Legacy renderer for older bootstraps
-src/app.js                      Train/bin/calendar layout and refresh requests
+src/app.js                      Static layout-preview entry point on this branch
+src/live.js                     Retained live train/bin/calendar app
 src/features/bins/              Collection selection and bin rendering
 src/features/calendar/          Private calendar selection and temporary event row
 src/features/packages/          Reserved package feature
 src/features/trains/            NRE request/cache, selection and train row
 src/features/drying/            Reserved drying feature
 src/shared/                     Shared date helpers
-src/ui/                         Shared layout and colours
+src/ui/                         Shared layout, colours and static layout preview
 data/calendar.json              Council collection schedule
 schema/                         Calendar and manifest JSON contracts
 pi/                             Planned service; no server implemented

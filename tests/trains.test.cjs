@@ -141,7 +141,7 @@ test('expired on-time data is not shown on failed refresh; failures also wait 15
 test('HTTP errors, invalid JSON and unexpected responses stay contained in the train feature', async () => {
   for (const settings of [{ status: 429 }, { data: '<html>blocked</html>' }, { data: {} }, { offline: true }]) {
     const h = harness(settings);
-    const widget = await h.load('src/app.js').render({ schedule: calendar });
+    const widget = await h.load('src/live.js').render({ schedule: calendar });
     assert.ok(h.texts.includes('Trains unavailable'));
     assert.ok(h.texts.includes('Food + paper'));
     assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T12:47:00.000Z');
@@ -150,7 +150,7 @@ test('HTTP errors, invalid JSON and unexpected responses stay contained in the t
 
 test('compact app has no icon/title and includes the train, bin details and 15-minute refresh', async () => {
   const h = harness();
-  const widget = await h.load('src/app.js').render({ schedule: calendar });
+  const widget = await h.load('src/live.js').render({ schedule: calendar });
   assert.equal(h.texts[0], '12:45 BBB · Cancelled');
   assert.ok(h.texts.includes('Bins in 6 days'));
   assert.ok(h.texts.includes('+ Garden waste'));
@@ -182,45 +182,45 @@ test('private route parsing normalizes codes and rejects malformed or identical 
 test('missing route makes no request and an invalid explicit parameter never reuses saved settings', async () => {
   for (const routeParameter of ['', 'Mon', 'AAA,AAA']) {
     const h = harness({ routeParameter });
-    await h.load('src/app.js').render({ schedule: calendar });
+    await h.load('src/live.js').render({ schedule: calendar });
     assert.equal(h.texts[0], 'Set train route');
     assert.equal(h.requests.length, 0);
     assert.ok(h.texts.includes('Food + paper'));
   }
   const configured = harness();
-  await configured.load('src/app.js').render({ schedule: calendar });
+  await configured.load('src/live.js').render({ schedule: calendar });
   const invalid = harness({ files: configured.files, routeParameter: 'invalid' });
-  await invalid.load('src/app.js').render({ schedule: calendar });
+  await invalid.load('src/live.js').render({ schedule: calendar });
   assert.equal(invalid.texts[0], 'Set train route');
   assert.equal(invalid.requests.length, 0);
 });
 
 test('app preview reuses only validated local route settings', async () => {
   const configured = harness();
-  await configured.load('src/app.js').render({ schedule: calendar });
+  await configured.load('src/live.js').render({ schedule: calendar });
   const saved = JSON.parse(configured.files.get('/documents/homeview-trains-settings.json'));
   assert.deepEqual(saved, route);
   const preview = harness({ files: configured.files, routeParameter: '' });
-  await preview.load('src/app.js').render({ schedule: calendar });
+  await preview.load('src/live.js').render({ schedule: calendar });
   assert.equal(preview.texts[0], '12:45 BBB · Cancelled');
   assert.equal(preview.requests.length, 0);
   configured.files.set('/documents/homeview-trains-settings.json', '{broken');
   const corrupt = harness({ files: configured.files, routeParameter: '' });
-  await corrupt.load('src/app.js').render({ schedule: calendar });
+  await corrupt.load('src/live.js').render({ schedule: calendar });
   assert.equal(corrupt.texts[0], 'Set train route');
   assert.equal(corrupt.requests.length, 0);
 });
 
 test('changing private route bypasses the old route cache and changes the displayed destination', async () => {
   const first = harness();
-  await first.load('src/app.js').render({ schedule: calendar });
+  await first.load('src/live.js').render({ schedule: calendar });
   const data = clone(response);
   for (const journey of data.outwardJourneys) {
     journey.origin.crsCode = 'CCC';
     journey.destination.crsCode = 'DDD';
   }
   const changed = harness({ files: first.files, data, routeParameter: 'CCC,DDD' });
-  await changed.load('src/app.js').render({ schedule: calendar });
+  await changed.load('src/live.js').render({ schedule: calendar });
   assert.equal(changed.requests.length, 1);
   assert.equal(changed.requests[0].body.origin.crs, 'CCC');
   assert.equal(changed.requests[0].body.destination.crs, 'DDD');
@@ -248,17 +248,17 @@ test('train lookup includes 06:00 and stops at 22:00 using local time, including
 
 test('overnight runs suppress cached results without changing the cache and request fresh data at 06:00', async () => {
   const evening = harness({ at: '2026-12-04T21:55:00Z' });
-  await evening.load('src/app.js').render({ schedule: calendar });
+  await evening.load('src/live.js').render({ schedule: calendar });
   const cached = evening.files.get('/documents/homeview-trains-cache.json');
   for (const at of ['2026-12-04T22:00:00Z', '2026-12-05T00:00:00Z', '2026-12-05T05:59:59Z']) {
     const night = harness({ at, files: evening.files });
-    await night.load('src/app.js').render({ schedule: calendar });
+    await night.load('src/live.js').render({ schedule: calendar });
     assert.equal(night.texts[0], 'Train updates from 06:00');
     assert.equal(night.requests.length, 0);
     assert.equal(night.files.get('/documents/homeview-trains-cache.json'), cached);
   }
   const morning = harness({ at: '2026-12-05T06:00:00Z', files: evening.files });
-  await morning.load('src/app.js').render({ schedule: calendar });
+  await morning.load('src/live.js').render({ schedule: calendar });
   assert.equal(morning.requests.length, 1);
   assert.equal(morning.requests[0].body.outwardTime.travelTime, '2026-12-05T06:00:00.000Z');
 });
@@ -281,7 +281,7 @@ test('refresh requests stop at closing time and use calendar midnight/morning ac
 
 test('overnight widget refresh changes Thursday Tonight to the prefixed Friday countdown at midnight', async () => {
   const h = harness({ at: '2026-12-03T23:58:00Z' });
-  const app = h.load('src/app.js');
+  const app = h.load('src/live.js');
   const thursday = await app.render({ schedule: calendar });
   assert.ok(h.texts.includes('Tonight'));
   assert.equal(thursday.refreshAfterDate.toISOString(), '2026-12-04T00:00:00.000Z');

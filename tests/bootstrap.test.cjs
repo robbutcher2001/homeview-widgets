@@ -109,6 +109,7 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
       }
     },
     ListWidget, Color: class { static white() {} },
+    Size: class { constructor(width, height) { this.width = width; this.height = height; } },
     Font: { boldSystemFont() {}, systemFont() {} },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [now])); }
@@ -227,16 +228,48 @@ test('an early storage exception produces a visible startup fallback instead of 
   assert.equal(result.requests.length, 0);
 });
 
-test('the actual manifest and train/bin module graph render in widget context through Bootstrap', async () => {
+test('the retained live train/bin module graph renders through Bootstrap', async () => {
   const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
   const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
     path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
   ]));
-  const result = await run({ mode: 'empty', remoteManifest: realManifest, remoteFiles, disableNativeImports: true });
+  const result = await run({ mode: 'empty', remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
+    overrides: { 'src/app.js': 'module.exports = importModule("./live.js");' },
+  });
   assert.ok(result.widget.texts.includes('Train updates from 06:00'));
   assert.ok(result.widget.texts.includes('Food + paper'));
   assert.ok(!result.widget.texts.some((text) => text.startsWith('Update:')));
   assert.equal(result.nativeImports.length, 0);
+});
+
+test('the branch entry point renders static layout scenarios without live providers or settings', async () => {
+  const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
+  const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
+    path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
+  ]));
+  for (const [parameter, expected, hidden] of [
+    [undefined, 'Bins tonight', 'Package'],
+    ['preview-package', 'Package', 'Bins tonight'],
+    ['preview-drying', 'Good drying', 'Bins tonight'],
+  ]) {
+    const fail = () => { throw new Error('Static preview must not access live calendars'); };
+    const result = await run({ mode: 'empty', inApp: true, remoteManifest: realManifest, remoteFiles,
+      disableNativeImports: true, runtimeGlobals: {
+        args: { widgetParameter: parameter },
+        Calendar: { forEvents: fail }, CalendarEvent: { between: fail }, Alert: class { constructor() { fail(); } },
+      },
+    });
+    assert.ok(result.widget.texts.includes('Today 18:30 · Sample'));
+    assert.ok(result.widget.texts.includes('Train 18:42 · Delayed 12m'));
+    assert.ok(result.widget.texts.includes(expected));
+    assert.ok(!result.widget.texts.includes(hidden));
+    assert.equal(result.requests.length, realManifest.files.length + 2, 'Only GitHub metadata and declared files');
+    assert.equal(result.files.has('/documents/homeview-calendar-settings.json'), false);
+    assert.equal(result.files.has('/documents/homeview-trains-settings.json'), false);
+    assert.equal(result.files.has('/documents/homeview-trains-cache.json'), false);
+    assert.equal(result.logs.length, 0);
+    assert.equal(JSON.parse(result.files.get(activePath)).commit, newCommit);
+  }
 });
 
 test('shared source dependencies evaluate once in the same context without native imports', async () => {
@@ -263,6 +296,7 @@ test('calendar reselection prompts once while cached and candidate source both r
   let selection = 0;
   const queries = [];
   const options = { inApp: true, remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
+    overrides: { 'src/app.js': 'module.exports = importModule("./live.js");' },
     runtimeGlobals: {
       Calendar: { async forEvents() { return calendars; } },
       CalendarEvent: { async between(from, through, selected) { queries.push(selected[0].identifier); return []; } },
