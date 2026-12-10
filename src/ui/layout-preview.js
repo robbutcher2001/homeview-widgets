@@ -9,9 +9,27 @@ function line(stack, text, size, color = theme.text, bold = false) {
   item.minimumScaleFactor = 0.9;
 }
 
+function feature(stack, symbolName, rows, color = theme.icon, iconSize = 13) {
+  const row = stack.addStack();
+  row.topAlignContent();
+  row.addSpacer();
+  const symbol = SFSymbol.named(symbolName);
+  if (symbol) {
+    symbol.applyFont(Font.systemFont(iconSize));
+    const icon = row.addImage(symbol.image);
+    icon.imageSize = new Size(iconSize, iconSize);
+    icon.tintColor = new Color(color);
+    row.addSpacer(5);
+  }
+  const text = row.addStack();
+  text.layoutVertically();
+  for (const values of rows) line(text, ...values);
+  row.addSpacer();
+}
+
 function renderLayoutPreview(parameter) {
   const widget = createWidget();
-  widget.setPadding(10, 10, 10, 10);
+  widget.setPadding(4, 10, 4, 10);
   widget.addSpacer();
   const content = widget.addStack();
   content.layoutVertically();
@@ -19,34 +37,49 @@ function renderLayoutPreview(parameter) {
   // Two independently centred rows stand in for a wrapped, long calendar event.
   const upper = content.addStack();
   upper.layoutVertically();
-  line(upper, 'Today 18:30 · Sample', 12, theme.text, true);
-  line(upper, 'concert & refreshments', 12);
-  upper.addSpacer(6);
-  line(upper, 'Train 18:42 · Delayed 12m', 11.5, theme.warning, true);
+  // A 2:1 content allocation, with outer spacers absorbing extra widget height.
+  // 96 + 1 + 48 points plus padding fits a nominal 155-point small widget.
+  upper.size = new Size(0, 96);
+  upper.addSpacer();
+  feature(upper, 'calendar', [
+    ['Today 18:30 · Sample', 11.5, theme.text, true],
+    ['concert & refreshments', 11.5],
+  ]);
+  upper.addSpacer(14);
+  feature(upper, 'tram.fill', [
+    ['18:42 · Delayed 12m', 12, theme.warning, true],
+  ], theme.warning);
+  upper.addSpacer();
 
-  content.addSpacer(9);
   const divider = content.addStack();
   divider.size = new Size(0, 1);
   divider.backgroundColor = new Color(theme.text, 0.15);
   divider.addSpacer();
-  content.addSpacer(9);
 
   const lower = content.addStack();
   lower.layoutVertically();
+  lower.size = new Size(0, 48);
+  lower.setPadding(4, 0, 0, 0);
+  lower.addSpacer();
   if (parameter === 'preview-package') {
-    line(lower, 'Package', 22, theme.warning, true);
-    line(lower, 'outside!', 20, theme.warning, true);
+    feature(lower, 'shippingbox', [
+      ['Package', 18, theme.warning, true],
+      ['outside!', 17, theme.warning, true],
+    ], theme.warning, 16);
   } else if (parameter === 'preview-drying') {
-    line(lower, 'Good drying', 17, theme.status, true);
-    lower.addSpacer(4);
-    line(lower, 'until 3pm', 12, theme.status);
+    feature(lower, 'sun.max', [
+      ['Good drying', 14, theme.status, true],
+      ['until 3pm', 11, theme.status],
+    ], theme.status);
   } else {
     // The most crowded normal state: a bin reminder plus two service rows.
-    line(lower, 'Bins tonight', 18, theme.tonight, true);
-    lower.addSpacer(4);
-    line(lower, 'Refuse + recycling', 12, theme.status);
-    line(lower, 'Food + paper', 12, theme.status);
+    feature(lower, 'trash', [
+      ['Bins tonight', 13.5, theme.tonight, true],
+      ['Refuse + recycling', 10.5, theme.status],
+      ['Food + paper', 10.5, theme.status],
+    ], theme.tonight);
   }
+  lower.addSpacer();
   widget.addSpacer();
   return widget;
 }

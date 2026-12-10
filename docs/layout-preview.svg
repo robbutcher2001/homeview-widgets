@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="540" height="220" viewBox="0 0 540 220" role="img" aria-labelledby="title desc">
   <title id="title">HomeView two-section layout sketches</title>
-  <desc id="desc">Three illustrative small widgets with a two-line sample calendar event and delayed train above a divider. The lower section shows bins, a package alert or drying advice. This is a design sketch, not an iOS screenshot.</desc>
+  <desc id="desc">Three illustrative small widgets with leading calendar and train icons in the upper two-thirds. A divider separates the lower third, which shows bins with a bin icon, a parcel alert with a box icon or drying advice with a sun icon. This is a design sketch, not an iOS screenshot.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; text-anchor: middle; }
     .label { font-size: 11px; fill: #344357; }
@@ -11,32 +11,65 @@
   </style>
   <rect width="540" height="220" fill="#F3F5F7"/>
   <defs>
+    <symbol id="calendar" viewBox="0 0 20 20">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="16" height="14" rx="2"/>
+        <path d="M2 8H18M6 2V6M14 2V6M6 11H8M12 11H14M6 14H8M12 14H14"/>
+      </g>
+    </symbol>
+    <symbol id="train" viewBox="0 0 20 20">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="2" width="12" height="14" rx="3"/>
+        <path d="M5 5H15V10H5ZM7 16L5 19M13 16L15 19M7 13H8M12 13H13"/>
+      </g>
+    </symbol>
+    <symbol id="bin" viewBox="0 0 20 20">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 5H17M7 5V2H13V5M5 5L6 18H14L15 5M8 8V15M12 8V15"/>
+      </g>
+    </symbol>
+    <symbol id="parcel" viewBox="0 0 20 20">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M2 6L10 2L18 6V14L10 18L2 14ZM2 6L10 10L18 6M10 10V18M6 4L14 8"/>
+      </g>
+    </symbol>
+    <symbol id="sun" viewBox="0 0 20 20">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <circle cx="10" cy="10" r="4"/>
+        <path d="M10 1V3M10 17V19M1 10H3M17 10H19M3.6 3.6L5 5M15 15L16.4 16.4M3.6 16.4L5 15M15 5L16.4 3.6"/>
+      </g>
+    </symbol>
     <g id="upper">
       <rect width="160" height="160" rx="28" fill="#192536"/>
-      <text x="80" y="26" class="white bold" font-size="12">Today 18:30 · Sample</text>
-      <text x="80" y="40" class="white" font-size="12">concert &amp; refreshments</text>
-      <text x="80" y="61" class="amber bold" font-size="11.5">Train 18:42 · Delayed 12m</text>
-      <path d="M10 75H150" stroke="#fff" stroke-opacity=".15"/>
+      <use href="#calendar" x="14" y="25" width="13" height="13" color="#61DCA3"/>
+      <text x="92" y="36" class="white bold" font-size="11.5">Today 18:30 · Sample</text>
+      <text x="92" y="50" class="white" font-size="11.5">concert &amp; refreshments</text>
+      <use href="#train" x="15" y="69" width="13" height="13" color="#FFCA72"/>
+      <text x="92" y="80" class="amber bold" font-size="12">18:42 · Delayed 12m</text>
+      <path d="M10 104H150" stroke="#fff" stroke-opacity=".15"/>
     </g>
   </defs>
   <text x="90" y="18" class="label">Thursday bins · crowded</text>
   <g transform="translate(10 30)">
     <use href="#upper"/>
-    <text x="80" y="104" fill="#FF5C5C" class="bold" font-size="18">Bins tonight</text>
-    <text x="80" y="125" class="green" font-size="12">Refuse + recycling</text>
-    <text x="80" y="139" class="green" font-size="12">Food + paper</text>
+    <use href="#bin" x="21" y="111" width="13" height="13" color="#FF5C5C"/>
+    <text x="92" y="123" fill="#FF5C5C" class="bold" font-size="13.5">Bins tonight</text>
+    <text x="92" y="136" class="green" font-size="10.5">Refuse + recycling</text>
+    <text x="92" y="149" class="green" font-size="10.5">Food + paper</text>
   </g>
   <text x="270" y="18" class="label">Package overrides lower section</text>
   <g transform="translate(190 30)">
     <use href="#upper"/>
-    <text x="80" y="111" class="amber bold" font-size="22">Package</text>
-    <text x="80" y="135" class="amber bold" font-size="20">outside!</text>
+    <use href="#parcel" x="23" y="111" width="16" height="16" color="#FFCA72"/>
+    <text x="95" y="126" class="amber bold" font-size="18">Package</text>
+    <text x="95" y="147" class="amber bold" font-size="17">outside!</text>
   </g>
   <text x="450" y="18" class="label">Other daytime</text>
   <g transform="translate(370 30)">
     <use href="#upper"/>
-    <text x="80" y="111" class="green bold" font-size="17">Good drying</text>
-    <text x="80" y="134" class="green" font-size="12">until 3pm</text>
+    <use href="#sun" x="17" y="116" width="13" height="13" color="#9BD09A"/>
+    <text x="94" y="128" class="green bold" font-size="14">Good drying</text>
+    <text x="94" y="143" class="green" font-size="11">until 3pm</text>
   </g>
   <text x="270" y="210" class="label">Illustrative layout · fictional content · verify sizing on the iPhone</text>
 </svg>

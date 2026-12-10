@@ -5,8 +5,12 @@
 On `feat/layout-preview`, the user authorized a static crowded-layout experiment
 and publishing that branch for iPhone testing. `src/app.js` renders fictional
 calendar/train content above a divider and bins (default), packages or drying
-below it via `src/ui/layout-preview.js`. No live provider or saved setting is
-accessed by this preview. `src/live.js` retains the previous live composition;
+below it via `src/ui/layout-preview.js`. Each feature has a leading SF Symbol;
+the upper/lower sections are allocated 96/48 points (2:1), excluding the divider
+and outer margins. This approximates the requested 66%/33% split for a small
+widget; compact lower text and device fit still need iPhone review.
+No live provider or saved setting is accessed by this preview.
+`src/live.js` retains the previous live composition;
 feature tests continue targeting it. Main behaviour described below is unchanged
 on `main`. See `docs/layout-preview.md` for branch switching and shared-cache
 limitations. This is a draft, not implementation of the final display policy.

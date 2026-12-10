@@ -7,9 +7,20 @@ the five features are not shown simultaneously.
 
 ![Illustrative layout sketches, not device screenshots](layout-preview.svg)
 
-The upper section stays visible in all three scenarios. Package mode replaces
-only the lower section, with larger amber text. The sketch illustrates the
-proposed hierarchy; only Scriptable on the phone can establish the real fit.
+The upper section stays visible in all three scenarios and has twice the height
+of the lower section: approximately 66% / 33% of the content area, excluding the
+divider and outer margins. The preview uses 96-point and 48-point stacks with
+flexible spacers outside them; this is a nominal small-widget layout, not a
+percentage measurement of every device's widget frame. The bin lines are more
+compact to fit the smaller lower section.
+
+Each feature starts with a native SF Symbol: calendar (`calendar`), train
+(`tram.fill`), bins (`trash`), package (`shippingbox`) and drying (`sun.max`).
+The calendar icon appears once before its two-line item; continuation lines
+remain together in a text column. Package mode replaces only the lower section,
+with larger amber text. The sketch uses illustrative vector equivalents of the
+native symbols to show the proposed hierarchy; only Scriptable on the phone can
+establish the real fit.
 The calendar sample has two explicit centred lines; automatic wrapping of live
 event titles is not implemented in this draft.
 
@@ -27,7 +38,7 @@ event titles is not implemented in this draft.
    preview itself reads no calendars, settings or NRE data and displays no picker.
 3. Inspect the small preview, then the Home Screen widget. Check that all six
    text rows fit, the calendar lines and train status are readable, the divider
-   spans the content, and the lower section has enough space.
+   spans the content, all icons render, and the compact lower section is legible.
 4. Optional: set the Home Screen **Widget Parameter** to `preview-package` or
    `preview-drying` to try the other lower sections on the next widget execution.
    An empty parameter or any other value shows the crowded bin layout. Manual
@@ -47,7 +58,9 @@ duplicating Bootstrap is not an independent preview installation. Returning to
 
 - `src/app.js` is the temporary static entry point on this branch.
 - `src/ui/layout-preview.js` draws the three sample scenarios using the existing
-  centred-row helper and palette. Each text line has its own spacer-centred row.
+  centred-row helper and palette. Each feature has a leading icon and text
+  column; each text line has its own spacer-centred row. Fixed section heights
+  establish the 2:1 split, with flexible spacers centring content within them.
 - `src/live.js` retains the existing live app so feature tests can continue to
   exercise its train, bin and calendar behaviour. The preview never calls it.
 - No build, provider integration, real priority switching, package detection,

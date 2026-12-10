@@ -56,7 +56,9 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
     constructor(label) { this.texts = label ? [label] : []; }
     addSpacer() {}
     addStack() { return this; }
+    addImage(image) { return { image }; }
     layoutVertically() {}
+    topAlignContent() {}
     setPadding() {}
     addText(value) { this.texts.push(value); return { centerAlignText() {} }; }
     async presentSmall() { this.previewed = true; }
@@ -110,6 +112,7 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
     },
     ListWidget, Color: class { static white() {} },
     Size: class { constructor(width, height) { this.width = width; this.height = height; } },
+    SFSymbol: { named(name) { return { image: name, applyFont() {} }; } },
     Font: { boldSystemFont() {}, systemFont() {} },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [now])); }
@@ -247,20 +250,23 @@ test('the branch entry point renders static layout scenarios without live provid
   const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
     path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
   ]));
-  for (const [parameter, expected, hidden] of [
-    [undefined, 'Bins tonight', 'Package'],
-    ['preview-package', 'Package', 'Bins tonight'],
-    ['preview-drying', 'Good drying', 'Bins tonight'],
+  for (const [parameter, expected, hidden, lowerIcon] of [
+    [undefined, 'Bins tonight', 'Package', 'trash'],
+    ['preview-package', 'Package', 'Bins tonight', 'shippingbox'],
+    ['preview-drying', 'Good drying', 'Bins tonight', 'sun.max'],
   ]) {
     const fail = () => { throw new Error('Static preview must not access live calendars'); };
+    const icons = [];
     const result = await run({ mode: 'empty', inApp: true, remoteManifest: realManifest, remoteFiles,
       disableNativeImports: true, runtimeGlobals: {
         args: { widgetParameter: parameter },
+        SFSymbol: { named(name) { icons.push(name); return { image: name, applyFont() {} }; } },
         Calendar: { forEvents: fail }, CalendarEvent: { between: fail }, Alert: class { constructor() { fail(); } },
       },
     });
     assert.ok(result.widget.texts.includes('Today 18:30 · Sample'));
-    assert.ok(result.widget.texts.includes('Train 18:42 · Delayed 12m'));
+    assert.ok(result.widget.texts.includes('18:42 · Delayed 12m'));
+    assert.deepEqual(icons, ['calendar', 'tram.fill', lowerIcon]);
     assert.ok(result.widget.texts.includes(expected));
     assert.ok(!result.widget.texts.includes(hidden));
     assert.equal(result.requests.length, realManifest.files.length + 2, 'Only GitHub metadata and declared files');
