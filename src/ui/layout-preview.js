@@ -2,6 +2,10 @@
 const { centeredText, createWidget } = importModule('./layout.js');
 const { theme } = importModule('./theme.js');
 
+const ICON_COLUMN_WIDTH = 16;
+const ICON_TEXT_GAP = 10;
+const TEXT_COLUMN_WIDTH = 108;
+
 function line(stack, text, size, color = theme.text, bold = false) {
   const item = centeredText(stack, text, size, color, bold);
   item.lineLimit = 1;
@@ -11,18 +15,25 @@ function line(stack, text, size, color = theme.text, bold = false) {
 
 function feature(stack, symbolName, rows, color = theme.icon, iconSize = 13) {
   const row = stack.addStack();
-  row.topAlignContent();
   row.addSpacer();
+  const group = row.addStack();
+  group.centerAlignContent();
+  group.size = new Size(ICON_COLUMN_WIDTH + ICON_TEXT_GAP + TEXT_COLUMN_WIDTH, 0);
+  const iconColumn = group.addStack();
+  iconColumn.size = new Size(ICON_COLUMN_WIDTH, 0);
+  iconColumn.addSpacer();
   const symbol = SFSymbol.named(symbolName);
   if (symbol) {
     symbol.applyFont(Font.systemFont(iconSize));
-    const icon = row.addImage(symbol.image);
+    const icon = iconColumn.addImage(symbol.image);
     icon.imageSize = new Size(iconSize, iconSize);
     icon.tintColor = new Color(color);
-    row.addSpacer(5);
   }
-  const text = row.addStack();
+  iconColumn.addSpacer();
+  group.addSpacer(ICON_TEXT_GAP);
+  const text = group.addStack();
   text.layoutVertically();
+  text.size = new Size(TEXT_COLUMN_WIDTH, 0);
   for (const values of rows) line(text, ...values);
   row.addSpacer();
 }
@@ -45,9 +56,10 @@ function renderLayoutPreview(parameter) {
     ['Today 18:30 · Sample', 11.5, theme.text, true],
     ['concert & refreshments', 11.5],
   ]);
-  upper.addSpacer(14);
+  upper.addSpacer(10);
   feature(upper, 'tram.fill', [
-    ['18:42 · Delayed 12m', 12, theme.warning, true],
+    ['18:42 AAA → BBB', 11.5, theme.text, true],
+    ['Delayed 2m', 11.5, theme.warning],
   ], theme.warning);
   upper.addSpacer();
 

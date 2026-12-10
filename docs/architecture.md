@@ -5,6 +5,9 @@ examples from `src/ui/layout-preview.js`. The live composition documented here i
 retained as `src/live.js` and remains covered by the existing feature tests.
 See [the preview test and cache caveats](layout-preview.md). This branch does not
 implement live priority switching or the proposed Thursday-evening cutoff.
+The current [working design decisions](design.md) supersede the historical
+full-widget package takeover table below for future implementation: calendar
+and trains stay in the upper section, while packages take over the lower one.
 
 The intended product is one dynamic widget with bins, package alerts, train
 information, drying advice and calendar events. The current prototype combines a

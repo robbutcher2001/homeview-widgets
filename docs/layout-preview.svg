@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="540" height="220" viewBox="0 0 540 220" role="img" aria-labelledby="title desc">
   <title id="title">HomeView two-section layout sketches</title>
-  <desc id="desc">Three illustrative small widgets with leading calendar and train icons in the upper two-thirds. A divider separates the lower third, which shows bins with a bin icon, a parcel alert with a box icon or drying advice with a sun icon. This is a design sketch, not an iOS screenshot.</desc>
+  <desc id="desc">Three illustrative small widgets with leading calendar and train icons centred beside their two-line text blocks in the upper two-thirds. The train has a fictional route on its first line and delay status on its second. A divider separates the lower third, which shows bins, a package or drying advice. Icons share a consistent column and a wider gap from the text. This is a design sketch, not an iOS screenshot.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; text-anchor: middle; }
     .label { font-size: 11px; fill: #344357; }
@@ -41,35 +41,36 @@
     </symbol>
     <g id="upper">
       <rect width="160" height="160" rx="28" fill="#192536"/>
-      <use href="#calendar" x="14" y="25" width="13" height="13" color="#61DCA3"/>
-      <text x="92" y="36" class="white bold" font-size="11.5">Today 18:30 · Sample</text>
-      <text x="92" y="50" class="white" font-size="11.5">concert &amp; refreshments</text>
-      <use href="#train" x="15" y="69" width="13" height="13" color="#FFCA72"/>
-      <text x="92" y="80" class="amber bold" font-size="12">18:42 · Delayed 12m</text>
+      <use href="#calendar" x="14.5" y="30.5" width="13" height="13" color="#61DCA3"/>
+      <text x="93" y="34" class="white bold" font-size="11.5">Today 18:30 · Sample</text>
+      <text x="93" y="48" class="white" font-size="10.5">concert &amp; refreshments</text>
+      <use href="#train" x="14.5" y="70.5" width="13" height="13" color="#FFCA72"/>
+      <text x="93" y="74" class="white bold" font-size="11.5">18:42 AAA → BBB</text>
+      <text x="93" y="88" class="amber" font-size="11.5">Delayed 2m</text>
       <path d="M10 104H150" stroke="#fff" stroke-opacity=".15"/>
     </g>
   </defs>
   <text x="90" y="18" class="label">Thursday bins · crowded</text>
   <g transform="translate(10 30)">
     <use href="#upper"/>
-    <use href="#bin" x="21" y="111" width="13" height="13" color="#FF5C5C"/>
-    <text x="92" y="123" fill="#FF5C5C" class="bold" font-size="13.5">Bins tonight</text>
-    <text x="92" y="136" class="green" font-size="10.5">Refuse + recycling</text>
-    <text x="92" y="149" class="green" font-size="10.5">Food + paper</text>
+    <use href="#bin" x="14.5" y="125.5" width="13" height="13" color="#FF5C5C"/>
+    <text x="93" y="123" fill="#FF5C5C" class="bold" font-size="13.5">Bins tonight</text>
+    <text x="93" y="136" class="green" font-size="10.5">Refuse + recycling</text>
+    <text x="93" y="149" class="green" font-size="10.5">Food + paper</text>
   </g>
   <text x="270" y="18" class="label">Package overrides lower section</text>
   <g transform="translate(190 30)">
     <use href="#upper"/>
-    <use href="#parcel" x="23" y="111" width="16" height="16" color="#FFCA72"/>
-    <text x="95" y="126" class="amber bold" font-size="18">Package</text>
-    <text x="95" y="147" class="amber bold" font-size="17">outside!</text>
+    <use href="#parcel" x="13" y="122" width="16" height="16" color="#FFCA72"/>
+    <text x="93" y="126" class="amber bold" font-size="18">Package</text>
+    <text x="93" y="147" class="amber bold" font-size="17">outside!</text>
   </g>
   <text x="450" y="18" class="label">Other daytime</text>
   <g transform="translate(370 30)">
     <use href="#upper"/>
-    <use href="#sun" x="17" y="116" width="13" height="13" color="#9BD09A"/>
-    <text x="94" y="128" class="green bold" font-size="14">Good drying</text>
-    <text x="94" y="143" class="green" font-size="11">until 3pm</text>
+    <use href="#sun" x="14.5" y="124" width="13" height="13" color="#9BD09A"/>
+    <text x="93" y="128" class="green bold" font-size="14">Good drying</text>
+    <text x="93" y="143" class="green" font-size="11">until 3pm</text>
   </g>
   <text x="270" y="210" class="label">Illustrative layout · fictional content · verify sizing on the iPhone</text>
 </svg>

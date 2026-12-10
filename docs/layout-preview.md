@@ -1,7 +1,7 @@
 # Two-section layout test
 
 Branch: `feat/layout-preview`. This is a static design test with fictional
-content. The crowded default is a two-line calendar event, a delayed train and
+content. The crowded default is a two-line calendar event, a two-line train and
 the Thursday bin reminder plus two service rows. Bins replace drying advice;
 the five features are not shown simultaneously.
 
@@ -24,6 +24,15 @@ establish the real fit.
 The calendar sample has two explicit centred lines; automatic wrapping of live
 event titles is not implemented in this draft.
 
+Icons sit beside their text, centred vertically against the whole text block.
+Each complete icon-and-text group is centred horizontally; fixed icon and text
+columns keep this consistent between the upper and lower sections. The nominal
+preview widths are 16 points for the icon, 10 for the gap and 108 for text.
+The train's first line is **18:42 AAA → BBB** and its second is **Delayed 2m**,
+using fictional codes.
+See [the design decisions for the real implementation](design.md); this branch
+remains the design workspace rather than a replacement for the live app.
+
 ## Try it on the iPhone
 
 1. In the existing Scriptable Bootstrap, change only:
@@ -36,7 +45,7 @@ event titles is not implemented in this draft.
    Bootstrap renders cached source first, so the old calendar picker may appear
    once before the preview downloads; choose **Keep current**. The downloaded
    preview itself reads no calendars, settings or NRE data and displays no picker.
-3. Inspect the small preview, then the Home Screen widget. Check that all six
+3. Inspect the small preview, then the Home Screen widget. Check that all seven
    text rows fit, the calendar lines and train status are readable, the divider
    spans the content, all icons render, and the compact lower section is legible.
 4. Optional: set the Home Screen **Widget Parameter** to `preview-package` or
@@ -61,6 +70,8 @@ duplicating Bootstrap is not an independent preview installation. Returning to
   centred-row helper and palette. Each feature has a leading icon and text
   column; each text line has its own spacer-centred row. Fixed section heights
   establish the 2:1 split, with flexible spacers centring content within them.
+  The icon and text column are wrapped in one group with centred cross-axis
+  alignment, so the icon aligns with the full text block rather than its first line.
 - `src/live.js` retains the existing live app so feature tests can continue to
   exercise its train, bin and calendar behaviour. The preview never calls it.
 - No build, provider integration, real priority switching, package detection,

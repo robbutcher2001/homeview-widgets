@@ -58,7 +58,7 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
     addStack() { return this; }
     addImage(image) { return { image }; }
     layoutVertically() {}
-    topAlignContent() {}
+    centerAlignContent() {}
     setPadding() {}
     addText(value) { this.texts.push(value); return { centerAlignText() {} }; }
     async presentSmall() { this.previewed = true; }
@@ -265,7 +265,8 @@ test('the branch entry point renders static layout scenarios without live provid
       },
     });
     assert.ok(result.widget.texts.includes('Today 18:30 · Sample'));
-    assert.ok(result.widget.texts.includes('18:42 · Delayed 12m'));
+    assert.ok(result.widget.texts.includes('18:42 AAA → BBB'));
+    assert.ok(result.widget.texts.includes('Delayed 2m'));
     assert.deepEqual(icons, ['calendar', 'tram.fill', lowerIcon]);
     assert.ok(result.widget.texts.includes(expected));
     assert.ok(!result.widget.texts.includes(hidden));

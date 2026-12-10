@@ -3,9 +3,11 @@
 **Layout preview branch:** `feat/layout-preview` runs a static two-section mock
 with fictional content. Change Bootstrap's `REF` to `"feat/layout-preview"` and
 run it inside Scriptable while online. The default is the most crowded normal
-state: two calendar lines, a delayed train, and three bin lines. Feature icons
+state: two calendar lines, two train lines, and three bin lines. Feature icons
 lead each item, and the upper/lower sections have a 2:1 height allocation.
 See [the sketch, optional scenarios and return-to-main instructions](docs/layout-preview.md).
+The [design decisions](docs/design.md) record the intended real implementation
+as the mockups evolve.
 The live app described below is retained in `src/live.js`; this branch's
 downloaded `src/app.js` displays the static preview instead.
 

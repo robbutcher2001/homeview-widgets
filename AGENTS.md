@@ -14,6 +14,13 @@ No live provider or saved setting is accessed by this preview.
 feature tests continue targeting it. Main behaviour described below is unchanged
 on `main`. See `docs/layout-preview.md` for branch switching and shared-cache
 limitations. This is a draft, not implementation of the final display policy.
+`docs/design.md` records the working design for later real implementation:
+calendar/train always above the divider, lower-section package/bin/drying
+priority, leading icons with a 10-point gap, and two-line train time/route/status.
+Icons stay beside text, vertically centred against the whole block; horizontally
+centre the complete group and use a consistent, centred icon column.
+Keep route codes private and merge the layout deliberately without replacing
+the live entry point with fictional mockups.
 
 Read this file and `README.md` before editing the repository. This is the project brief, including decisions from the original ChatGPT discussion. The files in this repository are a **starter implementation**, not a production-hardened or HomeView-tested release. Inspect the actual source before making claims about what already works.
 
