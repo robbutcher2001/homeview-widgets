@@ -36,7 +36,7 @@ function harness({ inApp = false, configured = true, at = now.toISOString(), fil
     addText(text) { texts.push(text); const node = {}; nodes.push(node); return node; }
   }
   const load = createModuleLoader({ root, globals: {
-    globalThis: session,
+    globalThis: session, args: { widgetParameter: 'calendar-trains' },
     config: { runsInApp: inApp, runsInWidget: !inApp },
     FileManager: { local: () => ({
       documentsDirectory: () => '/documents', joinPath: posix.join,
@@ -223,7 +223,8 @@ test('permission, query, invalid payload and settings failures stay inside the c
     const h = harness(options);
     await h.load('src/app.js').render({ schedule });
     assert.ok(h.texts.includes('Calendar unavailable · open app'));
-    assert.ok(h.texts.includes('Food + paper'));
+    assert.ok(h.texts.includes('Set train route'));
+    assert.ok(!h.texts.includes('Food + paper'));
     assert.ok(!h.calls.warnings.join('').includes('Private fixture detail'));
     assert.ok(!h.calls.warnings.join('').includes(selected.title));
   }
@@ -237,7 +238,7 @@ test('temporary calendar row can advance an overnight refresh without making tra
   const upcoming = await app.render({ schedule });
   assert.ok(h.texts.includes('Next: Today 23:15 · Sample event'));
   assert.equal(upcoming.refreshAfterDate.toISOString(), '2026-12-09T23:15:00.000Z');
-  assert.equal(h.nodes.at(-1).lineLimit, 2);
+  assert.equal(h.nodes[0].lineLimit, 2);
   h.advance(15 * 60000);
   const ongoing = await app.render({ schedule });
   assert.ok(h.texts.includes('Now: Sample event'));

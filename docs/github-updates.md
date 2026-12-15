@@ -57,7 +57,7 @@ as hand-written compatibility source. They do not gain new `src/` features until
 migrated. The new loader can use their existing single-file caches if its first
 source download fails offline, and does not overwrite those files.
 
-For later changes, edit `src/` and commit directly. Add new module paths to the
+For later changes, edit `src/` on a feature branch and open a PR. Add new module paths to the
 manifest in the same PR. No version number needs incrementing for ordinary
 source/calendar updates; GitHub commits identify releases. Merge reviewed changes
 and run Bootstrap inside Scriptable to test immediately, or allow the daily check.
@@ -83,7 +83,7 @@ Use reviewed changes and a protected default branch. The user confirmed successf
 iPhone Home Screen rendering with the revised loader on 4 December 2026. Broader
 cache recovery/update tests, live train retrieval and HomeView testing remain open.
 
-The current train/bin app requests visual refreshes every 15 minutes between
+Calendar + trains requests visual refreshes every 15 minutes between
 06:00 and 22:00 local phone time. Overnight it skips NRE requests and asks for
 refreshes at midnight for bin-day rollover, then 06:00. Manual app runs obey the
 same NRE hours; their forced GitHub source check remains available at any time.
@@ -112,3 +112,23 @@ setup/unavailable messages. The installed Bootstrap must be replaced manually
 to adopt loader changes. It can use already cached source, so testing does not
 require publishing a new source release first. Broader device recovery tests and
 HomeView testing remain outstanding.
+
+## Retiring a view and its device configuration
+
+The combined composition is retired from the source entry point, manifest and
+parameter parser. View selection was never written to a settings file. Old
+route-only, JSON, combined or missing parameters now render setup from a valid
+new release; a configuration error is not a reason to roll back to old source.
+Shared route/calendar settings and the NRE cache are still used by the supported
+feature view and are not obsolete view configuration.
+
+Widget Parameters are stored by the host and need updating on the device. Old
+source folders and fallback pointers can remain on disk for offline recovery;
+an old installed loader can still execute an old release if updating fails.
+If no retired source should remain on the phone, clear only the shared
+`homeview-bin-widget-cache` once and run Bootstrap online afterwards. This
+removes every cached release and recovery pointer for all scripts sharing that
+cache, while preserving the separate feature settings. See the
+[retirement checklist](../README.md#retire-old-widget-configuration).
+The legacy single-file bin renderer is a separate bins-only compatibility path,
+not the removed train/bin/calendar composition.

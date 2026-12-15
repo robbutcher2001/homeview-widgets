@@ -227,14 +227,17 @@ test('an early storage exception produces a visible startup fallback instead of 
   assert.equal(result.requests.length, 0);
 });
 
-test('the actual manifest and train/bin module graph render in widget context through Bootstrap', async () => {
+test('the actual module graph renders Calendar + trains through Bootstrap', async () => {
   const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
   const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
     path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
   ]));
-  const result = await run({ mode: 'empty', remoteManifest: realManifest, remoteFiles, disableNativeImports: true });
+  const result = await run({ mode: 'empty', remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
+    runtimeGlobals: { args: { widgetParameter: 'calendar-trains' } },
+  });
   assert.ok(result.widget.texts.includes('Train updates from 06:00'));
-  assert.ok(result.widget.texts.includes('Food + paper'));
+  assert.ok(result.widget.texts.includes('Select calendar in app'));
+  assert.ok(!result.widget.texts.includes('Food + paper'));
   assert.ok(!result.widget.texts.some((text) => text.startsWith('Update:')));
   assert.equal(result.nativeImports.length, 0);
 });
@@ -252,6 +255,53 @@ test('shared source dependencies evaluate once in the same context without nativ
   assert.equal(result.nativeImports.length, 0);
 });
 
+test('two widget instances choose different views from the same downloaded release', async () => {
+  const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
+  const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
+    path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
+  ]));
+  const first = await run({ mode: 'empty', inApp: true, remoteManifest: realManifest, remoteFiles,
+    disableNativeImports: true, runtimeGlobals: { args: { widgetParameter: 'household' } },
+  });
+  assert.ok(first.widget.texts.includes('Food + paper'));
+  assert.ok(!first.widget.texts.includes('Train updates from 06:00'));
+  assert.ok(!first.widget.texts.includes('Select calendar in app'));
+  const activeState = first.files.get(activePath);
+  const second = await run({ sharedFiles: first.files, disableNativeImports: true,
+    runtimeGlobals: { args: { widgetParameter: 'calendar-trains' } },
+  });
+  assert.deepEqual(second.widget.texts, ['Select calendar in app', 'Train updates from 06:00']);
+  assert.equal(second.requests.length, 0);
+  assert.equal(second.nativeImports.length, 0);
+  assert.equal(second.files.get(activePath), activeState);
+  const third = await run({ sharedFiles: second.files, disableNativeImports: true,
+    runtimeGlobals: { args: { widgetParameter: 'household' } },
+  });
+  assert.ok(third.widget.texts.includes('Food + paper'));
+  assert.equal(third.requests.length, 0);
+  assert.equal(third.logs.length, 0);
+});
+
+test('retired parameters render setup from the new release instead of rolling back to old source', async () => {
+  const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
+  assert.ok(!realManifest.files.some((path) => path.includes('combined')));
+  const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
+    path, readFileSync(resolve(__dirname, '..', path), 'utf8'),
+  ]));
+  const updated = await run({ inApp: true, remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
+    runtimeGlobals: { args: { widgetParameter: 'household' } },
+  });
+  const activeState = updated.files.get(activePath);
+  const offline = await run({ sharedFiles: updated.files, offline: true, disableNativeImports: true,
+    runtimeGlobals: { args: { widgetParameter: 'combined' } },
+  });
+  assert.equal(offline.widget.texts[0], 'Set widget view');
+  assert.ok(!offline.widget.texts.includes('Cached source'));
+  assert.equal(offline.files.get(activePath), activeState);
+  assert.equal(offline.requests.length, 0);
+  assert.equal(offline.logs.length, 0);
+});
+
 test('calendar reselection prompts once while cached and candidate source both render', async () => {
   const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
   const remoteFiles = Object.fromEntries(realManifest.files.map((path) => [
@@ -264,6 +314,7 @@ test('calendar reselection prompts once while cached and candidate source both r
   const queries = [];
   const options = { inApp: true, remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
     runtimeGlobals: {
+      args: { widgetParameter: 'calendar-trains' },
       Calendar: { async forEvents() { return calendars; } },
       CalendarEvent: { async between(from, through, selected) { queries.push(selected[0].identifier); return []; } },
       Alert: class {

@@ -14,7 +14,7 @@ const parameter = 'AAA,BBB';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function harness({ at = '2026-12-04T12:32:00Z', files = new Map(), data = response,
-  status = 200, offline = false, diskFailure = false, routeParameter = parameter } = {}) {
+  status = 200, offline = false, diskFailure = false, routeParameter = 'calendar-trains|AAA,BBB' } = {}) {
   let timestamp = Date.parse(at);
   const requests = [];
   const texts = [];
@@ -143,20 +143,20 @@ test('HTTP errors, invalid JSON and unexpected responses stay contained in the t
     const h = harness(settings);
     const widget = await h.load('src/app.js').render({ schedule: calendar });
     assert.ok(h.texts.includes('Trains unavailable'));
-    assert.ok(h.texts.includes('Food + paper'));
+    assert.ok(!h.texts.includes('Food + paper'));
     assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T12:47:00.000Z');
   }
 });
 
-test('compact app has no icon/title and includes the train, bin details and 15-minute refresh', async () => {
+test('Calendar + trains contains only its two features and the 15-minute refresh', async () => {
   const h = harness();
   const widget = await h.load('src/app.js').render({ schedule: calendar });
-  assert.equal(h.texts[0], '12:45 BBB · Cancelled');
-  assert.ok(h.texts.includes('Bins in 6 days'));
-  assert.ok(h.texts.includes('+ Garden waste'));
+  assert.deepEqual(h.texts, ['Select calendar in app', '12:45 BBB · Cancelled']);
+  assert.ok(!h.texts.includes('Bins in 6 days'));
+  assert.ok(!h.texts.includes('+ Garden waste'));
   assert.ok(!h.texts.some((text) => text.startsWith('Update:')));
   assert.ok(!h.texts.includes('Bins'));
-  assert.equal(h.nodes[0].textColor.hex, '#FFCA72');
+  assert.equal(h.nodes[1].textColor.hex, '#FFCA72');
   assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T12:47:00.000Z');
 });
 
@@ -180,34 +180,34 @@ test('private route parsing normalizes codes and rejects malformed or identical 
 });
 
 test('missing route makes no request and an invalid explicit parameter never reuses saved settings', async () => {
-  for (const routeParameter of ['', 'Mon', 'AAA,AAA']) {
+  for (const routeParameter of ['calendar-trains', 'calendar-trains|Mon', 'calendar-trains|AAA,AAA']) {
     const h = harness({ routeParameter });
     await h.load('src/app.js').render({ schedule: calendar });
-    assert.equal(h.texts[0], 'Set train route');
+    assert.ok(h.texts.includes('Set train route'));
     assert.equal(h.requests.length, 0);
-    assert.ok(h.texts.includes('Food + paper'));
+    assert.ok(!h.texts.includes('Food + paper'));
   }
   const configured = harness();
   await configured.load('src/app.js').render({ schedule: calendar });
-  const invalid = harness({ files: configured.files, routeParameter: 'invalid' });
+  const invalid = harness({ files: configured.files, routeParameter: 'calendar-trains|invalid' });
   await invalid.load('src/app.js').render({ schedule: calendar });
-  assert.equal(invalid.texts[0], 'Set train route');
+  assert.ok(invalid.texts.includes('Set train route'));
   assert.equal(invalid.requests.length, 0);
 });
 
-test('app preview reuses only validated local route settings', async () => {
+test('the explicit calendar view reuses only validated local route settings', async () => {
   const configured = harness();
   await configured.load('src/app.js').render({ schedule: calendar });
   const saved = JSON.parse(configured.files.get('/documents/homeview-trains-settings.json'));
   assert.deepEqual(saved, route);
-  const preview = harness({ files: configured.files, routeParameter: '' });
+  const preview = harness({ files: configured.files, routeParameter: 'calendar-trains' });
   await preview.load('src/app.js').render({ schedule: calendar });
-  assert.equal(preview.texts[0], '12:45 BBB · Cancelled');
+  assert.ok(preview.texts.includes('12:45 BBB · Cancelled'));
   assert.equal(preview.requests.length, 0);
   configured.files.set('/documents/homeview-trains-settings.json', '{broken');
-  const corrupt = harness({ files: configured.files, routeParameter: '' });
+  const corrupt = harness({ files: configured.files, routeParameter: 'calendar-trains' });
   await corrupt.load('src/app.js').render({ schedule: calendar });
-  assert.equal(corrupt.texts[0], 'Set train route');
+  assert.ok(corrupt.texts.includes('Set train route'));
   assert.equal(corrupt.requests.length, 0);
 });
 
@@ -219,12 +219,12 @@ test('changing private route bypasses the old route cache and changes the displa
     journey.origin.crsCode = 'CCC';
     journey.destination.crsCode = 'DDD';
   }
-  const changed = harness({ files: first.files, data, routeParameter: 'CCC,DDD' });
+  const changed = harness({ files: first.files, data, routeParameter: 'calendar-trains|CCC,DDD' });
   await changed.load('src/app.js').render({ schedule: calendar });
   assert.equal(changed.requests.length, 1);
   assert.equal(changed.requests[0].body.origin.crs, 'CCC');
   assert.equal(changed.requests[0].body.destination.crs, 'DDD');
-  assert.equal(changed.texts[0], '12:45 DDD · Cancelled');
+  assert.ok(changed.texts.includes('12:45 DDD · Cancelled'));
 });
 
 test('train lookup includes 06:00 and stops at 22:00 using local time, including summer time', async () => {
@@ -253,7 +253,7 @@ test('overnight runs suppress cached results without changing the cache and requ
   for (const at of ['2026-12-04T22:00:00Z', '2026-12-05T00:00:00Z', '2026-12-05T05:59:59Z']) {
     const night = harness({ at, files: evening.files });
     await night.load('src/app.js').render({ schedule: calendar });
-    assert.equal(night.texts[0], 'Train updates from 06:00');
+    assert.ok(night.texts.includes('Train updates from 06:00'));
     assert.equal(night.requests.length, 0);
     assert.equal(night.files.get('/documents/homeview-trains-cache.json'), cached);
   }
@@ -280,7 +280,7 @@ test('refresh requests stop at closing time and use calendar midnight/morning ac
 });
 
 test('overnight widget refresh changes Thursday Tonight to the prefixed Friday countdown at midnight', async () => {
-  const h = harness({ at: '2026-12-03T23:58:00Z' });
+  const h = harness({ at: '2026-12-03T23:58:00Z', routeParameter: 'household' });
   const app = h.load('src/app.js');
   const thursday = await app.render({ schedule: calendar });
   assert.ok(h.texts.includes('Tonight'));
@@ -290,6 +290,6 @@ test('overnight widget refresh changes Thursday Tonight to the prefixed Friday c
   const friday = await app.render({ schedule: calendar });
   assert.ok(h.texts.includes('Bins in 6 days'));
   assert.ok(!h.texts.includes('Tonight'));
-  assert.equal(friday.refreshAfterDate.toISOString(), '2026-12-04T06:00:00.000Z');
+  assert.equal(friday.refreshAfterDate.toISOString(), '2026-12-05T00:00:00.000Z');
   assert.equal(h.requests.length, 0);
 });
