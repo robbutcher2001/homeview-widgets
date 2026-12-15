@@ -3,6 +3,7 @@
   "entry": "src/app.js",
   "files": [
     "src/app.js",
+    "src/config.js",
     "src/features/bins/model.js",
     "src/features/bins/render.js",
     "src/features/calendar/config.js",
@@ -16,6 +17,8 @@
     "src/shared/dates.js",
     "src/ui/layout.js",
     "src/ui/theme.js",
+    "src/views/calendar-trains.js",
+    "src/views/household.js",
     "data/calendar.json"
   ]
 }

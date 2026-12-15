@@ -3,8 +3,10 @@
 Working design session, updated 15 December 2026. The user chose **two separate
 widgets**, superseding the earlier single-widget 66%/33% design. The mockup is
 `docs/layout-preview.svg`. Static example display code has been removed; the
-runtime remains the live combined widget.
-These decisions are for the real split, not already implemented behaviour.
+runtime now offers only explicit Calendar + trains and bins-only Household
+views using the existing renderers. The combined composition and its defaults
+are removed; pipe-delimited parameters select the two supported views. The SVG styling and Household visibility rules below are
+still design decisions, not already implemented behaviour.
 
 ## Widget 1: Calendar + trains
 
@@ -79,8 +81,9 @@ policy or runtime visibility code is added by this design update.
 
 The design lives in documentation and SVG mockups, with the live entry point
 restored. Implementing the design must not enable fictional data.
-Two-widget selection, per-view fetching, real priority switching, package
-state/clearance and drying calculations still need implementation. Keep one
+Two-widget selection and per-view fetching are implemented. Final SVG styling,
+structured two-line train output, real priority switching, Thursday-only bins,
+package state/clearance and drying calculations still need implementation. Keep one
 GitHub source/update mechanism and shared feature modules, without a build step
 or duplicated source trees. Preserve private settings and offline fallbacks.
 

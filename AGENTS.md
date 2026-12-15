@@ -1,5 +1,11 @@
 # AGENTS.md — HomeView Widgets (Codex project handover)
 
+## Required Git workflow
+
+Use feature branches and pull requests. Never merge or push changes directly
+into `main`. Only merge a PR when the user explicitly asks; asking whether work
+is ready to merge is not merge authorization. This applies to documentation too.
+
 ## Design session: two widgets
 
 The user chose two separate widgets on 15 December 2026. `docs/layout-preview.svg`
@@ -17,10 +23,15 @@ Keep leading icons beside text, vertically centred against the whole block,
 with a 10-point gap; centre complete groups horizontally. Keep route codes private.
 
 The static preview runtime code has been removed. There is no `src/live.js`,
-static preview renderer or preview Widget Parameter mode. `src/app.js` remains
-the live entry point, with its source manifest and behaviour tests. It displays
-one combined live train/bin/calendar widget; the two-widget split and new
-Thursday 08:00 visibility rule are design decisions, not implemented behaviour.
+static preview renderer or preview Widget Parameter mode. `src/app.js` is the
+shared live entry point. Per-widget parameters select `calendar-trains` or
+`household`; missing, old route-only, JSON and combined parameters show setup.
+Use `calendar-trains|AAA,BBB` to supply a private route; bare `calendar-trains`
+reuses a saved route. The combined composition and its manifest entry are removed.
+`src/config.js` parses view/route settings and `src/views/` owns each composition.
+Household currently renders only the existing bin countdown, with no NRE or
+calendar access. Final SVG styling, Thursday 08:00 visibility, packages and
+drying remain to implement; the entry-point split does not enable those rules.
 The approved design is recorded in the SVG and documentation; do not
 reintroduce fictional display data into the downloaded widget source.
 
@@ -34,9 +45,10 @@ package alerts and outdoor washing advice. They should share the existing
 GitHub-distributed feature modules and update mechanism. Small square widget
 slots on an **Apple HomeView standard Modular face** remain an intended target;
 HomeView compatibility and available slots still need device verification.
-The current live prototype remains one combined bin/train/calendar widget;
-packages, drying and the two-widget rendering are not implemented. The user
-must not need to paste revised feature JavaScript or new calendars into
+The current implementation offers Calendar + trains and bins-only Household
+views using the existing renderers, with no combined view or default selection.
+Packages, drying, final styling and new Household visibility are not implemented.
+The user must not need to paste revised feature JavaScript or new calendars into
 Scriptable every year. Council schedule updates should be validated GitHub PRs;
 merging should allow adoption on a subsequent successful update check.
 
@@ -51,8 +63,9 @@ The user has approved **two widgets with five isolated features**:
   eligible. When outside that window with no bins/package, the working quiet
   message is **Drying advice resumes at sunrise**.
 
-These are design decisions, not the current live display policy. The live app
-still shows the train row above bin details and a temporary calendar event row.
+View selection is implemented; these final visibility/layout rules are not.
+Only the two explicit views are supported. They reuse existing feature renderers
+and provider logic; retired parameters must not silently select either view.
 A future household-local Pi service is planned, not implemented. See
 `docs/design.md` and `docs/architecture.md` for the design and boundaries.
 
@@ -97,7 +110,7 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 3. Background widget executions check GitHub **at most once per ~24 hours** after a successful check; failed checks may retry later. Running inside Scriptable (`config.runsInApp`) forces a check. An unchanged commit only refreshes the check timestamp. Distinguish source-update cadence from visual refresh cadence. Older single-file bootstraps need a one-time replacement to adopt module loading; subsequent source/calendar edits need no reinstall.
 4. When offline or GitHub is unreachable, continue rendering from previously validated local files. On a first run without a valid cache, show a clear setup/download error instead of a blank widget.
 5. The downloaded `src/app.js` exports an async `render({ schedule })` returning a ListWidget. Bootstrap evaluates trusted modules using synchronous `Function` wrappers in its own JavaScript context, injecting a manifest-scoped `importModule` function and caching exports once per module/release/run. Source still uses literal relative imports and `module.exports`, with no transformation, build or generated artifact. Native recursive imports stopped the observed Home Screen run; only legacy single-file fallback still uses the native importer. Keep `scriptable/bin-widget.js` as legacy hand-written source for older installed bootstraps; it is not a generated artifact.
-6. The active train/bin app requests a refresh every **15 minutes during 06:00–22:00 local phone time**, stopping at the closing boundary. Train lookups are allowed from 06:00 inclusive until 22:00 exclusive, including manual app runs. Overnight the row says **Train updates from 06:00**, with no NRE request or cached departure display. Overnight refresh requests target midnight for bin-day rollover, then 06:00; construct local calendar times to handle DST. The next execution after 06:00 can request fresh data. NRE responses, including failures, have a separate 15-minute cache shared across source releases. The calendar item may request an earlier refresh at its event start/end, including overnight, without enabling an overnight NRE request. GitHub source checks remain daily. Refresh/provider intervals for packages and weather remain to be designed. HomeView and iOS decide actual execution times, so **neither 15-minute widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates.
+6. Calendar + trains requests a refresh every **15 minutes during 06:00–22:00 local phone time**, stopping at the closing boundary. Train lookups are allowed from 06:00 inclusive until 22:00 exclusive, including manual app runs. Overnight the row says **Train updates from 06:00**, with no NRE request or cached departure display. Overnight refresh requests target midnight for bin-day rollover, then 06:00; construct local calendar times to handle DST. The next execution after 06:00 can request fresh data. NRE responses, including failures, have a separate 15-minute cache shared across source releases. The calendar item may request an earlier refresh at its event start/end, including overnight, without enabling an overnight NRE request. GitHub source checks remain daily. Refresh/provider intervals for packages and weather remain to be designed. HomeView and iOS decide actual execution times, so **neither 15-minute widget refreshes nor daily GitHub checks can be guaranteed to run on schedule**. Avoid promising precise refresh timing or building essential logic around sub-minute updates. The bins-only Household view currently requests the next local midnight and calls neither NRE nor Calendar APIs; its future provider/refresh policy will be designed with packages and drying.
 7. Publishing new calendar dates should require: update the JSON in a branch, open a PR, pass schema/semantic tests, human-check the council PDF, then merge to the default branch. No manual change on the iPhone.
 8. Edit widget source under `src/` and add/remove paths in `scriptable/widget-manifest.json` when modules change. Commit source and manifest together. Existing CI checks syntax, dependency coverage and behaviour only; it does not build or publish files. After merging, a successful update downloads the complete source/calendar release.
 9. The loader validates paths, basic data shape and declared imports, then imports and renders a staged candidate before promotion. It saves a previous working release pointer before replacing the active pointer. Device moves rejected existing destinations: valid pointers now rotate to `.backup` before moving a temporary pointer into the vacant target. Restore is attempted on failure, and reads can recover from backups. This is recoverable staging, not a multi-file atomicity guarantee or a code sandbox. The revised loader renders on the iPhone Home Screen; broader update/offline testing and HomeView validation remain outstanding.
@@ -127,7 +140,9 @@ README.md                           Human setup, publishing and user-facing cave
 scriptable/Bootstrap.js             Installed loader/cache and startup fallback.
 scriptable/widget-manifest.json     Declared source paths and entry point.
 scriptable/bin-widget.js            Legacy hand-written renderer for older bootstraps.
-src/app.js                         Live train/bin/calendar composition and refresh scheduling.
+src/app.js                         Per-widget routing and actionable configuration fallback.
+src/config.js                      Pure view/route Widget Parameter parsing.
+src/views/                         Calendar + trains and bins-only Household compositions.
 src/features/bins/                 Pure collection model and Scriptable renderer.
 src/features/calendar/             Private event-calendar selection and next-event row.
 src/features/packages/             Reserved package feature (not implemented).
@@ -147,6 +162,7 @@ tests/bootstrap.test.cjs            Refresh, offline, startup fallback and real 
 tests/bin-model.test.cjs            Selection independent of Scriptable UI globals.
 tests/trains.test.cjs               Private configuration, NRE cache and layout checks.
 tests/calendar.test.cjs             Selected-calendar access, event formatting and refresh tests.
+tests/widget-views.test.cjs         View selection, provider isolation, private settings and refresh tests.
 tests/fixtures/nre-journeys.json    Synthetic NRE-shaped response with fictional station codes.
 tests/helpers/module-loader.cjs     Test-only relative Scriptable module loader.
 docs/architecture.md               Direct source loading and future feature migration.
@@ -199,9 +215,11 @@ update-time footer were removed after the successful rendering test.
 - Scriptable's runtime is **not Node.js**. Use its documented APIs (`Request`, `FileManager`, `ListWidget`, `Font`, `Color`, `Size`, `SFSymbol`, `Calendar`, `CalendarEvent`, `Alert`, `importModule`, `Script`, `config`, `args`). Do not use Node built-ins like `fs`, `process` or CommonJS `require` for runtime features. `module.exports` is specifically used for Scriptable module exports.
 - `src/` contains plain JavaScript modules using literal relative `importModule()` calls and `module.exports`. Bootstrap injects the manifest-scoped importer into same-context Function wrappers. Modules must export async functions rather than use top-level await. Keep all widget modules in the manifest. Node tools/tests and future Pi code are separate and must not enter the widget download tree.
 - Avoid hardcoding private URLs, credentials, or household-specific location data.
-- The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved a two-widget design and a future small Pi package-state service; the current runtime remains one combined prototype; do not expand this into an account-based app or cloud backend. The only external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store.
-- The user explicitly authorized the temporary direct NRE POST to `https://jpservices.nationalrail.co.uk/journey-planner` for an on-device configured route, with the current UTC time and `directTrains: true`. Privacy review: this sends station codes and request time to NRE, with no credentials, address or camera data; station names and real route codes must never appear in public source, docs or fixtures. Read the route from the private Widget Parameter (`AAA,BBB` is a fictional example), save it only in Scriptable local documents and key responses by route. Missing/invalid configuration must not issue a request. Keep this provider isolated for later Pi migration. Other current fetching is public GitHub metadata/source/calendar. Any additional provider still needs review; package/weather integrations and camera fetching are not enabled.
+- The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved a two-widget design and a future small Pi package-state service; the selected views reuse existing feature renderers and providers, with no combined view or saved view default. Do not expand this into an account-based app or cloud backend. The only external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store.
+- The user explicitly authorized the temporary direct NRE POST to `https://jpservices.nationalrail.co.uk/journey-planner` for an on-device configured route, with the current UTC time and `directTrains: true`. Privacy review: this sends station codes and request time to NRE, with no credentials, address or camera data; station names and real route codes must never appear in public source, docs or fixtures. Read the route from the private Widget Parameter (`calendar-trains|AAA,BBB` is a fictional example; bare `calendar-trains` may reuse a saved route), save it only in Scriptable local documents and key responses by route. Missing/invalid configuration must not issue a request. Keep this provider isolated for later Pi migration. Other current fetching is public GitHub metadata/source/calendar. Any additional provider still needs review; package/weather integrations and camera fetching are not enabled.
 - The user authorized reading one on-device event calendar for a temporary next-event row, including shared iCloud calendars as well as subscribed feeds. Do not filter by `isSubscribed`: shared/native event calendars may have that flag false. Choose it only in the Scriptable app from event calendars available to Scriptable and save only its identifier in local `homeview-calendar-settings.json`, ignored by Git. Never commit the feed URL, real calendar names/identifiers, event titles or contents. Query `CalendarEvent.between` with exactly the selected calendar, from local today through 365 calendar days ahead; show ongoing events before upcoming ones, handle all-day exclusive end dates, and make empty results explicit about the window. iOS handles recurrence and sync. No feed fetching, event disk cache, event writes or private calendar logging. Missing selection/permission errors must show an actionable row without breaking bins/trains. The new calendar row still needs on-device permission/selection/layout testing.
 - Every manual Scriptable execution offers calendar selection again, marks the current choice and allows **Keep current** without changing settings. A per-execution flag in the shared JavaScript context suppresses duplicate pickers across cached/candidate renders; do not persist that flag. Background widget runs never prompt. Removing/recreating Home Screen widgets does not reset the shared local settings file.
+- View selection is explicit per Widget Parameter, never a shared saved default. Accept `household`, `calendar-trains` or `calendar-trains|AAA,BBB`; normalise whitespace/case. Do not retain a combined view, JSON parameter format, route-only alias or empty-parameter default. Unsupported/missing/retired parameters show setup without provider/settings access, including when old feature settings exist. Explicit invalid routes must never use saved routes. The future three-field calendar selector is not enabled yet. Household must not call train/calendar providers, open selection UI or read/write their settings. During app runs only, `args.shortcutParameter` may provide the same explicit format if no Widget Parameter is supplied; bare app runs show setup, not a default view. Calendar parameter selection remains a later task. Household currently retains the all-week bin countdown, requesting local midnight; Thursday-only visibility is the next phase.
+- No combined-view configuration file exists. Shared private route/calendar settings remain valid feature settings. Host Widget Parameters must be changed on the device. Old source release folders/backups may contain retired code; the new manifest never imports them. For strict on-device source removal, clear the shared source cache once and redownload online, retaining the separate private settings. Do not automatically delete recovery releases while staging a candidate.
 - Treat the uploaded calendar PDF as the authoritative source for **what it actually states**, and be transparent about uncertainty and holiday exceptions; do not silently replace it with assumed patterns.
 - If a design or functionality change conflicts with an item above, explain the trade-off and update this brief after explicit agreement.

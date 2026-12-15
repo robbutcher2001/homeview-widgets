@@ -1,7 +1,10 @@
 # Train feature (direct NRE test)
 
-- `config.js` validates a private Widget Parameter (`AAA,BBB` is a fictional
-  example), saving it in Scriptable local documents so app previews can reuse it.
+- `config.js` validates a private route (`AAA,BBB` is a fictional example),
+  saving it in Scriptable local documents so app previews can reuse it. The app
+  accepts `calendar-trains|AAA,BBB` as the Widget Parameter. The simple
+  `calendar-trains` selector reuses the saved route. Plain route-only, JSON
+  and retired view parameters are rejected before providers are invoked.
   Missing/invalid configuration shows **Set train route** without an NRE request.
 - `model.js` builds the request and selects the next eligible direct train from
   the returned journeys. It handles scheduled/live times, delays, cancellations,
@@ -24,8 +27,8 @@ timezone, including manual app runs. Overnight the row reads **Train updates fro
 15-minute refreshes during the window, capped at closing time; overnight it asks
 for midnight (to update bin reminders), then 06:00. Calendar times handle DST.
 iOS controls actual execution. Daytime manual runs respect the 15-minute cache. Displayed times use the phone's
-local timezone, intended for UK use. The remaining package/drying priority policy
-is not active yet.
+local timezone, intended for UK use. The Household view never invokes this provider.
+The remaining package/drying priority policy is not active yet.
 
 `tests/fixtures/nre-journeys.json` contains a synthetic response using fictional
 station codes and sample times, following the NRE response shape. It exercises a

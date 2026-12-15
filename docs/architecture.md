@@ -1,17 +1,26 @@
-# Shared source, five features, two planned widgets
+# Shared source, five features, selectable widget views
 
 The intended product is two Scriptable widgets sharing one GitHub-distributed
 source tree: **Calendar + trains** and **Household** (packages, bins and drying).
 See [the working design](design.md) and [two-widget SVG mockup](layout-preview.md).
 
-The static preview runtime has been removed. `src/app.js` is the live entry
-point, with its source manifest and behaviour tests. The running prototype remains
-one combined train/bin/calendar widget. Packages, drying, per-widget selection
-and the new Thursday 08:00 rule are not implemented.
+`src/app.js` is the shared live entry point. It reads per-widget view settings
+and delegates to `src/views/calendar-trains.js` or `src/views/household.js`.
+There is no combined composition or default view. The two views use the existing
+feature renderers. Household is currently bins-only; final styling, packages,
+drying and the new Thursday 08:00 visibility rule remain to implement.
 
 ## Source layout
 
-- `src/app.js` exports `render({ schedule })`, composing trains, bins and a calendar-event row.
+- `src/app.js` exports `render({ schedule })` and routes each invocation.
+- `src/config.js` accepts `household`, `calendar-trains`, or
+  `calendar-trains|AAA,BBB` (fictional route). Explicit view selection is required;
+  empty, route-only, JSON and retired parameters return setup without provider
+  access. View selection is never stored in a shared settings file.
+- `src/views/calendar-trains.js` loads only trains and calendar events. Its refresh
+  requests retain the train window and can advance to an event start/end.
+- `src/views/household.js` renders only the existing bins and requests local
+  midnight. It never calls NRE, Calendar/CalendarEvent or their settings providers.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
   reminders without Scriptable UI globals or network access.
 - `src/features/bins/render.js` draws the bin details without the old title/icon.
@@ -57,10 +66,18 @@ future widget features update automatically from `src/` on migrated devices.
 
 ## Next feature stage
 
-Implement the two views using shared feature modules and the existing updater.
-Choose a per-widget view configuration without duplicating the downloaded
-source tree. Keep route/calendar configuration private and avoid fetching
-unrelated providers for a view. The configuration format is not implemented yet.
+View selection is implemented without changing Bootstrap. The pipe-delimited
+route form retains native route validation; explicit invalid values never reuse
+saved settings. Missing, unknown, retired and malformed parameters render setup
+without provider access. A saved route/calendar identifier cannot select a view.
+For in-app setup/preview, an explicit Shortcuts input uses the same grammar when
+no Widget Parameter is supplied; ordinary app runs show setup. Both widgets share one source release; feature providers are invoked
+only by the selected composition. Bootstrap still downloads the common manifest
+and public council calendar as part of its source release.
+
+Next, apply the SVG layout and structured two-line train output, then implement
+Household visibility and the package/solar/weather integrations. The intended
+policy below is not enabled by the entry-point split.
 
 | Situation | Calendar + trains | Household design |
 | --- | --- | --- |
@@ -76,8 +93,9 @@ using local, date-appropriate solar times. Hide drying at the cutoff itself;
 are eligible at any hour. The quiet-state message is working copy. Choosing a
 solar/weather provider and private location configuration remains future work.
 
-This display policy is not active. The live app still shows its original train
-row, weekly bin countdown and extra calendar row. Package state, clearance,
+This display policy is not active. Calendar + trains shows just its two rows,
+and Household retains the
+weekly bin countdown. Package state, clearance,
 freshness, Pi connectivity and drying calculations remain future work. Preserve
 holiday uncertainty and expired-calendar fallbacks in the new bin presentation.
 

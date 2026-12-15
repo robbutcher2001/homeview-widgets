@@ -27,17 +27,20 @@ an explicit line break; automatic handling of long real titles is still to desig
 
 ## Runtime restored
 
-The static Scriptable display code has been removed. `src/app.js`, the source
-manifest and live behaviour tests remain those of the live prototype.
+The static Scriptable display code has been removed. `src/app.js` now routes
+real data to selectable Calendar + trains or bins-only Household views. The
+combined composition is removed. Explicit pipe-delimited parameters are required;
+old route-only, JSON and empty parameters show setup. See the
+[view setup instructions](../README.md#select-each-widgets-view).
 There is no static renderer, duplicate `src/live.js` or preview parameter mode.
-The real widget still combines trains, bins and a calendar row; the two-widget
-split, Thursday 08:00 rule, package alerts and drying advice are not implemented.
-The design decisions live in [design.md](design.md) for the next implementation.
+The SVG styling, two-line train format, Thursday 08:00 rule, package alerts and
+drying advice are not implemented. The design decisions live in
+[design.md](design.md) for the next implementation.
 
 If Bootstrap on the phone still targets `feat/layout-preview`, restore
 `const REF = "main";` and run it in Scriptable while online to fetch the live app.
-Restore the private train Widget Parameter if it was replaced with a preview
-mode; clear an old preview parameter to reuse the locally saved route. Saved
+Replace an old preview or route-only parameter with `calendar-trains|AAA,BBB`
+(your private codes), `calendar-trains` (saved route), or `household`. Saved
 route and calendar choices are retained. No Bootstrap replacement is needed.
 
 Bootstrap still uses a shared source cache across scripts, without branch
@@ -58,4 +61,4 @@ late afternoon after the cutoff when no bins/package apply.
 Solar/weather provider choice, private location configuration, unavailable-data
 handling, package clearance/freshness, actual layout sizing, iPhone readability
 and HomeView compatibility remain open. These rules are documented for future
-implementation; the restored live widget still has its original behaviour.
+implementation; the selectable views still use their existing feature renderers.
