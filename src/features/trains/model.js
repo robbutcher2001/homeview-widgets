@@ -74,7 +74,8 @@ function nextTrain(response, now, route) {
   // Use the phone's local timezone, consistent with the bin calendar.
   const prefix = localDateKey(departure) === localDateKey(now) ? '' :
     `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][departure.getDay()]} `;
-  return { text: `${prefix}${clockTime(departure)} ${selected.destination} · ${service.status}`, warning: service.warning };
+  return { text: `${prefix}${clockTime(departure)} ${selected.destination} · ${service.status}`, warning: service.warning,
+    departure: `${prefix}${clockTime(departure)}`, status: service.status };
 }
 
 module.exports = { REFRESH_MS, trainUpdatesActive, nextRefreshDate, journeyRequest, nextTrain };

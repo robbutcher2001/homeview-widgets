@@ -151,7 +151,7 @@ test('HTTP errors, invalid JSON and unexpected responses stay contained in the t
 test('Calendar + trains contains only its two features and the 15-minute refresh', async () => {
   const h = harness();
   const widget = await h.load('src/app.js').render({ schedule: calendar });
-  assert.deepEqual(h.texts, ['Select calendar in app', '12:45 BBB · Cancelled']);
+  assert.deepEqual(h.texts, ['Select calendar in app', '12:45 AAA → BBB', 'Cancelled']);
   assert.ok(!h.texts.includes('Bins in 6 days'));
   assert.ok(!h.texts.includes('+ Garden waste'));
   assert.ok(!h.texts.some((text) => text.startsWith('Update:')));
@@ -202,7 +202,7 @@ test('the explicit calendar view reuses only validated local route settings', as
   assert.deepEqual(saved, route);
   const preview = harness({ files: configured.files, routeParameter: 'calendar-trains' });
   await preview.load('src/app.js').render({ schedule: calendar });
-  assert.ok(preview.texts.includes('12:45 BBB · Cancelled'));
+  assert.ok(preview.texts.includes('12:45 AAA → BBB'));
   assert.equal(preview.requests.length, 0);
   configured.files.set('/documents/homeview-trains-settings.json', '{broken');
   const corrupt = harness({ files: configured.files, routeParameter: 'calendar-trains' });
@@ -224,7 +224,33 @@ test('changing private route bypasses the old route cache and changes the displa
   assert.equal(changed.requests.length, 1);
   assert.equal(changed.requests[0].body.origin.crs, 'CCC');
   assert.equal(changed.requests[0].body.destination.crs, 'DDD');
-  assert.ok(changed.texts.includes('12:45 DDD · Cancelled'));
+  assert.ok(changed.texts.includes('12:45 CCC → DDD'));
+});
+
+test('old single-route cache is reused while adding a second route and both remain cached', async () => {
+  const files = new Map([['/documents/homeview-trains-cache.json', JSON.stringify({
+    schema_version: 1, route: 'AAA-BBB', checkedAt: Date.parse('2026-12-04T12:30:00Z'), response,
+  })]]);
+  const first = harness({ files });
+  await first.load('src/features/trains/provider.js').loadTrains({ parameter: 'AAA,BBB|CCC,DDD' });
+  assert.equal(first.requests.length, 1);
+  assert.equal(first.requests[0].body.origin.crs, 'CCC');
+  const next = harness({ files });
+  const trains = await next.load('src/features/trains/provider.js').loadTrains();
+  assert.equal(trains.length, 2);
+  assert.equal(next.requests.length, 0);
+  assert.match(trains[0].text, /Cancelled$/);
+});
+
+test('malformed saved route lists never partially reuse a valid route', async () => {
+  for (const routes of [[], [{ origin: 'AAA', destination: 'BBB' }, {}],
+    [{ origin: 'AAA', destination: 'BBB' }, { origin: 'AAA', destination: 'BBB' }]]) {
+    const files = new Map([['/documents/homeview-trains-settings.json', JSON.stringify({ schema_version: 2, routes })]]);
+    const h = harness({ files, routeParameter: 'calendar-trains' });
+    await h.load('src/app.js').render({});
+    assert.ok(h.texts.includes('Set train route'));
+    assert.equal(h.requests.length, 0);
+  }
 });
 
 test('train lookup includes 06:00 and stops at 22:00 using local time, including summer time', async () => {

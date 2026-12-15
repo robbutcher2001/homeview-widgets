@@ -2,8 +2,10 @@
 
 Updated 15 December 2026. The design is now two separate small square widgets:
 
-1. **Calendar + trains:** the next calendar event and next train, each using two
-   lines with a leading icon centred beside the complete text block.
+1. **Calendar + trains:** up to two calendar events within seven days ahead and
+   one next departure for each of up to two private routes. Trains use separate
+   departure/route and status lines; a larger gap separates the sections. No
+   divider line is used. Leading icons in the sketch remain a design proposal.
 2. **Household:** package alerts, bins and outdoor drying advice. With no package,
    Thursday bins appear **08:00–23:59 local time**, alongside drying advice when
    there is more than an hour of sunlight left.
@@ -22,8 +24,8 @@ layout sketch, not a device screenshot or a validated iOS layout simulation.
 
 The previous single-widget 66%/33% split is superseded. Both groups now have a
 full small-widget slot. Icons stay beside text, with a 10-point gap, and each
-complete icon/text group remains horizontally centred. The calendar sample has
-an explicit line break; automatic handling of long real titles is still to design.
+complete icon/text group remains horizontally centred. Each real calendar entry can wrap to two lines; long titles and the crowded
+two-route state still need device review.
 
 ## Runtime restored
 
@@ -33,14 +35,16 @@ combined composition is removed. Explicit pipe-delimited parameters are required
 old route-only, JSON and empty parameters show setup. See the
 [view setup instructions](../README.md#select-each-widgets-view).
 There is no static renderer, duplicate `src/live.js` or preview parameter mode.
-The SVG styling, two-line train format, Thursday 08:00 rule, package alerts and
-drying advice are not implemented. The design decisions live in
+Two-event/seven-day calendar formatting and two-route/two-line trains are
+implemented. Final SVG styling/icons, Thursday 08:00 visibility, package alerts
+and drying advice remain to implement. The design decisions live in
 [design.md](design.md) for the next implementation.
 
 If Bootstrap on the phone still targets `feat/layout-preview`, restore
 `const REF = "main";` and run it in Scriptable while online to fetch the live app.
 Replace an old preview or route-only parameter with `calendar-trains|AAA,BBB`
-(your private codes), `calendar-trains` (saved route), or `household`. Saved
+(your private codes; optionally append `|CCC,DDD` for a second route),
+`calendar-trains` (saved routes), or `household`. Saved
 route and calendar choices are retained. No Bootstrap replacement is needed.
 
 Bootstrap still uses a shared source cache across scripts, without branch

@@ -14,7 +14,8 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
 
 - `src/app.js` exports `render({ schedule })` and routes each invocation.
 - `src/config.js` accepts `household`, `calendar-trains`, or
-  `calendar-trains|AAA,BBB` (fictional route). Explicit view selection is required;
+  `calendar-trains|AAA,BBB` or `calendar-trains|AAA,BBB|CCC,DDD` (fictional
+  routes). Explicit view selection is required;
   empty, route-only, JSON and retired parameters return setup without provider
   access. View selection is never stored in a shared settings file.
 - `src/views/calendar-trains.js` loads only trains and calendar events. Its refresh
@@ -28,10 +29,10 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
   local calendar-day helpers.
 - `src/features/trains/` isolates private on-device route configuration, a pure
   journey selector, a temporary direct NRE provider with a shared 15-minute cache,
-  and the train row. This provider can later move to the Pi. `packages/` and
+  and two-line train entries (one departure for each of up to two routes). This provider can later move to the Pi. `packages/` and
   `drying/` reserve future feature boundaries.
 - `src/features/calendar/` uses native iOS calendar access, a private on-device
-  selection covering shared/native event calendars and subscribed feeds, a pure next-event model and a temporary extra row. It has no external
+  selection covering shared/native event calendars and subscribed feeds, a pure next-two-events model with a seven-day lookahead and a compact section. It has no external
   feed request and does not persist or log event contents.
 - `pi/` reserves the future private service boundary, with no server implemented.
 
@@ -75,7 +76,8 @@ no Widget Parameter is supplied; ordinary app runs show setup. Both widgets shar
 only by the selected composition. Bootstrap still downloads the common manifest
 and public council calendar as part of its source release.
 
-Next, apply the SVG layout and structured two-line train output, then implement
+Two-event calendar formatting and two-route/two-line trains are implemented.
+Next, apply the remaining SVG styling/icons, then implement
 Household visibility and the package/solar/weather integrations. The intended
 policy below is not enabled by the entry-point split.
 
@@ -93,8 +95,8 @@ using local, date-appropriate solar times. Hide drying at the cutoff itself;
 are eligible at any hour. The quiet-state message is working copy. Choosing a
 solar/weather provider and private location configuration remains future work.
 
-This display policy is not active. Calendar + trains shows just its two rows,
-and Household retains the
+This display policy is not active. Calendar + trains shows up to two events above up to two route/status blocks,
+with a 20-point section gap and no divider. Household retains the
 weekly bin countdown. Package state, clearance,
 freshness, Pi connectivity and drying calculations remain future work. Preserve
 holiday uncertainty and expired-calendar fallbacks in the new bin presentation.
@@ -125,8 +127,9 @@ The temporary bin countdown reads `Bins in X days`; Wednesday and Thursday retai
 `Tomorrow night` and `Tonight`. Holiday warnings continue to take priority.
 
 NRE results, including failures, are cached for 15 minutes across source releases
-and keyed by the private route
-to avoid duplicate requests during Bootstrap validation. A failed train request stays inside the feature and
+with an independent entry per private route. The old single-route settings
+and cache remain readable; storing two routes never overwrites one route with
+the other. This avoids duplicate requests during Bootstrap validation. A failed train request stays inside the feature and
 does not reject an otherwise valid source release. GitHub source checks remain daily.
 
 iOS controls widget execution. A webhook changing Pi state cannot guarantee an
