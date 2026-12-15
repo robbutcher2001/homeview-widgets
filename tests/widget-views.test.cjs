@@ -14,12 +14,15 @@ const { widgetSettings } = createModuleLoader({ root })('src/config.js');
 function harness({ parameter, shortcutParameter, at = '2026-12-04T12:32:00Z', files = new Map(), inApp = false, failRoute,
   events = [{ title: 'Sample event', startDate: new Date('2026-12-04T13:00:00Z'),
     endDate: new Date('2026-12-04T14:00:00Z') }] } = {}) {
-  const calls = { reads: [], writes: [], requests: [], calendars: 0, events: [], alerts: 0 };
+  const calls = { symbols: [], reads: [], writes: [], requests: [], calendars: 0, events: [], alerts: 0 };
   const texts = [];
   class Stack {
     addStack() { return new Stack(); }
     addSpacer() {}
     layoutVertically() {}
+    layoutHorizontally() {}
+    centerAlignContent() {}
+    addImage() { return {}; }
     setPadding() {}
     addText(value) { texts.push(value); return {}; }
   }
@@ -51,6 +54,8 @@ function harness({ parameter, shortcutParameter, at = '2026-12-04T12:32:00Z', fi
         return JSON.stringify(data);
       }
     },
+    Size: class { constructor(width, height) { this.width = width; this.height = height; } },
+    SFSymbol: { named(name) { calls.symbols.push(name); return { image: {}, applyFont() {} }; } },
     ListWidget: Stack, Color: class {}, Font: { systemFont() {}, boldSystemFont() {} }, console: { warn() {} },
   } });
   return { load, files, calls, texts };
@@ -132,6 +137,7 @@ test('Household renders bins without calendar permission UI, train settings or N
   const h = harness({ inApp: true, parameter: 'household' });
   const widget = await h.load('src/app.js').render({ schedule });
   assert.ok(h.texts.includes('Bins in 6 days'));
+  assert.deepEqual(h.calls.symbols, ['trash']);
   assert.ok(h.texts.includes('+ Garden waste'));
   assert.equal(h.calls.calendars, 0);
   assert.equal(h.calls.events.length, 0);
@@ -147,6 +153,7 @@ test('Calendar + trains uses only its providers and renders calendar before trai
   h.files.set(calendarPath, JSON.stringify({ schema_version: 1, calendarId: 'test-calendar' }));
   const widget = await h.load('src/app.js').render({ schedule: undefined });
   assert.deepEqual(h.texts, ['Today 13:00: Sample event', '12:45 AAA → BBB', 'Cancelled']);
+  assert.deepEqual(h.calls.symbols, ['calendar', 'tram.fill']);
   assert.equal(h.calls.requests.length, 1);
   assert.equal(h.calls.requests[0].body.origin.crs, 'AAA');
   assert.equal(h.calls.events.length, 1);

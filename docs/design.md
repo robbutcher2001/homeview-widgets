@@ -76,8 +76,10 @@ policy or runtime visibility code is added by this design update.
 - Each of the five features has a leading icon: calendar, train, bin, parcel
   or sun. Use a **10-point icon-to-text gap**.
 - Icons stay beside text, vertically centred against the full multi-line block.
-  Centre each glyph within a consistent icon column. Centre the complete
-  icon/text group horizontally; centre each text line within its column.
+  Centre each glyph within a consistent 20-point icon column. Left-align
+  each complete feature group and every text line, including wrapped titles,
+  quiet states and warnings. Keep the overall content vertically balanced.
+  This supersedes the earlier horizontally centred layout.
 - Each calendar event wraps to at most two lines; each train uses two lines. The fullest bin state may use three
   compact lines. Check readability before reducing text size or adding items.
 - Both widgets get a full square slot. The old 96/48-point section heights
@@ -88,7 +90,8 @@ policy or runtime visibility code is added by this design update.
 The design lives in documentation and SVG mockups, with the live entry point
 restored. Implementing the design must not enable fictional data.
 Two-widget selection, two-event calendar and two-route train formatting are
-implemented. Final SVG styling, icons, real priority switching, Thursday-only bins,
+implemented, with left-aligned text and leading calendar/train/bin icons.
+Real priority switching, Thursday-only bins,
 package state/clearance and drying calculations still need implementation. Keep one
 GitHub source/update mechanism and shared feature modules, without a build step
 or duplicated source trees. Preserve private settings and offline fallbacks.

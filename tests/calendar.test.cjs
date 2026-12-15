@@ -32,6 +32,9 @@ function harness({ inApp = false, configured = true, at = now.toISOString(), fil
     addStack() { return this; }
     addSpacer() {}
     layoutVertically() {}
+    layoutHorizontally() {}
+    centerAlignContent() {}
+    addImage() { return {}; }
     setPadding() {}
     addText(text) { texts.push(text); const node = {}; nodes.push(node); return node; }
   }
@@ -60,6 +63,8 @@ function harness({ inApp = false, configured = true, at = now.toISOString(), fil
       constructor(...args) { super(...(args.length ? args : [timestamp])); }
       static now() { return timestamp; }
     },
+    Size: class { constructor(width, height) { this.width = width; this.height = height; } },
+    SFSymbol: { named() { return { image: {}, applyFont() {} }; } },
     ListWidget: Stack, Color: class {}, Font: { systemFont() {}, boldSystemFont() {} },
     console: { warn(value) { calls.warnings.push(value); } },
   } });

@@ -2,7 +2,7 @@
 const { widgetSettings } = importModule('./config.js');
 const calendarTrains = importModule('./views/calendar-trains.js');
 const household = importModule('./views/household.js');
-const { createWidget, centeredText } = importModule('./ui/layout.js');
+const { createWidget, textLine } = importModule('./ui/layout.js');
 const { theme } = importModule('./ui/theme.js');
 
 async function render({ schedule }) {
@@ -16,9 +16,9 @@ async function render({ schedule }) {
     const widget = createWidget();
     widget.addSpacer();
     const routeError = settings?.error === 'route';
-    centeredText(widget, routeError ? 'Set train route' : 'Set widget view', 14, theme.warning, true);
+    textLine(widget, routeError ? 'Set train route' : 'Set widget view', 14, theme.warning, true);
     widget.addSpacer(6);
-    centeredText(widget, routeError ? 'calendar-trains|AAA,BBB' : 'calendar-trains / household', 11, theme.warning);
+    textLine(widget, routeError ? 'calendar-trains|AAA,BBB' : 'calendar-trains / household', 11, theme.warning);
     widget.addSpacer();
     return widget;
   }
