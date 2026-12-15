@@ -1,5 +1,5 @@
 const { renderBins } = importModule('../features/bins/render.js');
-const { createWidget, featureBlock } = importModule('../ui/layout.js');
+const { createWidget, iconAbove } = importModule('../ui/layout.js');
 
 async function render({ schedule }) {
   const now = new Date();
@@ -7,8 +7,10 @@ async function render({ schedule }) {
   widget.addSpacer();
   const content = widget.addStack();
   content.layoutVertically();
-  // First split: only the existing bin feature is implemented for this view.
-  renderBins(featureBlock(content, 'trash'), { schedule, now });
+  // Bins are the only implemented Household item; centre this standalone state.
+  // A future shared layout uses the bin renderer's default left alignment.
+  iconAbove(content, 'trash', { centered: true });
+  renderBins(content, { schedule, now, centered: true });
   widget.addSpacer();
   // Only local bin dates can change in this view today; no train polling needed.
   widget.refreshAfterDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);

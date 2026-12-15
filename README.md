@@ -22,10 +22,12 @@ The entry-point split is implemented with real data and the existing renderers:
 configured route (up to two routes); **Household** currently shows only the bin reminder/services and skips train and calendar access.
 Blank, old route-only, JSON and retired view parameters show setup without calling providers.
 
-The train entries use two lines: departure/route, then explicit status. All
-live text is left-aligned; calendar, train and bin sections have leading SF
+The train entries use two lines: departure/route, then explicit status. Shared layouts
+use left-aligned text; calendar, train and bin sections have leading SF
 Symbols in a consistent icon column, separated from text by 10 points. Icons
-are vertically centred against their section. Thursday-only bin visibility,
+are vertically centred against their section when items share a widget. In the
+current bins-only Household view, a larger bin icon sits above the text with a 10-point gap; both the icon and
+each text line are horizontally centred only in this standalone state. Thursday-only bin visibility,
 packages and drying advice remain to implement. Household still shows the existing bin countdown throughout the week. Those features follow in
 later changes; no mock train, package or weather content is enabled.
 
@@ -274,7 +276,7 @@ needed; garden waste is included automatically for this subscribing household.
 - Green calendar pattern: **Refuse + recycling** and **Food + paper**.
 - Blue calendar pattern: **Food + paper** and **+ Garden waste**.
 - Normal service text is green, **Tonight** is warm red, and warnings are amber,
-  against a dark navy background. The old heading stays removed; a leading bin icon sits beside the reminder/services.
+  against a dark navy background. The old heading stays removed; a bin icon sits above the reminder/services when bins are the only item.
 - During the annual garden break, show **Garden waste paused**. During the
   council's Christmas/New Year disruption, show a council-check warning rather
   than guessing a replacement date.
