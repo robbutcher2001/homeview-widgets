@@ -10,8 +10,13 @@ still design decisions, not already implemented behaviour.
 
 ## Widget 1: Calendar + trains
 
-Keep both items visible in this widget. The calendar shows the next relevant
-event. The train has two lines:
+Keep both sections visible in this widget. The calendar shows up to two
+ongoing/upcoming events through the end of the seventh day ahead. Use
+“Tomorrow: Sample event” or “20 Dec: Another thing” for all-day events, and
+“Today 18:30: Sample event” for timed events. Omit “Next:” and “all day”.
+Each event can wrap to two lines. Show the next train for each of up to two
+private routes, configured as `calendar-trains|AAA,BBB|CCC,DDD`. Each train
+has two lines:
 
 ```text
 18:42 AAA → BBB
@@ -25,10 +30,11 @@ second. Preserve on-time, delayed, cancelled and unknown states. Train lookups
 remain restricted to 06:00 inclusive to 22:00 exclusive local phone time;
 the overnight row does not display an expired cached departure.
 
-Expose structured departure/route/status fields from the train model instead
-of parsing a combined display string in the renderer. Handling long calendar
-titles, all-day events and ongoing events within the two-line design still
-needs real-data layout work.
+The runtime exposes structured departure/route/status fields. Use a 20-point
+gap between the calendar and train sections, 4 points between entries and no
+divider. Overnight use one shared “Train updates from 06:00” message. macOS
+Liquid Glass may override colours; explicit text must convey every status.
+The expanded layout and long titles still need iPhone readability review.
 
 ## Widget 2: Household
 
@@ -72,7 +78,7 @@ policy or runtime visibility code is added by this design update.
 - Icons stay beside text, vertically centred against the full multi-line block.
   Centre each glyph within a consistent icon column. Centre the complete
   icon/text group horizontally; centre each text line within its column.
-- Calendar and train each use two lines. The fullest bin state may use three
+- Each calendar event wraps to at most two lines; each train uses two lines. The fullest bin state may use three
   compact lines. Check readability before reducing text size or adding items.
 - Both widgets get a full square slot. The old 96/48-point section heights
   belong to the superseded single-widget prototype and are not requirements.
@@ -81,8 +87,8 @@ policy or runtime visibility code is added by this design update.
 
 The design lives in documentation and SVG mockups, with the live entry point
 restored. Implementing the design must not enable fictional data.
-Two-widget selection and per-view fetching are implemented. Final SVG styling,
-structured two-line train output, real priority switching, Thursday-only bins,
+Two-widget selection, two-event calendar and two-route train formatting are
+implemented. Final SVG styling, icons, real priority switching, Thursday-only bins,
 package state/clearance and drying calculations still need implementation. Keep one
 GitHub source/update mechanism and shared feature modules, without a build step
 or duplicated source trees. Preserve private settings and offline fallbacks.

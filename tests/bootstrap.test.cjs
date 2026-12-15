@@ -332,7 +332,7 @@ test('calendar reselection prompts once while cached and candidate source both r
   assert.deepEqual(queries, ['example-first', 'example-second', 'example-second']);
   assert.equal(JSON.parse(updated.files.get(activePath)).commit, newCommit);
   assert.equal(JSON.parse(updated.files.get('/documents/homeview-calendar-settings.json')).calendarId, 'example-second');
-  assert.ok(updated.widget.texts.includes('No events within 365 days'));
+  assert.ok(updated.widget.texts.includes('No events within 7 days'));
 });
 
 test('repeated manual checks replace existing pointers using native non-overwriting moves', async () => {

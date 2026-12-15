@@ -1,10 +1,10 @@
 const { savedCalendarId, chooseCalendar } = importModule('./config.js');
-const { queryWindow, nextCalendarEvent } = importModule('./model.js');
+const { queryWindow, nextCalendarEvents } = importModule('./model.js');
 
-async function loadCalendarEvent({ now = new Date() } = {}) {
+async function loadCalendarEvents({ now = new Date() } = {}) {
   const selectedId = savedCalendarId();
   const inApp = typeof config !== 'undefined' && config.runsInApp === true;
-  const setup = { text: 'Select calendar in app', warning: true };
+  const setup = { items: [{ text: 'Select calendar in app', warning: true }] };
   // Calendar permission and selection UI must be handled in the app first.
   if (!selectedId && !inApp) return setup;
   try {
@@ -14,7 +14,7 @@ async function loadCalendarEvent({ now = new Date() } = {}) {
     let selected = available.find((calendar) => calendar.identifier === selectedId);
     if (inApp) {
       if (!available.length) {
-        return { text: 'No calendars available', warning: true };
+        return { items: [{ text: 'No calendars available', warning: true }] };
       }
       selected = await chooseCalendar(available, selected) || selected;
     }
@@ -22,12 +22,12 @@ async function loadCalendarEvent({ now = new Date() } = {}) {
     const window = queryWindow(now);
     // Never omit this filter: query only the explicitly selected calendar.
     const events = await CalendarEvent.between(window.from, window.through, [selected]);
-    return nextCalendarEvent(events, now, window.through);
+    return nextCalendarEvents(events, now, window.through);
   } catch (_) {
     // Event titles, calendar names and private identifiers must not enter logs.
     console.warn('Calendar access unavailable; open Scriptable to check calendar permissions');
-    return { text: 'Calendar unavailable · open app', warning: true };
+    return { items: [{ text: 'Calendar unavailable · open app', warning: true }] };
   }
 }
 
-module.exports = { loadCalendarEvent };
+module.exports = { loadCalendarEvents };

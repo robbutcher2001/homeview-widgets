@@ -1,8 +1,8 @@
-# Calendar event row (prototype)
+# Calendar event section
 
-Reads the next event from one event calendar on the iPhone, including shared
+Reads up to two ongoing/upcoming events from one event calendar on the iPhone, including shared
 iCloud calendars, normal calendars and subscribed feeds.
-This is a temporary additional item, not the final layout or priority policy.
+The calendar section appears above trains in the Calendar + trains view.
 
 Run an explicit Calendar + trains in-app preview via a Shortcuts Run Script input
 (`calendar-trains` or its pipe-delimited route form), allow read access and choose the intended
@@ -22,17 +22,19 @@ Bare app runs now show view setup, with no automatic default or picker. The
 future calendar-name parameter will replace this setup; it is not implemented yet.
 
 `provider.js` queries native `CalendarEvent.between()` with an explicit one-calendar
-filter, from today's local midnight through 365 calendar days ahead. iOS handles
+filter, from today's local midnight through the end of the seventh day ahead
+(exclusive midnight on day eight). iOS handles
 subscription synchronisation and recurring occurrences. Event data is read into
 memory for rendering and is not written to a widget event cache or log.
 
-`model.js` filters ended events, then picks the earliest ongoing/upcoming event.
-Examples use fictional content: **Now: Sample event**, **Next: Today 14:00 · Sample
-event**, **Next: Tomorrow, all day · Sample event**. Empty results explicitly say
-**No events within 365 days**. Dates and times use the phone's local timezone.
+`model.js` filters ended events, sorts ongoing/upcoming events by start time and
+selects at most two. Fictional examples: **Tomorrow: Sample event**, **20 Dec:
+Another thing**, **Today 14:00: Sample event**, or **Now 11:30: Sample event**.
+All-day events omit the time and “all day” label. Empty results explicitly say
+**No events within 7 days**. Dates and times use the phone's local timezone.
 
-The app requests an earlier refresh at the event's start/end if it precedes the
-train/bin refresh time, including overnight. NRE lookups remain restricted to
+The app requests an earlier refresh at either displayed event's start/end if it precedes the
+normal refresh time, including overnight. NRE lookups remain restricted to
 06:00–22:00. iOS controls actual widget execution and subscription sync timing.
-The extra item wraps to at most two lines; permissions, setup and small-widget
+Each event wraps to at most two lines; permissions, setup and small-widget
 layout still need an iPhone test.

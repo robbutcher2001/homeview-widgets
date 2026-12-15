@@ -6,7 +6,7 @@ const { createModuleLoader } = require('./helpers/module-loader.cjs');
 
 const root = resolve(__dirname, '..');
 const load = createModuleLoader({ root });
-const { queryWindow, nextCalendarEvent } = load('src/features/calendar/model.js');
+const { queryWindow, nextCalendarEvents } = load('src/features/calendar/model.js');
 const { calendarDaysBetween } = load('src/shared/dates.js');
 const now = new Date('2026-12-09T12:00:00Z');
 const settingsPath = '/documents/homeview-calendar-settings.json';
@@ -67,53 +67,73 @@ function harness({ inApp = false, configured = true, at = now.toISOString(), fil
 }
 
 test('next event selection ignores expired/malformed entries and sorts upcoming dates', () => {
-  const model = nextCalendarEvent([
+  const model = nextCalendarEvents([
     event('2026-12-09T16:00:00Z', '2026-12-09T17:00:00Z', 'Later sample'),
     event('2026-12-09T10:00:00Z', '2026-12-09T12:00:00Z', 'Finished sample'),
     null, { startDate: new Date('invalid'), endDate: now }, future,
   ], now, queryWindow(now).through);
-  assert.equal(model.text, 'Next: Today 14:00 · Sample event');
+  assert.equal(model.items[0].text, 'Today 14:00: Sample event');
   assert.equal(model.refreshAt, Date.parse('2026-12-09T14:00:00Z'));
 });
 
 test('ongoing and all-day events remain relevant until their exclusive end time', () => {
   const ongoing = event('2026-12-09T11:30:00Z', '2026-12-09T12:30:00Z');
-  const model = nextCalendarEvent([future, ongoing], now, queryWindow(now).through);
-  assert.equal(model.text, 'Now: Sample event');
+  const model = nextCalendarEvents([future, ongoing], now, queryWindow(now).through);
+  assert.equal(model.items[0].text, 'Now 11:30: Sample event');
   assert.equal(model.refreshAt, Date.parse('2026-12-09T12:30:00Z'));
   const allDay = event('2026-12-09T00:00:00Z', '2026-12-10T00:00:00Z', 'All-day example', true);
-  assert.equal(nextCalendarEvent([allDay], now, queryWindow(now).through).text,
-    'Next: Today, all day · All-day example');
+  assert.equal(nextCalendarEvents([allDay], now, queryWindow(now).through).items[0].text,
+    'Today: All-day example');
   const nextDay = new Date('2026-12-10T00:00:00Z');
-  assert.equal(nextCalendarEvent([allDay], nextDay, queryWindow(nextDay).through).text,
-    'No events within 365 days');
+  assert.equal(nextCalendarEvents([allDay], nextDay, queryWindow(nextDay).through).items[0].text,
+    'No events within 7 days');
 });
 
 test('event labels handle tomorrow, year boundaries, whitespace and untitled events', () => {
   const until = queryWindow(now).through;
-  assert.equal(nextCalendarEvent([event('2026-12-10T08:00:00Z', '2026-12-10T09:00:00Z', '  Example\n event  ')], now, until).text,
-    'Next: Tomorrow 08:00 · Example event');
-  assert.equal(nextCalendarEvent([event('2027-01-02T08:00:00Z', '2027-01-02T09:00:00Z', '')], now, until).text,
-    'Next: 2 Jan 2027 08:00 · Untitled event');
+  assert.equal(nextCalendarEvents([event('2026-12-10T08:00:00Z', '2026-12-10T09:00:00Z', '  Example\n event  ')], now, until).items[0].text,
+    'Tomorrow 08:00: Example event');
+  assert.equal(nextCalendarEvents([event('2027-01-02T08:00:00Z', '2027-01-02T09:00:00Z', '')], new Date('2026-12-30T12:00:00Z'), queryWindow(new Date('2026-12-30T12:00:00Z')).through).items[0].text,
+    '2 Jan 2027 08:00: Untitled event');
 });
 
 test('query bounds use local calendar days across DST and never claim no events beyond the window', () => {
   for (const date of [new Date(2027, 2, 27, 12), new Date(2027, 9, 30, 12)]) {
     const window = queryWindow(date);
     assert.equal(window.from.getHours(), 0);
-    assert.equal(window.through.getHours(), 12);
-    assert.equal(calendarDaysBetween(date, window.through), 365);
+    assert.equal(window.through.getHours(), 0);
+    assert.equal(calendarDaysBetween(date, window.through), 8);
   }
   const until = queryWindow(now).through;
-  assert.equal(nextCalendarEvent([event(until, new Date(until.getTime() + 3600000))], now, until).text,
-    'No events within 365 days');
-  assert.throws(() => nextCalendarEvent({}, now, until), /Invalid calendar events/);
+  assert.equal(nextCalendarEvents([event(until, new Date(until.getTime() + 3600000))], now, until).items[0].text,
+    'No events within 7 days');
+  assert.throws(() => nextCalendarEvents({}, now, until), /Invalid calendar events/);
+});
+
+test('two events include the seventh day ahead but exclude day eight and cap additional events', () => {
+  const events = [
+    event('2026-12-17T00:00:00Z', '2026-12-18T00:00:00Z', 'Outside window', true),
+    event('2026-12-16T23:30:00Z', '2026-12-17T00:30:00Z', 'Seventh day'),
+    event('2026-12-10T00:00:00Z', '2026-12-11T00:00:00Z', 'First sample', true),
+  ];
+  const model = nextCalendarEvents(events, now, queryWindow(now).through);
+  assert.deepEqual(Array.from(model.items, (item) => item.text), ['Tomorrow: First sample', '16 Dec 23:30: Seventh day']);
+  const crowded = nextCalendarEvents([...events, future], now, queryWindow(now).through);
+  assert.deepEqual(Array.from(crowded.items, (item) => item.text), ['Today 14:00: Sample event', 'Tomorrow: First sample']);
+});
+
+test('second event start advances refresh before a long ongoing event ends', () => {
+  const ongoing = event('2026-12-09T11:00:00Z', '2026-12-10T17:00:00Z', 'Ongoing sample');
+  const model = nextCalendarEvents([future, ongoing], now, queryWindow(now).through);
+  assert.equal(model.items.length, 2);
+  assert.equal(model.items[0].text, 'Now 11:00: Ongoing sample');
+  assert.equal(model.refreshAt, future.startDate.getTime());
 });
 
 test('unconfigured widgets never invoke permission or calendar selection APIs', async () => {
   const h = harness({ configured: false });
-  const model = await h.load('src/features/calendar/provider.js').loadCalendarEvent();
-  assert.equal(model.text, 'Select calendar in app');
+  const model = await h.load('src/features/calendar/provider.js').loadCalendarEvents();
+  assert.equal(model.items[0].text, 'Select calendar in app');
   assert.equal(h.calls.lists, 0);
   assert.equal(h.calls.pickers.length, 0);
   assert.equal(h.calls.queries.length, 0);
@@ -121,8 +141,8 @@ test('unconfigured widgets never invoke permission or calendar selection APIs', 
 
 test('app setup offers all event calendars and persists only the selected identifier', async () => {
   const h = harness({ inApp: true, configured: false, selection: 1 });
-  const model = await h.load('src/features/calendar/provider.js').loadCalendarEvent();
-  assert.equal(model.text, 'Next: Today 14:00 · Sample event');
+  const model = await h.load('src/features/calendar/provider.js').loadCalendarEvents();
+  assert.equal(model.items[0].text, 'Today 14:00: Sample event');
   assert.deepEqual(h.calls.pickers[0].actions, [privateCalendar.title, selected.title]);
   assert.deepEqual(JSON.parse(h.files.get(settingsPath)), { schema_version: 1, calendarId: selected.identifier });
   assert.equal(h.calls.queries[0].calendars.length, 1);
@@ -133,7 +153,7 @@ test('app setup offers all event calendars and persists only the selected identi
 
 test('configured widgets query only the saved calendar without selection UI', async () => {
   const h = harness();
-  await h.load('src/features/calendar/provider.js').loadCalendarEvent();
+  await h.load('src/features/calendar/provider.js').loadCalendarEvents();
   assert.equal(h.calls.pickers.length, 0);
   assert.equal(h.calls.queries.length, 1);
   assert.equal(h.calls.queries[0].calendars.length, 1);
@@ -142,13 +162,13 @@ test('configured widgets query only the saved calendar without selection UI', as
 
 test('manual runs can replace a saved calendar and subsequent widgets use the replacement', async () => {
   const app = harness({ inApp: true, selection: 0 });
-  await app.load('src/features/calendar/provider.js').loadCalendarEvent();
+  await app.load('src/features/calendar/provider.js').loadCalendarEvents();
   assert.deepEqual(app.calls.pickers[0].actions, [privateCalendar.title, `${selected.title} (current)`]);
   assert.equal(app.calls.pickers[0].cancelTitle, 'Keep current');
   assert.equal(app.calls.queries[0].calendars[0], privateCalendar);
   assert.equal(JSON.parse(app.files.get(settingsPath)).calendarId, privateCalendar.identifier);
   const widget = harness({ files: app.files });
-  await widget.load('src/features/calendar/provider.js').loadCalendarEvent();
+  await widget.load('src/features/calendar/provider.js').loadCalendarEvents();
   assert.equal(widget.calls.pickers.length, 0);
   assert.equal(widget.calls.queries[0].calendars[0], privateCalendar);
 });
@@ -156,7 +176,7 @@ test('manual runs can replace a saved calendar and subsequent widgets use the re
 test('keeping the current calendar leaves settings and the query unchanged', async () => {
   const app = harness({ inApp: true, selection: -1 });
   const saved = app.files.get(settingsPath);
-  await app.load('src/features/calendar/provider.js').loadCalendarEvent();
+  await app.load('src/features/calendar/provider.js').loadCalendarEvents();
   assert.equal(app.calls.pickers[0].cancelTitle, 'Keep current');
   assert.equal(app.files.get(settingsPath), saved);
   assert.equal(app.calls.queries[0].calendars[0], selected);
@@ -165,25 +185,25 @@ test('keeping the current calendar leaves settings and the query unchanged', asy
 test('cached and candidate releases prompt once per execution; a new execution prompts again', async () => {
   const session = {};
   const cached = harness({ inApp: true, selection: 0, session });
-  await cached.load('src/features/calendar/provider.js').loadCalendarEvent();
+  await cached.load('src/features/calendar/provider.js').loadCalendarEvents();
   const candidate = harness({ inApp: true, files: cached.files, session });
-  await candidate.load('src/features/calendar/provider.js').loadCalendarEvent();
+  await candidate.load('src/features/calendar/provider.js').loadCalendarEvents();
   assert.equal(cached.calls.pickers.length, 1);
   assert.equal(candidate.calls.pickers.length, 0);
   assert.equal(candidate.calls.queries[0].calendars[0], privateCalendar);
   const nextRun = harness({ inApp: true, files: cached.files, selection: -1 });
-  await nextRun.load('src/features/calendar/provider.js').loadCalendarEvent();
+  await nextRun.load('src/features/calendar/provider.js').loadCalendarEvents();
   assert.equal(nextRun.calls.pickers.length, 1);
 });
 
 test('cancelled initial setup is not repeated during candidate validation', async () => {
   const session = {};
   const cached = harness({ inApp: true, configured: false, selection: -1, session });
-  const first = await cached.load('src/features/calendar/provider.js').loadCalendarEvent();
+  const first = await cached.load('src/features/calendar/provider.js').loadCalendarEvents();
   const candidate = harness({ inApp: true, configured: false, files: cached.files, session });
-  const second = await candidate.load('src/features/calendar/provider.js').loadCalendarEvent();
-  assert.equal(first.text, 'Select calendar in app');
-  assert.equal(second.text, 'Select calendar in app');
+  const second = await candidate.load('src/features/calendar/provider.js').loadCalendarEvents();
+  assert.equal(first.items[0].text, 'Select calendar in app');
+  assert.equal(second.items[0].text, 'Select calendar in app');
   assert.equal(cached.calls.pickers[0].cancelTitle, 'Cancel');
   assert.equal(candidate.calls.pickers.length, 0);
   assert.equal(candidate.calls.queries.length, 0);
@@ -197,21 +217,21 @@ test('cancelled setup, empty calendar lists and stale selection never read anoth
     { calendars: [privateCalendar] },
   ]) {
     const h = harness(options);
-    const model = await h.load('src/features/calendar/provider.js').loadCalendarEvent();
-    assert.equal(model.warning, true);
+    const model = await h.load('src/features/calendar/provider.js').loadCalendarEvents();
+    assert.equal(model.items[0].warning, true);
     assert.equal(h.calls.queries.length, 0);
   }
 });
 
 test('a shared calendar without the subscription flag can be selected and reused by the widget', async () => {
   const app = harness({ inApp: true, configured: false, selection: 0 });
-  const first = await app.load('src/features/calendar/provider.js').loadCalendarEvent();
-  assert.equal(first.text, 'Next: Today 14:00 · Sample event');
+  const first = await app.load('src/features/calendar/provider.js').loadCalendarEvents();
+  assert.equal(first.items[0].text, 'Today 14:00: Sample event');
   assert.equal(app.calls.queries[0].calendars[0], privateCalendar);
   assert.equal(JSON.parse(app.files.get(settingsPath)).calendarId, privateCalendar.identifier);
   const widget = harness({ files: app.files });
-  const next = await widget.load('src/features/calendar/provider.js').loadCalendarEvent();
-  assert.equal(next.text, 'Next: Today 14:00 · Sample event');
+  const next = await widget.load('src/features/calendar/provider.js').loadCalendarEvents();
+  assert.equal(next.items[0].text, 'Today 14:00: Sample event');
   assert.equal(widget.calls.pickers.length, 0);
   assert.equal(widget.calls.queries[0].calendars.length, 1);
   assert.equal(widget.calls.queries[0].calendars[0].identifier, privateCalendar.identifier);
@@ -236,12 +256,12 @@ test('temporary calendar row can advance an overnight refresh without making tra
   ] });
   const app = h.load('src/app.js');
   const upcoming = await app.render({ schedule });
-  assert.ok(h.texts.includes('Next: Today 23:15 · Sample event'));
+  assert.ok(h.texts.includes('Today 23:15: Sample event'));
   assert.equal(upcoming.refreshAfterDate.toISOString(), '2026-12-09T23:15:00.000Z');
   assert.equal(h.nodes[0].lineLimit, 2);
   h.advance(15 * 60000);
   const ongoing = await app.render({ schedule });
-  assert.ok(h.texts.includes('Now: Sample event'));
+  assert.ok(h.texts.includes('Now 23:15: Sample event'));
   assert.equal(ongoing.refreshAfterDate.toISOString(), '2026-12-09T23:45:00.000Z');
   assert.equal(h.calls.requests, 0);
   assert.ok(!h.texts.some((text) => text.startsWith('Update:')));

@@ -19,7 +19,7 @@ async function chooseCalendar(calendars, current = null) {
   globalThis.__homeviewCalendarPickerShown = true;
   const picker = new Alert();
   picker.title = 'Choose calendar';
-  picker.message = 'Choose the calendar whose next event should appear in HomeView.';
+  picker.message = 'Choose the calendar whose next two events should appear in HomeView.';
   for (const calendar of choices) {
     const title = calendar.title || 'Calendar';
     picker.addAction(calendar.identifier === current?.identifier ? `${title} (current)` : title);

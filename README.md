@@ -18,22 +18,22 @@ keeps a local working copy. **No build step, npm install or generated files.**
 ## Current status
 
 The entry-point split is implemented with real data and the existing renderers:
-**Calendar + trains** shows the calendar row above the train row; **Household**
-currently shows only the bin reminder/services and skips train and calendar access.
+**Calendar + trains** shows up to two calendar events above one next train per
+configured route (up to two routes); **Household** currently shows only the bin reminder/services and skips train and calendar access.
 Blank, old route-only, JSON and retired view parameters show setup without calling providers.
 
-This first step does not implement the final SVG styling, icons, two-line train
-format, Thursday-only bin visibility, packages or drying advice. Household still
-shows the existing bin countdown throughout the week. Those features follow in
+The train entries use two lines: departure/route, then explicit status. Final
+SVG styling, icons, Thursday-only bin visibility, packages and drying advice
+remain to implement. Household still shows the existing bin countdown throughout the week. Those features follow in
 later changes; no mock train, package or weather content is enabled.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
 | Bins | Thursday 08:00–23:59 in Household, alongside eligible drying advice | Current live countdown active; new visibility rule planned |
 | Packages | A 24/7 text alert such as “Package outside!” occupying the Household widget when detected | Planned; Pi webhook/state service not built |
-| Trains | The next train from the local station to London, with on-time, delayed or cancelled status | Direct NRE test active with a private route; Pi migration planned |
+| Trains | Next train for each of up to two private routes, with explicit status | Direct NRE test active; Pi migration planned |
 | Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Planned; weather integration not connected |
-| Calendar events | Next event from one event calendar on the iPhone, including shared calendars | Temporary native-calendar row; device selection/permission/layout test pending |
+| Calendar events | Up to two events through seven days ahead from one on-device calendar | Native-calendar section; device selection/permission/layout test pending |
 
 The revised loader renders on the iPhone Home Screen, confirmed by the user
 and screenshot on 4 December 2026. The shown layout is centred and readable,
@@ -68,7 +68,7 @@ and planned Pi service.
    calendar, then opens a small-widget preview.
 4. Add two small Scriptable widgets to the iPhone Home Screen and select the
    **same HomeView script** for both. Set their Widget Parameters using the table
-   below. Enter your real route only on the phone. A configured train route is
+   below. Enter your real route only on the phone. Configured train routes are
    saved locally so later app previews and view selectors can reuse it.
 5. For calendar events, invoke an explicit Calendar + trains in-app preview
    using the Shortcuts input described below, allow calendar read access and
@@ -83,21 +83,23 @@ Use one plain-text Widget Parameter per widget:
 
 | Widget | Widget Parameter |
 | --- | --- |
-| Calendar + trains, setting a private route | `calendar-trains|AAA,BBB` |
-| Calendar + trains, using the saved route | `calendar-trains` |
+| Calendar + trains, setting a private route | `calendar-trains\|AAA,BBB` |
+| Calendar + trains, setting two private routes | `calendar-trains\|AAA,BBB\|CCC,DDD` |
+| Calendar + trains, using saved routes | `calendar-trains` |
 | Household | `household` |
 
-`AAA,BBB` is fictional: enter your own three-letter CRS codes only on the phone.
+The route codes above are fictional: enter your own three-letter CRS codes only on the phone.
 Spaces around the delimiter and station codes are trimmed; view names and codes
 are normalised. An explicitly invalid route shows **Set train route** and never
-falls back to a saved route. Household accepts no route or extra fields and
-never reads or changes train/calendar settings.
+falls back to saved routes. Duplicate routes and more than two routes are
+rejected. With no explicit routes, the saved one- or two-route selection is used.
+Household accepts no route or extra fields and never reads or changes train/calendar settings.
 
 Only explicit view names are accepted. Blank, route-only, JSON, unknown or
 retired parameters show **Set widget view** without provider access. There is no
 combined renderer, alias, saved default view or migration back to that view.
-The future `calendar-trains|Example calendar|AAA,BBB` format is reserved for
-calendar configuration and is not enabled yet; extra fields currently show setup.
+Each field after `calendar-trains` must be a valid route; a calendar-name field
+is not supported yet. Calendar selection still uses the in-app setup below.
 
 Running Bootstrap manually still forces a source update, but with no parameter
 it shows setup. For an explicit in-app preview, a Shortcuts **Run Script** action
@@ -189,7 +191,7 @@ The widget POSTs to `https://jpservices.nationalrail.co.uk/journey-planner` for
 and the current UTC time as `outwardTime.travelTime`. The route and time are sent to NRE; no
 credentials, camera data or private Pi endpoints are involved in this test.
 
-Example row: **12:45 BBB · Cancelled**. On-time results are green; delayed,
+Example train entry: **12:45 AAA → BBB**, then **Cancelled** on its second line. On-time results are green; delayed,
 cancelled and unknown statuses use amber and explicit text. Services already
 departed are filtered out. A delayed service can remain eligible after its
 scheduled time when a future live departure is supplied.
@@ -199,7 +201,7 @@ phone's local timezone, including manual app runs. Overnight the row reads
 **Train updates from 06:00**, without showing cached departures or making an NRE
 request. The first execution after 06:00 can fetch fresh data.
 
-The response is cached locally for 15 minutes, shared across cached/candidate
+Each route's response is cached locally for 15 minutes, shared across cached/candidate
 source renders. Failures also wait 15 minutes before retrying and show **Trains
 unavailable**, without retaining an expired “On time” claim. Empty eligible
 results show **No direct trains**. Manual app runs force GitHub source checks;
@@ -208,10 +210,11 @@ they still respect the train cache interval.
 Train times use the phone's local timezone (intended for UK use). The provider
 is isolated under `src/features/trains/` for later replacement with a Pi endpoint.
 
-Routes have no defaults in public source. Only the valid route portion is stored in
+Routes have no defaults in public source. Only validated routes are stored in
 `homeview-trains-settings.json` under Scriptable's local documents directory;
-the response cache is local too and is keyed by route. Changing the parameter
-fetches the new route without reusing the old route's cached data. An invalid
+the response cache is local too and is keyed by route. Each route keeps its own response and failure timestamp, so switching or
+reordering routes reuses only their matching fresh entries. Old single-route
+settings and cache files remain readable. An invalid
 explicit route shows **Set train route** instead of silently reusing saved settings.
 These private files are excluded by `.gitignore`; do not copy real routes into
 source, docs or fixtures. Tests use fictional station codes.
@@ -241,15 +244,19 @@ even when Bootstrap renders both cached and updated source. Home Screen runs
 use the saved selection without prompting. Removing a Home Screen widget or
 creating another Bootstrap script does not clear Scriptable's shared local settings.
 
-The query covers today through 365 calendar days ahead, for that one calendar
-only. It shows an ongoing event first, otherwise the earliest upcoming event.
-Example fictional rows: **Now: Sample event**, **Next: Today 14:00 · Sample event**,
-or **Next: Tomorrow, all day · Sample event**. Empty results say **No events within
-365 days**. The row wraps to at most two lines; this is not the final design.
+The query covers local today through the end of the seventh day ahead, for
+that one calendar only. It shows up to two ongoing/upcoming events in start-time
+order; ended events are omitted. Fictional rows: **Tomorrow: Sample event**,
+**20 Dec: Another thing**, or **Today 14:00: Sample event**. Timed events keep
+their start time; ongoing timed events use **Now 11:30: Sample event**. All-day
+events omit the time and “all day” label. Empty results say **No events within
+7 days**. Each event wraps to at most two lines, with a 20-point gap between
+the calendar and train sections and no divider. Long titles and two-route
+readability still need device review.
 
 Calendar access errors display **Calendar unavailable · open app** while the
 other items keep working. iOS handles recurring-event expansion and subscription
-sync. Calendar events are read each time the widget runs, and the next event's
+sync. Calendar events are read each time the widget runs, and the displayed events'
 start/end can request an earlier refresh. iOS controls the actual timing.
 See [calendar module details](src/features/calendar/README.md).
 
