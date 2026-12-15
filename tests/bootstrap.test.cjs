@@ -57,6 +57,9 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
     addSpacer() {}
     addStack() { return this; }
     layoutVertically() {}
+    layoutHorizontally() {}
+    centerAlignContent() {}
+    addImage() { return {}; }
     setPadding() {}
     addText(value) { this.texts.push(value); return { centerAlignText() {} }; }
     async presentSmall() { this.previewed = true; }
@@ -109,6 +112,8 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
       }
     },
     ListWidget, Color: class { static white() {} },
+    Size: class { constructor(width, height) { this.width = width; this.height = height; } },
+    SFSymbol: { named() { return { image: {}, applyFont() {} }; } },
     Font: { boldSystemFont() {}, systemFont() {} },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [now])); }

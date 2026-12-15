@@ -23,6 +23,9 @@ function harness({ at = '2026-12-04T12:32:00Z', files = new Map(), data = respon
     addStack() { return new Stack(); }
     addSpacer() {}
     layoutVertically() {}
+    layoutHorizontally() {}
+    centerAlignContent() {}
+    addImage() { return {}; }
     setPadding() {}
     addText(value) { texts.push(value); const node = {}; nodes.push(node); return node; }
   }
@@ -47,6 +50,8 @@ function harness({ at = '2026-12-04T12:32:00Z', files = new Map(), data = respon
     },
     ListWidget: Stack,
     Color: class { constructor(hex) { this.hex = hex; } },
+    Size: class { constructor(width, height) { this.width = width; this.height = height; } },
+    SFSymbol: { named() { return { image: {}, applyFont() {} }; } },
     Font: { systemFont() {}, boldSystemFont() {} },
     console: { warn() {} },
   } });

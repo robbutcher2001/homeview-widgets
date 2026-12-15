@@ -7,7 +7,8 @@ See [the working design](design.md) and [two-widget SVG mockup](layout-preview.m
 `src/app.js` is the shared live entry point. It reads per-widget view settings
 and delegates to `src/views/calendar-trains.js` or `src/views/household.js`.
 There is no combined composition or default view. The two views use the existing
-feature renderers. Household is currently bins-only; final styling, packages,
+feature renderers with left-aligned text and leading feature icons.
+Household is currently bins-only; packages,
 drying and the new Thursday 08:00 visibility rule remain to implement.
 
 ## Source layout
@@ -24,8 +25,9 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
   midnight. It never calls NRE, Calendar/CalendarEvent or their settings providers.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
   reminders without Scriptable UI globals or network access.
-- `src/features/bins/render.js` draws the bin details without the old title/icon.
-- `src/ui/` contains centred rows/icons and the palette; `src/shared/` contains
+- `src/features/bins/render.js` draws left-aligned bin details without the old title; the Household view
+  supplies the leading bin icon.
+- `src/ui/` contains left-aligned text rows, icon/text feature blocks and the palette; `src/shared/` contains
   local calendar-day helpers.
 - `src/features/trains/` isolates private on-device route configuration, a pure
   journey selector, a temporary direct NRE provider with a shared 15-minute cache,
@@ -77,7 +79,8 @@ only by the selected composition. Bootstrap still downloads the common manifest
 and public council calendar as part of its source release.
 
 Two-event calendar formatting and two-route/two-line trains are implemented.
-Next, apply the remaining SVG styling/icons, then implement
+Leading calendar/train/bin icons and left-aligned text are also implemented.
+Next, implement
 Household visibility and the package/solar/weather integrations. The intended
 policy below is not enabled by the entry-point split.
 

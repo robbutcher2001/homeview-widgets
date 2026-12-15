@@ -20,7 +20,9 @@ window, the working fallback is “Drying advice resumes at sunrise”. Use priv
 date-appropriate solar data in the future implementation; provider/location
 configuration is undecided. The old 66%/33% single-widget design is superseded.
 Keep leading icons beside text, vertically centred against the whole block,
-with a 10-point gap; centre complete groups horizontally. Keep route codes private.
+with a 10-point gap in a consistent 20-point icon column. Left-align every
+text line and feature group; keep flexible outer spacers for vertical balance.
+This explicitly supersedes earlier horizontal-centering instructions. Keep route codes private.
 
 The static preview runtime code has been removed. There is no `src/live.js`,
 static preview renderer or preview Widget Parameter mode. `src/app.js` is the
@@ -80,12 +82,12 @@ A future household-local Pi service is planned, not implemented. See
 ### Current bin display
 
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
-- Household shows the Thursday-night put-out reminder and service summary; trains/calendar belong only in their separate view. Omit the old **Bins** title and icon. Omit the separate Friday collection-date row. The countdown displays **Bins in X days** with lowercase **in** (normally 6 on Friday down to 2 on Tuesday), **Tomorrow night** on the Wednesday before the selected Friday, then **Tonight** on Thursday. Calculate calendar-day differences from local date components, not elapsed hours across DST changes. Missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
-- Centre the content block vertically and horizontally; use balanced flexible spacers. Each displayed text line must have its own horizontal row with flexible spacers before and after. Scriptable's `centerAlignText()` has no effect inside stacks. The user observed left-aligned text in the earlier iPhone rendering; visually verify this corrected layout on a device.
+- Household shows the Thursday-night put-out reminder and service summary; trains/calendar belong only in their separate view. Omit the old **Bins** title; show a leading bin SF Symbol beside the reminder/services. Omit the separate Friday collection-date row. The countdown displays **Bins in X days** with lowercase **in** (normally 6 on Friday down to 2 on Tuesday), **Tomorrow night** on the Wednesday before the selected Friday, then **Tonight** on Thursday. Calculate calendar-day differences from local date components, not elapsed hours across DST changes. Missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
+- Keep the content block vertically balanced with outer flexible spacers. Left-align all active source text, including setup and warning rows. Each text line uses a horizontal stack with a trailing flexible spacer only. Leading calendar, train and bin SF Symbols sit in a 20-point column, horizontally centred within that column and vertically centred against the full section, with a 10-point gap before the text. Check long titles and two-route fit on a device; the earlier horizontally centred layout is superseded.
 - Household keeps its existing bin spacing. Calendar + trains uses 20 points between sections and 4 between entries; each event wraps to at most two lines, each train has separate route/time and status lines. There is no heading, divider or update footer.
 - Keep the visual design simple: dark navy background (currently `#192536`), white heading/reminders except **Tonight** in warm red (`#FF5C5C`), green service text and amber warnings, no lengthy text overflowing the square. Make the actual bin names clear; colour alone is insufficient. Holiday warnings take priority over the red Tonight reminder.
 - Display normal services in green (`#9BD09A`), including **Food + paper** and garden waste. Use amber (`#FFCA72`) for **Garden waste paused**, holiday warnings and unavailable-calendar/setup messages. Keep warnings explicit in wording and bold where appropriate. Use no orange or blue-grey text. UI colours do not change the source calendar's green/blue pattern meanings.
-- The bin icon and title are removed in the active train test. The legacy single-file renderer retains them for older bootstraps.
+- The active Household view restores a leading bin icon without restoring the old title. Calendar and trains each have one leading icon for their full section, including quiet/error states. The legacy single-file renderer remains unchanged for older bootstraps.
 - Show an actionable fallback when the schedule is unavailable/expired or the current date is beyond its covered period. **Never invent future pickup dates by extrapolating the alternation.**
 - In an exceptional holiday window, show an obvious warning rather than confidently claiming a precise pickup date that the council PDF does not specify.
 - Normal runs have no progress logging, persistent diagnostic reports or update-time footer. Keep normal failure warnings and actionable unavailable/setup messages.
@@ -155,7 +157,7 @@ src/features/packages/             Reserved package feature (not implemented).
 src/features/trains/               Private route settings, NRE cache, model and row.
 src/features/drying/               Reserved drying feature (not implemented).
 src/shared/                        Shared calendar-day helpers.
-src/ui/                            Shared centred layout primitives and palette.
+src/ui/                            Shared left-aligned text, feature icons and palette.
 pi/README.md                       Future Pi service boundary; no server/deployment yet.
 data/calendar.json                Colour-coded 2026–27 Calendar B schedule.
 schema/calendar.schema.json         Versioned schedule JSON Schema.
@@ -198,7 +200,7 @@ update-time footer were removed after the successful rendering test.
 
 - [ ] The one-time bootstrap installs in Scriptable; bins need no parameter, while the train route is supplied privately on the device.
 - [ ] The widget correctly displays the next Thursday-night reminder using Friday's services internally, including automatic garden waste and annual pauses, and month/year boundaries.
-- [ ] The UI is horizontally/vertically centred, readable without truncation on a small widget, and doesn't depend on colour alone.
+- [ ] The UI is left-aligned with leading icons and vertically balanced, readable without truncation on a small widget, and doesn't depend on colour alone.
 - [ ] The widget never displays an unsupported or fabricated pickup date, notably during the stated December/January disruption.
 - [ ] Invalid or unavailable downloaded code/data does not wipe the last usable cache; first-run failure provides a helpful message.
 - [ ] Remote data and code changes in `main` are adopted after a subsequent best-effort update check without reinstalling the bootstrap.

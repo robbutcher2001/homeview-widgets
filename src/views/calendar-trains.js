@@ -3,7 +3,7 @@ const { renderTrain } = importModule('../features/trains/render.js');
 const { nextRefreshDate } = importModule('../features/trains/model.js');
 const { loadCalendarEvents } = importModule('../features/calendar/provider.js');
 const { renderCalendarEvents } = importModule('../features/calendar/render.js');
-const { createWidget } = importModule('../ui/layout.js');
+const { createWidget, featureBlock } = importModule('../ui/layout.js');
 
 async function render({ routeParameter }) {
   const now = new Date();
@@ -13,11 +13,12 @@ async function render({ routeParameter }) {
   widget.addSpacer();
   const content = widget.addStack();
   content.layoutVertically();
-  renderCalendarEvents(content, event);
+  renderCalendarEvents(featureBlock(content, 'calendar'), event);
   content.addSpacer(20);
+  const trainContent = featureBlock(content, 'tram.fill');
   trains.forEach((train, index) => {
-    if (index) content.addSpacer(4);
-    renderTrain(content, train);
+    if (index) trainContent.addSpacer(4);
+    renderTrain(trainContent, train);
   });
   widget.addSpacer();
   const refresh = nextRefreshDate(now).getTime();

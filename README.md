@@ -22,9 +22,11 @@ The entry-point split is implemented with real data and the existing renderers:
 configured route (up to two routes); **Household** currently shows only the bin reminder/services and skips train and calendar access.
 Blank, old route-only, JSON and retired view parameters show setup without calling providers.
 
-The train entries use two lines: departure/route, then explicit status. Final
-SVG styling, icons, Thursday-only bin visibility, packages and drying advice
-remain to implement. Household still shows the existing bin countdown throughout the week. Those features follow in
+The train entries use two lines: departure/route, then explicit status. All
+live text is left-aligned; calendar, train and bin sections have leading SF
+Symbols in a consistent icon column, separated from text by 10 points. Icons
+are vertically centred against their section. Thursday-only bin visibility,
+packages and drying advice remain to implement. Household still shows the existing bin countdown throughout the week. Those features follow in
 later changes; no mock train, package or weather content is enabled.
 
 | Feature | Intended behaviour | Status |
@@ -69,7 +71,7 @@ and planned Pi service.
 4. Add two small Scriptable widgets to the iPhone Home Screen and select the
    **same HomeView script** for both. Set their Widget Parameters using the table
    below. Enter your real route only on the phone. Configured train routes are
-   saved locally so later app previews and view selectors can reuse it.
+   saved locally so later app previews and view selectors can reuse them.
 5. For calendar events, invoke an explicit Calendar + trains in-app preview
    using the Shortcuts input described below, allow calendar read access and
    choose the intended calendar. Shared iCloud calendars and subscribed
@@ -272,7 +274,7 @@ needed; garden waste is included automatically for this subscribing household.
 - Green calendar pattern: **Refuse + recycling** and **Food + paper**.
 - Blue calendar pattern: **Food + paper** and **+ Garden waste**.
 - Normal service text is green, **Tonight** is warm red, and warnings are amber,
-  against a dark navy background. The title and icon are removed for the train test.
+  against a dark navy background. The old heading stays removed; a leading bin icon sits beside the reminder/services.
 - During the annual garden break, show **Garden waste paused**. During the
   council's Christmas/New Year disruption, show a council-check warning rather
   than guessing a replacement date.

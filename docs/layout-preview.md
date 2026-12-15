@@ -5,7 +5,7 @@ Updated 15 December 2026. The design is now two separate small square widgets:
 1. **Calendar + trains:** up to two calendar events within seven days ahead and
    one next departure for each of up to two private routes. Trains use separate
    departure/route and status lines; a larger gap separates the sections. No
-   divider line is used. Leading icons in the sketch remain a design proposal.
+   divider line is used. The runtime has leading calendar/train/bin icons and left-aligned text.
 2. **Household:** package alerts, bins and outdoor drying advice. With no package,
    Thursday bins appear **08:00–23:59 local time**, alongside drying advice when
    there is more than an hour of sunlight left.
@@ -24,7 +24,9 @@ layout sketch, not a device screenshot or a validated iOS layout simulation.
 
 The previous single-widget 66%/33% split is superseded. Both groups now have a
 full small-widget slot. Icons stay beside text, with a 10-point gap, and each
-complete icon/text group remains horizontally centred. Each real calendar entry can wrap to two lines; long titles and the crowded
+complete icon/text group and all its text are left-aligned. Each icon stays
+horizontally centred within its fixed column and vertically centred beside
+the whole text section. Each real calendar entry can wrap to two lines; long titles and the crowded
 two-route state still need device review.
 
 ## Runtime restored
@@ -36,7 +38,7 @@ old route-only, JSON and empty parameters show setup. See the
 [view setup instructions](../README.md#select-each-widgets-view).
 There is no static renderer, duplicate `src/live.js` or preview parameter mode.
 Two-event/seven-day calendar formatting and two-route/two-line trains are
-implemented. Final SVG styling/icons, Thursday 08:00 visibility, package alerts
+implemented with left-aligned text and leading icons. Thursday 08:00 visibility, package alerts
 and drying advice remain to implement. The design decisions live in
 [design.md](design.md) for the next implementation.
 

@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="602" viewBox="0 0 640 602" role="img" aria-labelledby="title desc">
   <title id="title">HomeView: two separate widgets</title>
-  <desc id="desc">The two main cards show two calendar events and two train routes, separated by spacing without dividers, beside Household, with Thursday bins and drying advice together. Four smaller cards show alternative Household states: drying alone, a package alert eligible 24/7, Thursday night bins through 23:59, and the quiet message Drying advice resumes at sunrise. Drying hides from one hour before sunset until sunrise. All examples are fictional; this is a design sketch, not a device screenshot.</desc>
+  <desc id="desc">The two main cards show two calendar events and two train routes, with left-aligned text, leading icons and section spacing without dividers, beside Household, with Thursday bins and drying advice together. Four smaller cards show alternative Household states: drying alone, a package alert eligible 24/7, Thursday night bins through 23:59, and the quiet message Drying advice resumes at sunrise. Drying hides from one hour before sunset until sunrise. All examples are fictional; this is a design sketch, not a device screenshot.</desc>
   <style>
-    text { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; text-anchor: middle; }
+    text { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; text-anchor: start; }
+    .label, .note { text-anchor: middle; }
     .label { font-size: 12px; fill: #344357; }
     .note { font-size: 11px; fill: #344357; }
     .white { fill: #fff; }
@@ -46,25 +47,25 @@
     </g>
     <g id="bins">
       <use href="#bin" x="14.5" y="38.5" width="13" height="13" color="#FF5C5C"/>
-      <text x="93" y="34" fill="#FF5C5C" class="bold" font-size="14">Bins tonight</text>
-      <text x="93" y="49" class="green" font-size="11">Refuse + recycling</text>
-      <text x="93" y="64" class="green" font-size="11">Food + paper</text>
+      <text x="40" text-anchor="start" y="34" fill="#FF5C5C" class="bold" font-size="14">Bins tonight</text>
+      <text x="40" text-anchor="start" y="49" class="green" font-size="11">Refuse + recycling</text>
+      <text x="40" text-anchor="start" y="64" class="green" font-size="11">Food + paper</text>
     </g>
     <g id="drying">
       <use href="#sun" x="14.5" y="111" width="13" height="13" color="#9BD09A"/>
-      <text x="93" y="114" class="green bold" font-size="14">Good drying</text>
-      <text x="93" y="130" class="green" font-size="12">until 2:30pm</text>
+      <text x="40" text-anchor="start" y="114" class="green bold" font-size="14">Good drying</text>
+      <text x="40" text-anchor="start" y="130" class="green" font-size="12">until 2:30pm</text>
     </g>
     <g id="calendar-trains">
       <use href="#frame"/>
       <use href="#calendar" x="14.5" y="26" width="13" height="13" color="#61DCA3"/>
-      <text x="93" y="29" class="white" font-size="10.5">Tomorrow: Sample event</text>
-      <text x="93" y="45" class="white" font-size="10.5">20 Dec: Another thing</text>
+      <text x="40" text-anchor="start" y="29" class="white" font-size="10.5">Tomorrow: Sample event</text>
+      <text x="40" text-anchor="start" y="45" class="white" font-size="10.5">20 Dec: Another thing</text>
       <use href="#train" x="14.5" y="100" width="13" height="13" color="#FFCA72"/>
-      <text x="93" y="85" class="white bold" font-size="11">18:42 AAA → BBB</text>
-      <text x="93" y="99" class="amber" font-size="10">Delayed 2m</text>
-      <text x="93" y="121" class="white bold" font-size="11">18:55 CCC → DDD</text>
-      <text x="93" y="135" class="green" font-size="10">On time</text>
+      <text x="40" text-anchor="start" y="85" class="white bold" font-size="11">18:42 AAA → BBB</text>
+      <text x="40" text-anchor="start" y="99" class="amber" font-size="10">Delayed 2m</text>
+      <text x="40" text-anchor="start" y="121" class="white bold" font-size="11">18:55 CCC → DDD</text>
+      <text x="40" text-anchor="start" y="135" class="green" font-size="10">On time</text>
     </g>
     <g id="household-thursday">
       <use href="#frame"/>
@@ -78,19 +79,19 @@
     <g id="household-package">
       <use href="#frame"/>
       <use href="#parcel" x="13" y="70" width="16" height="16" color="#FFCA72"/>
-      <text x="93" y="75" class="amber bold" font-size="20">Package</text>
-      <text x="93" y="98" class="amber bold" font-size="19">outside!</text>
+      <text x="40" text-anchor="start" y="75" class="amber bold" font-size="20">Package</text>
+      <text x="40" text-anchor="start" y="98" class="amber bold" font-size="19">outside!</text>
     </g>
     <g id="household-night">
       <use href="#frame"/>
-      <use href="#bins"/>
+      <use href="#bins" transform="translate(0 34)"/>
     </g>
     <g id="household-quiet">
       <use href="#frame"/>
       <use href="#sun" x="14.5" y="71.5" width="13" height="13" color="#9BD09A"/>
-      <text x="93" y="65" class="green bold" font-size="13">Drying advice</text>
-      <text x="93" y="81" class="green" font-size="12">resumes at</text>
-      <text x="93" y="97" class="green" font-size="13">sunrise</text>
+      <text x="40" text-anchor="start" y="65" class="green bold" font-size="13">Drying advice</text>
+      <text x="40" text-anchor="start" y="81" class="green" font-size="12">resumes at</text>
+      <text x="40" text-anchor="start" y="97" class="green" font-size="13">sunrise</text>
     </g>
   </defs>
   <text x="164" y="50" class="label bold">Widget 1 · Calendar + trains</text>

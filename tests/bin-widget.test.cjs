@@ -14,6 +14,7 @@ async function render(today, widgetParameter, schedule = calendar) {
     addStack() { return new Stack(); }
     addSpacer() {}
     layoutVertically() {}
+    layoutHorizontally() {}
     centerAlignContent() {}
     setPadding() {}
     addText(value) {
