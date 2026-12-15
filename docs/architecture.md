@@ -1,9 +1,13 @@
-# One installed bootstrap, five source feature folders
+# Shared source, five features, two planned widgets
 
-The intended product is one dynamic widget with bins, package alerts, train
-information, drying advice and calendar events. The current prototype combines a
-direct NRE train request, the existing bin countdown and a temporary next-event
-row from an on-device event calendar. Packages and drying remain planned.
+The intended product is two Scriptable widgets sharing one GitHub-distributed
+source tree: **Calendar + trains** and **Household** (packages, bins and drying).
+See [the working design](design.md) and [two-widget SVG mockup](layout-preview.md).
+
+The static preview runtime has been removed. `src/app.js` is the live entry
+point, with its source manifest and behaviour tests. The running prototype remains
+one combined train/bin/calendar widget. Packages, drying, per-widget selection
+and the new Thursday 08:00 rule are not implemented.
 
 ## Source layout
 
@@ -53,28 +57,34 @@ future widget features update automatically from `src/` on migrated devices.
 
 ## Next feature stage
 
-The previous baseline priority plan is below. Calendar events are now a fifth
-desired item: their final placement/visibility and the earlier three-item maximum
-are undecided. The current extra row is explicitly a test, not this final policy.
+Implement the two views using shared feature modules and the existing updater.
+Choose a per-widget view configuration without duplicating the downloaded
+source tree. Keep route/calendar configuration private and avoid fetching
+unrelated providers for a view. The configuration format is not implemented yet.
 
-| Situation | Intended feature items |
-| --- | --- |
-| Package detected | Package alert only, occupying the widget |
-| No package, daytime Thursday | Trains, drying, bins |
-| No package, other daytime | Trains, drying |
-| No package, Thursday night | Trains, bins |
-| No package, other night | Trains |
+| Situation | Calendar + trains | Household design |
+| --- | --- | --- |
+| Package detected, any hour | Both items remain visible | Package alert takes over this widget 24/7 |
+| No package, Thursday 08:00–23:59 within drying window | Both items remain visible | Bins and drying together |
+| No package, Thursday 08:00–23:59 outside drying window | Both items remain visible | Bins remain visible after dark |
+| No package or active bins, within drying window | Both items remain visible | Drying advice |
+| No package or active bins, outside drying window | Both items remain visible; train requests obey their own time window | Drying advice resumes at sunrise |
 
-This policy is not active yet. Bins still appear every day with their countdown;
-the train test removes only their title/icon to make space. The route comes from
-a private Widget Parameter, direct trains only; there is no real station code or
-name in the repository. Confirm the night boundary, package clear action and Pi
-connectivity before implementing the remaining integrations. Preserve holiday
-uncertainty and expired-calendar fallbacks when bins become a Thursday-only item.
+The drying window is sunrise inclusive until sunset minus one hour exclusive,
+using local, date-appropriate solar times. Hide drying at the cutoff itself;
+15:30 sunset gives a 14:30 cutoff. Bins stop at Friday 00:00 and package alerts
+are eligible at any hour. The quiet-state message is working copy. Choosing a
+solar/weather provider and private location configuration remains future work.
 
-Keep global exclusive-mode/visibility rules in the app layer rather than letting
-features hide one another. Keep feature data and decisions independent of native
-UI APIs. All widget modules stay inside the declared `src/` tree and update together.
+This display policy is not active. The live app still shows its original train
+row, weekly bin countdown and extra calendar row. Package state, clearance,
+freshness, Pi connectivity and drying calculations remain future work. Preserve
+holiday uncertainty and expired-calendar fallbacks in the new bin presentation.
+
+Keep per-view composition and feature visibility in the app layer. Keep provider
+logic and pure models independent of native UI where practical. Widget source
+modules remain in the manifest and update together. There is no extra backend,
+code build, generated artifact or second source tree for the split.
 
 The proposed Pi service can receive package events and normalize train/weather
 responses with separate freshness timestamps. Credentials, private endpoints and

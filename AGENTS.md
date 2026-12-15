@@ -1,24 +1,60 @@
 # AGENTS.md — HomeView Widgets (Codex project handover)
 
+## Design session: two widgets
+
+The user chose two separate widgets on 15 December 2026. `docs/layout-preview.svg`
+is the design mockup; `docs/design.md` records decisions for implementation.
+Widget 1 combines calendar and trains. Widget 2 combines household information:
+package alerts take over that widget, otherwise bins appear from 08:00 on
+Thursdays through 23:59:59 (stop at Friday 00:00), including after dark. Drying
+advice shows from sunrise inclusive until one hour before sunset exclusive,
+so a 15:30 sunset means hiding it at 14:30. Bins and drying can share the widget;
+package alerts take it over 24/7. With none of those active outside the drying
+window, the working fallback is “Drying advice resumes at sunrise”. Use private,
+date-appropriate solar data in the future implementation; provider/location
+configuration is undecided. The old 66%/33% single-widget design is superseded.
+Keep leading icons beside text, vertically centred against the whole block,
+with a 10-point gap; centre complete groups horizontally. Keep route codes private.
+
+The static preview runtime code has been removed. There is no `src/live.js`,
+static preview renderer or preview Widget Parameter mode. `src/app.js` remains
+the live entry point, with its source manifest and behaviour tests. It displays
+one combined live train/bin/calendar widget; the two-widget split and new
+Thursday 08:00 visibility rule are design decisions, not implemented behaviour.
+The approved design is recorded in the SVG and documentation; do not
+reintroduce fictional display data into the downloaded widget source.
+
 Read this file and `README.md` before editing the repository. This is the project brief, including decisions from the original ChatGPT discussion. The files in this repository are a **starter implementation**, not a production-hardened or HomeView-tested release. Inspect the actual source before making claims about what already works.
 
 ## 1. Goal and user experience
 
-Build one low-maintenance **Scriptable iOS Home Screen widget** for timely household information: bins, package alerts, trains to London, outdoor washing advice and calendar events. It is intended for one small, square third-party widget slot on an **Apple HomeView standard Modular face** in the kitchen. Bins, a direct NRE train test and a temporary next-calendar-event row are implemented; packages and drying remain planned. The user must not need to paste revised feature JavaScript or new calendars into Scriptable every year. Updating the council schedule should be a GitHub PR to data files, validated by CI; merging it should cause the widget to adopt the new dates at its next successful update check.
+Build two low-maintenance **Scriptable iOS Home Screen widgets** for timely
+household information: one for calendar events and trains, and one for bins,
+package alerts and outdoor washing advice. They should share the existing
+GitHub-distributed feature modules and update mechanism. Small square widget
+slots on an **Apple HomeView standard Modular face** remain an intended target;
+HomeView compatibility and available slots still need device verification.
+The current live prototype remains one combined bin/train/calendar widget;
+packages, drying and the two-widget rendering are not implemented. The user
+must not need to paste revised feature JavaScript or new calendars into
+Scriptable every year. Council schedule updates should be validated GitHub PRs;
+merging should allow adoption on a subsequent successful update check.
 
 The user is technically experienced and develops in an IDE using **Codex CLI**. Priorities: a small reliable UI, accuracy, a well-defined JSON contract, straightforward maintenance, privacy, and graceful offline behavior. Do not turn this into a large server, account-based app, or cloud backend; GitHub's public raw files are sufficient for distribution.
 
-The user has approved evolving this into **one dynamic widget with five isolated
-features**: bins, packages, trains, drying and calendar events. The current prototype adds a live
-privately configured train row above the existing bin countdown, without the bin
-title/icon, plus a temporary next-event row from one on-device event
-calendar. Packages and drying have reserved folders only.
-The future display policy is package-only when detected; otherwise a train row always (live updates 06:00–22:00),
-drying in daytime and bins on Thursdays. Calendar events are a fifth desired
-item, requested on 9 December 2026. Their final priority/visibility and the old
-three-item maximum must be reconsidered; the current extra row is a test, not
-the final design. The package priority policy is not active yet. A future household-local Pi
-service is planned, not implemented. See `docs/architecture.md` for boundaries.
+The user has approved **two widgets with five isolated features**:
+
+- Calendar + trains: both items remain visible in their own widget.
+- Household: package alerts take over only this widget **24/7**. Otherwise,
+  bins appear **Thursday 08:00 through 23:59:59 local time**. Drying advice shows
+  **sunrise inclusive to sunset minus one hour exclusive**, alongside bins when
+  eligible. When outside that window with no bins/package, the working quiet
+  message is **Drying advice resumes at sunrise**.
+
+These are design decisions, not the current live display policy. The live app
+still shows the train row above bin details and a temporary calendar event row.
+A future household-local Pi service is planned, not implemented. See
+`docs/design.md` and `docs/architecture.md` for the design and boundaries.
 
 ## 2. Product requirements
 
@@ -91,7 +127,7 @@ README.md                           Human setup, publishing and user-facing cave
 scriptable/Bootstrap.js             Installed loader/cache and startup fallback.
 scriptable/widget-manifest.json     Declared source paths and entry point.
 scriptable/bin-widget.js            Legacy hand-written renderer for older bootstraps.
-src/app.js                         Train/bin/calendar prototype and refresh scheduling.
+src/app.js                         Live train/bin/calendar composition and refresh scheduling.
 src/features/bins/                 Pure collection model and Scriptable renderer.
 src/features/calendar/             Private event-calendar selection and next-event row.
 src/features/packages/             Reserved package feature (not implemented).
@@ -163,7 +199,7 @@ update-time footer were removed after the successful rendering test.
 - Scriptable's runtime is **not Node.js**. Use its documented APIs (`Request`, `FileManager`, `ListWidget`, `Font`, `Color`, `Size`, `SFSymbol`, `Calendar`, `CalendarEvent`, `Alert`, `importModule`, `Script`, `config`, `args`). Do not use Node built-ins like `fs`, `process` or CommonJS `require` for runtime features. `module.exports` is specifically used for Scriptable module exports.
 - `src/` contains plain JavaScript modules using literal relative `importModule()` calls and `module.exports`. Bootstrap injects the manifest-scoped importer into same-context Function wrappers. Modules must export async functions rather than use top-level await. Keep all widget modules in the manifest. Node tools/tests and future Pi code are separate and must not enter the widget download tree.
 - Avoid hardcoding private URLs, credentials, or household-specific location data.
-- The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved one combined widget and a future small Pi package-state service; do not expand this into an account-based app or cloud backend. The only external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store.
+- The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved a two-widget design and a future small Pi package-state service; the current runtime remains one combined prototype; do not expand this into an account-based app or cloud backend. The only external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store.
 - The user explicitly authorized the temporary direct NRE POST to `https://jpservices.nationalrail.co.uk/journey-planner` for an on-device configured route, with the current UTC time and `directTrains: true`. Privacy review: this sends station codes and request time to NRE, with no credentials, address or camera data; station names and real route codes must never appear in public source, docs or fixtures. Read the route from the private Widget Parameter (`AAA,BBB` is a fictional example), save it only in Scriptable local documents and key responses by route. Missing/invalid configuration must not issue a request. Keep this provider isolated for later Pi migration. Other current fetching is public GitHub metadata/source/calendar. Any additional provider still needs review; package/weather integrations and camera fetching are not enabled.
 - The user authorized reading one on-device event calendar for a temporary next-event row, including shared iCloud calendars as well as subscribed feeds. Do not filter by `isSubscribed`: shared/native event calendars may have that flag false. Choose it only in the Scriptable app from event calendars available to Scriptable and save only its identifier in local `homeview-calendar-settings.json`, ignored by Git. Never commit the feed URL, real calendar names/identifiers, event titles or contents. Query `CalendarEvent.between` with exactly the selected calendar, from local today through 365 calendar days ahead; show ongoing events before upcoming ones, handle all-day exclusive end dates, and make empty results explicit about the window. iOS handles recurrence and sync. No feed fetching, event disk cache, event writes or private calendar logging. Missing selection/permission errors must show an actionable row without breaking bins/trains. The new calendar row still needs on-device permission/selection/layout testing.
 - Every manual Scriptable execution offers calendar selection again, marks the current choice and allows **Keep current** without changing settings. A per-execution flag in the shared JavaScript context suppresses duplicate pickers across cached/candidate renders; do not persist that flag. Background widget runs never prompt. Removing/recreating Home Screen widgets does not reset the shared local settings file.

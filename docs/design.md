@@ -1,0 +1,91 @@
+# HomeView design decisions
+
+Working design session, updated 15 December 2026. The user chose **two separate
+widgets**, superseding the earlier single-widget 66%/33% design. The mockup is
+`docs/layout-preview.svg`. Static example display code has been removed; the
+runtime remains the live combined widget.
+These decisions are for the real split, not already implemented behaviour.
+
+## Widget 1: Calendar + trains
+
+Keep both items visible in this widget. The calendar shows the next relevant
+event. The train has two lines:
+
+```text
+18:42 AAA → BBB
+Delayed 2m
+```
+
+These are fictional route codes. Actual origin/destination codes must come
+from private on-device route settings, never public source, docs or fixtures.
+Put departure time and route on the first line and explicit status on the
+second. Preserve on-time, delayed, cancelled and unknown states. Train lookups
+remain restricted to 06:00 inclusive to 22:00 exclusive local phone time;
+the overnight row does not display an expired cached departure.
+
+Expose structured departure/route/status fields from the train model instead
+of parsing a combined display string in the renderer. Handling long calendar
+titles, all-day events and ongoing events within the two-line design still
+needs real-data layout work.
+
+## Widget 2: Household
+
+The display rules are independent of the train-request window:
+
+1. **Package detected:** take over the whole Household widget **24/7**, until
+   cleared. Calendar and trains remain visible in their separate widget.
+2. **Bins:** with no package, show Thursday's bin reminder from **08:00 local
+   time through 23:59:59**, stopping at Friday 00:00. Keep the reminder visible
+   after dark in case bins have not been put out before bed. Select Friday's
+   actual services internally; preserve council and unavailable-data warnings.
+3. **Drying:** with no package, show advice from **sunrise inclusive until one
+   hour before sunset exclusive**. Hide it as soon as the cutoff is reached,
+   since the user wants more than an hour of remaining sunlight for drying.
+   Bins and drying can appear together during their overlapping windows.
+4. **Quiet state:** outside the drying window, with no package and no active
+   bin reminder, use the working copy **“Drying advice resumes at sunrise”**.
+   The user suggested this as the overnight fallback; the mockup uses it for
+   the entire quiet period, including after the afternoon cutoff. Its wording
+   can be refined later. Do not show a redundant fallback below active bins.
+
+For example, if sunset is 15:30, drying advice disappears at **14:30**, not at a
+fixed evening clock time. Resume at the next sunrise. The quiet state after
+Friday 00:00 replaces Thursday's bin reminder when no package is present.
+Package alerts are never hidden by daylight or midnight transitions.
+
+Use local, date-appropriate sunrise/sunset times for privately configured
+household location when this is implemented. The provider/location mechanism
+and unavailable-solar-data behaviour remain to design; do not hardcode a
+sunset or place household coordinates in the public repo. A positive weather
+recommendation still requires suitable conditions; being in the daylight
+window alone must not imply good drying. No solar/weather provider, polling
+policy or runtime visibility code is added by this design update.
+
+## Shared visual rules
+
+- Dark navy background, white normal headings, green normal services/advice,
+  amber warnings and warm red Tonight. State meanings explicitly in text.
+- Each of the five features has a leading icon: calendar, train, bin, parcel
+  or sun. Use a **10-point icon-to-text gap**.
+- Icons stay beside text, vertically centred against the full multi-line block.
+  Centre each glyph within a consistent icon column. Centre the complete
+  icon/text group horizontally; centre each text line within its column.
+- Calendar and train each use two lines. The fullest bin state may use three
+  compact lines. Check readability before reducing text size or adding items.
+- Both widgets get a full square slot. The old 96/48-point section heights
+  belong to the superseded single-widget prototype and are not requirements.
+
+## Implementation and merge boundary
+
+The design lives in documentation and SVG mockups, with the live entry point
+restored. Implementing the design must not enable fictional data.
+Two-widget selection, per-view fetching, real priority switching, package
+state/clearance and drying calculations still need implementation. Keep one
+GitHub source/update mechanism and shared feature modules, without a build step
+or duplicated source trees. Preserve private settings and offline fallbacks.
+
+Before implementation is promoted, check actual long titles, every train status,
+Thursday 08:00/Friday 00:00 transitions, holiday warnings, sunrise and
+sunset-minus-one-hour transitions, package alerts overnight and failed
+providers on an iPhone. HomeView compatibility and slot availability require
+separate device verification. Real refresh timing remains controlled by iOS.

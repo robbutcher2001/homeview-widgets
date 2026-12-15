@@ -1,8 +1,14 @@
 # HomeView Widgets
 
-One dynamic Scriptable widget for household information: bins, package alerts,
-trains to London, outdoor washing advice and calendar events. Designed for a small square widget,
-with information shown according to its priority and the time of day.
+Two planned Scriptable widgets: **Calendar + trains** and **Household** (bins,
+package alerts and drying advice). The current live implementation is still a
+single combined train/bin/calendar widget; the two-widget split is being designed.
+
+![Two-widget design and alternative household states](docs/layout-preview.svg)
+
+See [the design decisions](docs/design.md) and [mockup notes](docs/layout-preview.md).
+The earlier static Scriptable preview has been removed. Bootstrap loads the
+real widget; mockup examples exist only in the SVG and documentation.
 
 Install one [Bootstrap.js](scriptable/Bootstrap.js) script in Scriptable. It
 fetches the widget source and calendar directly from this public GitHub repo and
@@ -13,15 +19,15 @@ keeps a local working copy. **No build step, npm install or generated files.**
 The prototype combines **bins, trains and a next-calendar-event row**. The train
 row sits above the existing bin reminder/services, with the bin icon/title
 removed, and the extra calendar item sits below them. This is a test layout.
-The bin countdown still appears throughout the week; the final priorities and
-visibility rules remain to be designed.
+The bin countdown still appears throughout the week. The new two-widget grouping
+and Thursday 08:00 start are recorded design decisions awaiting implementation.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
-| Bins | A Thursday-only line showing which bins to put out that night | Compact details active; Thursday-only visibility planned |
-| Packages | A text alert such as “Package outside!” occupying the whole widget when detected | Planned; Pi webhook/state service not built |
+| Bins | Thursday 08:00–23:59 in Household, alongside eligible drying advice | Current live countdown active; new visibility rule planned |
+| Packages | A 24/7 text alert such as “Package outside!” occupying the Household widget when detected | Planned; Pi webhook/state service not built |
 | Trains | The next train from the local station to London, with on-time, delayed or cancelled status | Direct NRE test active with a private route; Pi migration planned |
-| Drying | Actionable advice such as “Good drying until 3pm”, based on rain, humidity, temperature and wind | Planned; weather integration not connected |
+| Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Planned; weather integration not connected |
 | Calendar events | Next event from one event calendar on the iPhone, including shared calendars | Temporary native-calendar row; device selection/permission/layout test pending |
 
 The revised loader renders on the iPhone Home Screen, confirmed by the user
@@ -32,13 +38,15 @@ HomeView compatibility has not been verified.
 
 ## Planned display priorities
 
-- A detected package takes over the widget and hides all other items. The alert
-  uses text; no camera image is fetched.
-- Otherwise, keep a train row (live updates from 06:00 until 22:00), drying
-  advice during the day, and bins on Thursdays.
-- Calendar events are a fifth desired item. Their final priority/visibility and
-  the previous three-item maximum need revisiting. The current added row is a
-  prototype; the drying night boundary and stale-data policy also remain open.
+- **Calendar + trains:** keep both items visible in their own widget; train
+  lookups remain limited to 06:00–22:00.
+- **Household:** a detected package takes over this widget **24/7** until
+  cleared. Otherwise, bins show **Thursday 08:00–23:59**, including after dark.
+- Show drying advice from **sunrise until one hour before sunset**, alongside
+  bins when both are eligible. A 15:30 sunset means a 14:30 cutoff.
+- Outside the drying window, with no bins or package, the working quiet-state
+  message is **Drying advice resumes at sunrise**. The alert uses text; no
+  camera image is fetched. Solar/weather integration is still planned.
 
 See [architecture and next steps](docs/architecture.md) for the feature boundaries
 and planned Pi service.
@@ -208,7 +216,7 @@ review the dates against the PDF before merging. The year-independent
 scriptable/Bootstrap.js          Installed loader, cache and entry point
 scriptable/widget-manifest.json Downloaded module/data paths
 scriptable/bin-widget.js         Legacy renderer for older bootstraps
-src/app.js                      Train/bin/calendar layout and refresh requests
+src/app.js                      Live train/bin/calendar layout and refresh requests
 src/features/bins/              Collection selection and bin rendering
 src/features/calendar/          Private calendar selection and temporary event row
 src/features/packages/          Reserved package feature
