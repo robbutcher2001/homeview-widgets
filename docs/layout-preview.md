@@ -26,7 +26,9 @@ The previous single-widget 66%/33% split is superseded. Both groups now have a
 full small-widget slot. Icons stay beside text, with a 10-point gap, and each
 complete icon/text group and all its text are left-aligned. Each icon stays
 horizontally centred within its fixed column and vertically centred beside
-the whole text section. Each real calendar entry can wrap to two lines; long titles and the crowded
+the whole text section. The bins-only card instead uses a larger icon above
+the text, with icon and every text row horizontally centred only in this
+standalone state, matching the current bins-only Household view. Each real calendar entry can wrap to two lines; long titles and the crowded
 two-route state still need device review.
 
 ## Runtime restored

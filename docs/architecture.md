@@ -25,8 +25,10 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
   midnight. It never calls NRE, Calendar/CalendarEvent or their settings providers.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
   reminders without Scriptable UI globals or network access.
-- `src/features/bins/render.js` draws left-aligned bin details without the old title; the Household view
-  supplies the leading bin icon.
+- `src/features/bins/render.js` draws bin details without the old title, defaulting to left alignment; the Household view
+  supplies a larger icon above the text and opts into horizontal centring of
+  both icon and every text row while bins are the only item. A future
+  shared Household layout uses the smaller leading icon beside the bin section.
 - `src/ui/` contains left-aligned text rows, icon/text feature blocks and the palette; `src/shared/` contains
   local calendar-day helpers.
 - `src/features/trains/` isolates private on-device route configuration, a pure

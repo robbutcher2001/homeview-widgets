@@ -71,6 +71,12 @@ policy or runtime visibility code is added by this design update.
 
 ## Shared visual rules
 
+When bins are the only Household item, place a 24-point bin icon above the
+reminder/services with a 10-point gap. Centre the icon and every text row
+horizontally, keeping the full block vertically balanced. This centring applies
+only when bins are the sole Household item. When bins share the widget with drying, use the smaller
+leading icon beside their section. The current live Household view is bins-only.
+
 - Dark navy background, white normal headings, green normal services/advice,
   amber warnings and warm red Tonight. State meanings explicitly in text.
 - Each of the five features has a leading icon: calendar, train, bin, parcel

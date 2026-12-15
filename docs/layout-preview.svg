@@ -4,6 +4,7 @@
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; text-anchor: start; }
     .label, .note { text-anchor: middle; }
+    .bins-only text { text-anchor: middle; }
     .label { font-size: 12px; fill: #344357; }
     .note { font-size: 11px; fill: #344357; }
     .white { fill: #fff; }
@@ -82,9 +83,12 @@
       <text x="40" text-anchor="start" y="75" class="amber bold" font-size="20">Package</text>
       <text x="40" text-anchor="start" y="98" class="amber bold" font-size="19">outside!</text>
     </g>
-    <g id="household-night">
+    <g id="household-night" class="bins-only">
       <use href="#frame"/>
-      <use href="#bins" transform="translate(0 34)"/>
+      <use href="#bin" x="68" y="32" width="24" height="24" color="#61DCA3"/>
+      <text x="80" y="83" fill="#FF5C5C" class="bold" font-size="17">Bins tonight</text>
+      <text x="80" y="107" class="green" font-size="12">Refuse + recycling</text>
+      <text x="80" y="122" class="green" font-size="11">Food + paper</text>
     </g>
     <g id="household-quiet">
       <use href="#frame"/>

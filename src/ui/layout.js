@@ -1,9 +1,10 @@
 const { theme } = importModule('./theme.js');
 
-function textLine(stack, value, size, color, bold) {
-  // Stack alignment uses spacers: a trailing spacer keeps every line on the left.
+function textLine(stack, value, size, color, bold, centered = false) {
+  // Stack alignment uses spacers; only standalone bins opt into centring.
   const row = stack.addStack();
   row.layoutHorizontally();
+  if (centered) row.addSpacer();
   const item = row.addText(value);
   item.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
   item.textColor = new Color(color);
@@ -37,6 +38,20 @@ function featureBlock(stack, symbolName, color = theme.icon) {
   return content;
 }
 
+function iconAbove(stack, symbolName, { color = theme.icon, centered = false } = {}) {
+  const symbol = SFSymbol.named(symbolName);
+  if (!symbol) return;
+  symbol.applyFont(Font.systemFont(24));
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  if (centered) row.addSpacer();
+  const icon = row.addImage(symbol.image);
+  icon.imageSize = new Size(24, 24);
+  icon.tintColor = new Color(color);
+  row.addSpacer();
+  stack.addSpacer(10);
+}
+
 function createWidget() {
   const widget = new ListWidget();
   widget.backgroundColor = new Color(theme.background);
@@ -44,4 +59,4 @@ function createWidget() {
   return widget;
 }
 
-module.exports = { textLine, featureBlock, createWidget };
+module.exports = { textLine, featureBlock, iconAbove, createWidget };
