@@ -12,8 +12,10 @@ still design decisions, not already implemented behaviour.
 
 Keep both sections visible in this widget. The calendar shows up to two
 ongoing/upcoming events through the end of the seventh day ahead. Use
-“Tomorrow: Sample event” or “20 Dec: Another thing” for all-day events, and
-“Today 18:30: Sample event” for timed events. Omit “Next:” and “all day”.
+“Tomorrow: Sample event” or “Fri: Another thing” for all-day events, and
+“Today 18:30: Sample event” for timed events. Keep Today/Tomorrow/Now, then
+use abbreviated local weekdays for events beyond tomorrow, including across
+year changes. Omit “Next:” and “all day”.
 Each event can wrap to two lines. Show the next train for each of up to two
 private routes, configured as `calendar-trains|AAA,BBB|CCC,DDD`. Each train
 has two lines:
@@ -83,6 +85,9 @@ Household view is bins-only.
   amber warnings and warm red Tonight. State meanings explicitly in text.
 - Calendar/train sections use **12-point icons/columns and a 4-point gap**,
   aligned with the first text line, leaving more width for event titles and routes.
+  Keep this top alignment. Calendar + trains trials **zero left widget padding**,
+  retaining 8 points top/bottom and 10 right; Household padding stays unchanged.
+  Compare the resulting inset on HomeView, whose host margins are separate.
 - Future shared Household items use a 20-point icon column and 10-point gap,
   with icons vertically centred against their full section. Left-align
   each complete feature group and every text line, including wrapped titles,

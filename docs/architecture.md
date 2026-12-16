@@ -22,6 +22,8 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
 - `src/views/calendar-trains.js` loads only trains and calendar events. Its refresh
   requests retain the train window and can advance to an event start/end.
   Compact icons use 12-point columns and 4-point gaps, aligned with the first line.
+  This view requests zero left widget padding; top/bottom remain 8 and right 10.
+  Other views keep the default 10-point horizontal padding.
 - `src/views/household.js` renders only the existing bins and requests local
   midnight. It never calls NRE, Calendar/CalendarEvent or their settings providers.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday

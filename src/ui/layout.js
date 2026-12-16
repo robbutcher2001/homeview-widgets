@@ -53,10 +53,10 @@ function iconAbove(stack, symbolName, { color = theme.icon, centered = false } =
   stack.addSpacer(10);
 }
 
-function createWidget() {
+function createWidget({ leading = 10 } = {}) {
   const widget = new ListWidget();
   widget.backgroundColor = new Color(theme.background);
-  widget.setPadding(8, 10, 8, 10);
+  widget.setPadding(8, leading, 8, 10);
   return widget;
 }
 

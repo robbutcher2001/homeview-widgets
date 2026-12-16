@@ -9,7 +9,7 @@ async function render({ routeParameter }) {
   const now = new Date();
   const trains = await loadTrains({ parameter: routeParameter, now });
   const event = await loadCalendarEvents({ now });
-  const widget = createWidget();
+  const widget = createWidget({ leading: 0 });
   widget.addSpacer();
   const content = widget.addStack();
   content.layoutVertically();

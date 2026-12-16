@@ -24,7 +24,9 @@ layout sketch, not a device screenshot or a validated iOS layout simulation.
 
 The previous single-widget 66%/33% split is superseded. Both groups now have a
 full small-widget slot. Calendar/train icons use a 12-point column and 4-point gap, aligned with
-the first text line. Future shared Household icons retain a 20-point column
+the first text line. The Calendar + trains card has no added left inset, matching
+the zero-left-padding HomeView trial; host margins are not simulated. Future
+shared Household icons retain a 20-point column
 and 10-point gap, centred against their whole section. Each
 complete icon/text group and all its text are left-aligned. Each icon stays horizontally centred within its fixed column. The bins-only card instead uses a larger icon above
 the text, with icon and every text row horizontally centred only in this

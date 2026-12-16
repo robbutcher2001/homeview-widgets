@@ -20,7 +20,11 @@ window, the working fallback is “Drying advice resumes at sunrise”. Use priv
 date-appropriate solar data in the future implementation; provider/location
 configuration is undecided. The old 66%/33% single-widget design is superseded.
 Calendar/train icons use a compact 12-point column and 4-point gap, aligned
-with the first text line. This reduces their gutter from 30 to 16 points.
+with the first text line; the user confirmed this top alignment after device
+review. Their gutter is 16 points. Calendar + trains now trials zero left
+widget padding (previously 10 points); top/bottom stay 8 and right stays 10.
+HomeView may apply its own host margin; do not claim the weather widget has
+zero padding based on a photograph alone. Household keeps its existing padding.
 Future shared Household items retain the 20-point icon column and 10-point gap,
 with icons vertically centred against their section. Left-align every
 text line and feature group; keep flexible outer spacers for vertical balance.
@@ -38,6 +42,9 @@ shared live entry point. Per-widget parameters select `calendar-trains` or
 Use `calendar-trains|AAA,BBB` or `calendar-trains|AAA,BBB|CCC,DDD` to supply
 one or two private routes; bare `calendar-trains` reuses saved routes. Calendar
 shows up to two events through the end of the seventh day ahead, without “Next:”.
+Keep “Today”, “Tomorrow” and “Now” labels. Events beyond tomorrow use local
+three-letter weekdays, e.g. “Fri: Sample event” or “Fri 14:00: Sample event”,
+including across year/DST boundaries; the query is limited to seven days ahead.
 Timed events retain start times; all-day rows use “Tomorrow: Sample event”. Each
 train uses departure/route then status on two compact lines. Leave a 20-point gap
 between sections, 4 points between entries and no divider. Overnight show one
