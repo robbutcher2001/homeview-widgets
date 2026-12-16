@@ -19,12 +19,15 @@ package alerts take it over 24/7. With none of those active outside the drying
 window, the working fallback is “Drying advice resumes at sunrise”. Use private,
 date-appropriate solar data in the future implementation; provider/location
 configuration is undecided. The old 66%/33% single-widget design is superseded.
-Keep leading icons beside text, vertically centred against the whole block,
-with a 10-point gap in a consistent 20-point icon column. Left-align every
+Calendar/train icons use a compact 12-point column and 4-point gap, aligned
+with the first text line. This reduces their gutter from 30 to 16 points.
+Future shared Household items retain the 20-point icon column and 10-point gap,
+with icons vertically centred against their section. Left-align every
 text line and feature group; keep flexible outer spacers for vertical balance.
 For bins-only Household content, use a 24-point icon above the text with a
 10-point gap; centre the icon and every text line horizontally only in this
-standalone state. When bins share the widget with another
+standalone state. Render “Tomorrow” and “night” as separate centred, single-line
+rows; automatic wrapping inside one WidgetText left-aligns the continuation. When bins share the widget with another
 item, keep the smaller icon beside their section. This supersedes earlier
 horizontal-centering instructions. Keep route codes private.
 
@@ -56,7 +59,8 @@ household information: one for calendar events and trains, and one for bins,
 package alerts and outdoor washing advice. They should share the existing
 GitHub-distributed feature modules and update mechanism. Small square widget
 slots on an **Apple HomeView standard Modular face** remain an intended target;
-HomeView compatibility and available slots still need device verification.
+HomeView rendering is observed in the 16 December 2026 user photo.
+Broader refresh/offline behaviour and the revised layout still need device checks.
 The current implementation offers Calendar + trains and bins-only Household
 views using the existing renderers, with no combined view or default selection.
 Packages, drying, final styling and new Household visibility are not implemented.
@@ -87,7 +91,7 @@ A future household-local Pi service is planned, not implemented. See
 
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
 - Household shows the Thursday-night put-out reminder and service summary; trains/calendar belong only in their separate view. Omit the old **Bins** title; show the bin SF Symbol above the reminder/services when bins are the only item (beside them when sharing with another item). Omit the separate Friday collection-date row. The countdown displays **Bins in X days** with lowercase **in** (normally 6 on Friday down to 2 on Tuesday), **Tomorrow night** on the Wednesday before the selected Friday, then **Tonight** on Thursday. Calculate calendar-day differences from local date components, not elapsed hours across DST changes. Missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
-- Keep the content block vertically balanced with outer flexible spacers. Left-align shared layouts and setup rows. The bins-only Household state centres each text row (including its warnings) with flexible spacers before and after; other rows use only a trailing spacer. Each text line uses its own horizontal stack. Leading calendar, train and bin SF Symbols sit in a 20-point column, horizontally centred within that column and vertically centred against the full section, with a 10-point gap before the text. Check long titles and two-route fit on a device; the earlier horizontally centred layout is superseded.
+- Keep the content block vertically balanced with outer flexible spacers. Left-align shared layouts and setup rows. The bins-only Household state centres each text row (including its warnings) with flexible spacers before and after; other rows use only a trailing spacer. Each text line uses its own horizontal stack. Calendar/train SF Symbols use a 12-point column with a 4-point gap, aligned with the first text line. Future shared Household icons use a 20-point column and 10-point gap, centred vertically against their section. The standalone “Tomorrow night” reminder uses two separate centred rows. Check long titles and two-route fit on a device; the earlier horizontally centred layout is superseded.
 - Household keeps its existing bin spacing. Calendar + trains uses 20 points between sections and 4 between entries; each event wraps to at most two lines, each train has separate route/time and status lines. There is no heading, divider or update footer.
 - Keep the visual design simple: dark navy background (currently `#192536`), white heading/reminders except **Tonight** in warm red (`#FF5C5C`), green service text and amber warnings, no lengthy text overflowing the square. Make the actual bin names clear; colour alone is insufficient. Holiday warnings take priority over the red Tonight reminder.
 - Display normal services in green (`#9BD09A`), including **Food + paper** and garden waste. Use amber (`#FFCA72`) for **Garden waste paused**, holiday warnings and unavailable-calendar/setup messages. Keep warnings explicit in wording and bold where appropriate. Use no orange or blue-grey text. UI colours do not change the source calendar's green/blue pattern meanings.
@@ -183,7 +187,7 @@ docs/github-updates.md              Current download process and planned cache s
 .github/workflows/validate-schedule.yml   GitHub Actions PR/main validation.
 ```
 
-Current repository has Python contract tests, source syntax/manifest checks, renderer tests and loader tests with Scriptable mocks in CI. Loader tests cover pinned downloads, daily/manual checks, invalid sources/data, interrupted pointer replacement, legacy migration and offline fallback. There is **no device/layout simulator**. On-device calendar validation remains basic; old release directories are retained without automatic cleanup. See `docs/github-updates.md` for remaining limitations. Do not say the widget was tested on HomeView: **the user's HomeView device had not yet arrived at the time this starter was created**. The user's Scrypted snapshot widget and parking JSON widget were working in Scriptable on an iPhone, but they are *separate projects* and do not establish HomeView compatibility.
+Current repository has Python contract tests, source syntax/manifest checks, renderer tests and loader tests with Scriptable mocks in CI. Loader tests cover pinned downloads, daily/manual checks, invalid sources/data, interrupted pointer replacement, legacy migration and offline fallback. There is **no device/layout simulator**. On-device calendar validation remains basic; old release directories are retained without automatic cleanup. See `docs/github-updates.md` for remaining limitations. The 16 December 2026 HomeView photo confirms calendar, live train rows and bins render on the device; it does not establish refresh reliability or every layout/error state. The user's Scrypted snapshot widget and parking JSON widget were working in Scriptable on an iPhone, but they are *separate projects* and do not establish HomeView compatibility.
 
 Observed device status: on 4 December 2026 the user confirmed the revised loader
 renders on the iPhone Home Screen. The supplied screenshot was inspected: the
@@ -191,6 +195,13 @@ train-unavailable row and bin countdown/services were centred and readable. The
 original blank rendering is resolved in this observed case. The train row says
 `Trains unavailable`; successful live train retrieval on the device is not
 established. HomeView compatibility and broader device tests remain open.
+
+Observed HomeView status: on 16 December 2026 the user supplied a device photo
+showing calendar events, two train routes with explicit on-time status and bins.
+The photo exposed excess calendar/train icon gutter and a left-aligned wrapped
+“night”. This change narrows the gutter and gives each reminder word its own
+centred row. The revised layout still needs a subsequent device check; automatic
+refresh timing, offline recovery and all states remain unverified on HomeView.
 
 The original Home Screen failure stopped during native module imports; the app
 also reported an existing-destination pointer-move error. The revised loader uses
