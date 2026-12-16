@@ -99,7 +99,7 @@ test('event labels handle tomorrow, year boundaries, whitespace and untitled eve
   assert.equal(nextCalendarEvents([event('2026-12-10T08:00:00Z', '2026-12-10T09:00:00Z', '  Example\n event  ')], now, until).items[0].text,
     'Tomorrow 08:00: Example event');
   assert.equal(nextCalendarEvents([event('2027-01-02T08:00:00Z', '2027-01-02T09:00:00Z', '')], new Date('2026-12-30T12:00:00Z'), queryWindow(new Date('2026-12-30T12:00:00Z')).through).items[0].text,
-    '2 Jan 2027 08:00: Untitled event');
+    'Sat 08:00: Untitled event');
 });
 
 test('query bounds use local calendar days across DST and never claim no events beyond the window', () => {
@@ -122,7 +122,7 @@ test('two events include the seventh day ahead but exclude day eight and cap add
     event('2026-12-10T00:00:00Z', '2026-12-11T00:00:00Z', 'First sample', true),
   ];
   const model = nextCalendarEvents(events, now, queryWindow(now).through);
-  assert.deepEqual(Array.from(model.items, (item) => item.text), ['Tomorrow: First sample', '16 Dec 23:30: Seventh day']);
+  assert.deepEqual(Array.from(model.items, (item) => item.text), ['Tomorrow: First sample', 'Wed 23:30: Seventh day']);
   const crowded = nextCalendarEvents([...events, future], now, queryWindow(now).through);
   assert.deepEqual(Array.from(crowded.items, (item) => item.text), ['Today 14:00: Sample event', 'Tomorrow: First sample']);
 });

@@ -24,9 +24,14 @@ Blank, old route-only, JSON and retired view parameters show setup without calli
 
 The train entries use two lines: departure/route, then explicit status. Calendar
 and train icons use 12-point columns with a 4-point gap, aligned with their first
-text line. Future shared Household sections use larger leading icons. In the
-current bins-only Household view, a 24-point icon sits above the text with a
-10-point gap; the icon and each text line are horizontally centred. “Tomorrow”
+text line. Calendar + trains uses zero left widget padding as a HomeView trial,
+with 8 points at top/bottom and 10 on the right; HomeView may add its own margins.
+The current bins-only Household view keeps its existing padding. The planned
+Household layout uses the same compact top-aligned icons and zero left padding
+when two status items share it. A single Household item (bins, package, drying
+or its quiet fallback) uses a 24-point icon above centred text with a
+10-point gap; the icon and each text line are horizontally centred. Count status items,
+not the number of lines their text wraps onto. “Tomorrow”
 and “night” use separate centred rows so wrapping cannot left-align “night”.
 Thursday-only bin visibility, packages and drying advice remain to implement.
 Household still shows the existing bin countdown throughout the week.
@@ -252,7 +257,9 @@ creating another Bootstrap script does not clear Scriptable's shared local setti
 The query covers local today through the end of the seventh day ahead, for
 that one calendar only. It shows up to two ongoing/upcoming events in start-time
 order; ended events are omitted. Fictional rows: **Tomorrow: Sample event**,
-**20 Dec: Another thing**, or **Today 14:00: Sample event**. Timed events keep
+**Fri: Another thing**, or **Today 14:00: Sample event**. Events beyond tomorrow
+use abbreviated local weekdays rather than dates, including across year changes.
+Timed events keep
 their start time; ongoing timed events use **Now 11:30: Sample event**. All-day
 events omit the time and “all day” label. Empty results say **No events within
 7 days**. Each event wraps to at most two lines, with a 20-point gap between

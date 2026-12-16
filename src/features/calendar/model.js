@@ -33,11 +33,7 @@ function nextCalendarEvents(events, now, through) {
     let day;
     if (ongoing || localDateKey(date) === today) day = 'Today';
     else if (localDateKey(date) === tomorrow) day = 'Tomorrow';
-    else {
-      const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.getMonth()];
-      day = `${date.getDate()} ${month}`;
-      if (date.getFullYear() !== now.getFullYear()) day += ` ${date.getFullYear()}`;
-    }
+    else day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()];
     const when = event.isAllDay ? day : ongoing ? `Now ${clockTime(date)}` : `${day} ${clockTime(date)}`;
     return {
       text: `${when}: ${title}`, warning: false,

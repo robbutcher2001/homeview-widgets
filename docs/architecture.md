@@ -22,6 +22,9 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
 - `src/views/calendar-trains.js` loads only trains and calendar events. Its refresh
   requests retain the train window and can advance to an event start/end.
   Compact icons use 12-point columns and 4-point gaps, aligned with the first line.
+  This view requests zero left widget padding; top/bottom remain 8 and right 10.
+  Standalone Household keeps the default 10-point horizontal padding; future
+  shared Household follows the same zero-left-padding compact rule.
 - `src/views/household.js` renders only the existing bins and requests local
   midnight. It never calls NRE, Calendar/CalendarEvent or their settings providers.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
@@ -30,7 +33,9 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
   supplies a larger icon above the text and opts into horizontal centring of
   both icon and every text row while bins are the only item. “Tomorrow” and
   “night” get separate centred rows to avoid left-aligned automatic wrapping. A future
-  shared Household layout uses the smaller leading icon beside the bin section.
+  shared Household layout uses a 12-point leading icon and 4-point gap, aligned
+  with the first text line. Standalone package, drying and quiet states use the
+  same centred icon-above-text rule as bins when those features are implemented.
 - `src/ui/` contains left-aligned text rows, icon/text feature blocks and the palette; `src/shared/` contains
   local calendar-day helpers.
 - `src/features/trains/` isolates private on-device route configuration, a pure

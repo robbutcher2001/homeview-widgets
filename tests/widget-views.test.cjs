@@ -78,7 +78,7 @@ test('two routes and two events render in sections and reuse both caches across 
   ] });
   first.files.set(calendarPath, JSON.stringify({ schema_version: 1, calendarId: 'test-calendar' }));
   await first.load('src/app.js').render({});
-  assert.deepEqual(first.texts, ['Tomorrow: First sample', '10 Dec 18:30: Second sample',
+  assert.deepEqual(first.texts, ['Tomorrow: First sample', 'Thu 18:30: Second sample',
     '12:45 AAA → BBB', 'Cancelled', '12:45 CCC → DDD', 'Cancelled']);
   assert.equal(first.calls.requests.length, 2);
   const saved = JSON.parse(first.files.get(routePath));

@@ -28,10 +28,12 @@ subscription synchronisation and recurring occurrences. Event data is read into
 memory for rendering and is not written to a widget event cache or log.
 
 `model.js` filters ended events, sorts ongoing/upcoming events by start time and
-selects at most two. Fictional examples: **Tomorrow: Sample event**, **20 Dec:
+selects at most two. Fictional examples: **Tomorrow: Sample event**, **Fri:
 Another thing**, **Today 14:00: Sample event**, or **Now 11:30: Sample event**.
+Today/Tomorrow/Now keep their labels. Beyond tomorrow, use local abbreviated
+weekdays (e.g. **Fri 14:00: Sample event**), including across year changes.
 All-day events omit the time and “all day” label. Empty results explicitly say
-**No events within 7 days**. Dates and times use the phone's local timezone.
+**No events within 7 days**. Weekdays and times use the phone's local timezone.
 
 The app requests an earlier refresh at either displayed event's start/end if it precedes the
 normal refresh time, including overnight. NRE lookups remain restricted to

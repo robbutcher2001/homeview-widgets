@@ -20,16 +20,22 @@ window, the working fallback is “Drying advice resumes at sunrise”. Use priv
 date-appropriate solar data in the future implementation; provider/location
 configuration is undecided. The old 66%/33% single-widget design is superseded.
 Calendar/train icons use a compact 12-point column and 4-point gap, aligned
-with the first text line. This reduces their gutter from 30 to 16 points.
-Future shared Household items retain the 20-point icon column and 10-point gap,
-with icons vertically centred against their section. Left-align every
-text line and feature group; keep flexible outer spacers for vertical balance.
-For bins-only Household content, use a 24-point icon above the text with a
-10-point gap; centre the icon and every text line horizontally only in this
-standalone state. Render “Tomorrow” and “night” as separate centred, single-line
-rows; automatic wrapping inside one WidgetText left-aligns the continuation. When bins share the widget with another
-item, keep the smaller icon beside their section. This supersedes earlier
-horizontal-centering instructions. Keep route codes private.
+with the first text line; the user confirmed this top alignment after device
+review. Their gutter is 16 points. Calendar + trains now trials zero left
+widget padding (previously 10 points); top/bottom stay 8 and right stays 10.
+HomeView may apply its own host margin; do not claim the weather widget has
+zero padding based on a photograph alone. Shared Household layouts follow the
+same compact rule: zero added left padding, a 12-point icon column, 4-point gap
+and icons aligned with the first text line. This applies when two status items
+(e.g. bins and drying) share the widget; count items, not wrapped text lines.
+With one Household item (bins, package, drying or the quiet fallback), use a
+24-point icon above the text, a 10-point gap and horizontal centring of the icon
+and every text row, preserving the normal 10-point left/right padding. The whole
+block stays vertically balanced. Render “Tomorrow” and “night” as separate
+centred single-line rows; automatic wrapping inside one WidgetText left-aligns
+the continuation. The active Household view is still bins-only; package/drying
+styles are defined in the mockups until their providers/renderers are built.
+Keep route codes private.
 
 The static preview runtime code has been removed. There is no `src/live.js`,
 static preview renderer or preview Widget Parameter mode. `src/app.js` is the
@@ -38,6 +44,9 @@ shared live entry point. Per-widget parameters select `calendar-trains` or
 Use `calendar-trains|AAA,BBB` or `calendar-trains|AAA,BBB|CCC,DDD` to supply
 one or two private routes; bare `calendar-trains` reuses saved routes. Calendar
 shows up to two events through the end of the seventh day ahead, without “Next:”.
+Keep “Today”, “Tomorrow” and “Now” labels. Events beyond tomorrow use local
+three-letter weekdays, e.g. “Fri: Sample event” or “Fri 14:00: Sample event”,
+including across year/DST boundaries; the query is limited to seven days ahead.
 Timed events retain start times; all-day rows use “Tomorrow: Sample event”. Each
 train uses departure/route then status on two compact lines. Leave a 20-point gap
 between sections, 4 points between entries and no divider. Overnight show one
@@ -91,11 +100,11 @@ A future household-local Pi service is planned, not implemented. See
 
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
 - Household shows the Thursday-night put-out reminder and service summary; trains/calendar belong only in their separate view. Omit the old **Bins** title; show the bin SF Symbol above the reminder/services when bins are the only item (beside them when sharing with another item). Omit the separate Friday collection-date row. The countdown displays **Bins in X days** with lowercase **in** (normally 6 on Friday down to 2 on Tuesday), **Tomorrow night** on the Wednesday before the selected Friday, then **Tonight** on Thursday. Calculate calendar-day differences from local date components, not elapsed hours across DST changes. Missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
-- Keep the content block vertically balanced with outer flexible spacers. Left-align shared layouts and setup rows. The bins-only Household state centres each text row (including its warnings) with flexible spacers before and after; other rows use only a trailing spacer. Each text line uses its own horizontal stack. Calendar/train SF Symbols use a 12-point column with a 4-point gap, aligned with the first text line. Future shared Household icons use a 20-point column and 10-point gap, centred vertically against their section. The standalone “Tomorrow night” reminder uses two separate centred rows. Check long titles and two-route fit on a device; the earlier horizontally centred layout is superseded.
+- Keep the content block vertically balanced with outer flexible spacers. Left-align shared layouts and setup rows. The bins-only Household state centres each text row (including its warnings) with flexible spacers before and after; other rows use only a trailing spacer. Each text line uses its own horizontal stack. Calendar/train SF Symbols use a 12-point column with a 4-point gap, aligned with the first text line. Shared Household icons follow the same 12-point column, 4-point gap and first-line alignment, with zero added left padding. Standalone Household items have a 24-point icon above centred text with normal horizontal padding. The standalone “Tomorrow night” reminder uses two separate centred rows. Check long titles and two-route fit on a device; the earlier horizontally centred layout is superseded.
 - Household keeps its existing bin spacing. Calendar + trains uses 20 points between sections and 4 between entries; each event wraps to at most two lines, each train has separate route/time and status lines. There is no heading, divider or update footer.
 - Keep the visual design simple: dark navy background (currently `#192536`), white heading/reminders except **Tonight** in warm red (`#FF5C5C`), green service text and amber warnings, no lengthy text overflowing the square. Make the actual bin names clear; colour alone is insufficient. Holiday warnings take priority over the red Tonight reminder.
 - Display normal services in green (`#9BD09A`), including **Food + paper** and garden waste. Use amber (`#FFCA72`) for **Garden waste paused**, holiday warnings and unavailable-calendar/setup messages. Keep warnings explicit in wording and bold where appropriate. Use no orange or blue-grey text. UI colours do not change the source calendar's green/blue pattern meanings.
-- The active bins-only Household view puts its 24-point bin icon above the text, with a 10-point gap, without restoring the old title. Both the icon and each text row are horizontally centred only in this standalone state; the icon sits beside left-aligned bins only in the future multi-item layout. Calendar and trains each have one leading icon for their full section, including quiet/error states. The legacy single-file renderer remains unchanged for older bootstraps.
+- The active bins-only Household view puts its 24-point bin icon above the text, with a 10-point gap, without restoring the old title. Both the icon and each text row are horizontally centred whenever Household has only one status item; the icon sits beside left-aligned bins only in the future multi-item layout. Calendar and trains each have one leading icon for their full section, including quiet/error states. The legacy single-file renderer remains unchanged for older bootstraps.
 - Show an actionable fallback when the schedule is unavailable/expired or the current date is beyond its covered period. **Never invent future pickup dates by extrapolating the alternation.**
 - In an exceptional holiday window, show an obvious warning rather than confidently claiming a precise pickup date that the council PDF does not specify.
 - Normal runs have no progress logging, persistent diagnostic reports or update-time footer. Keep normal failure warnings and actionable unavailable/setup messages.
