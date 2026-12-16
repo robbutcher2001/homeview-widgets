@@ -1,7 +1,7 @@
 const { theme } = importModule('./theme.js');
 
 function textLine(stack, value, size, color, bold, centered = false) {
-  // Stack alignment uses spacers; only standalone bins opt into centring.
+  // Stack alignment uses spacers; standalone Household items opt into centring.
   const row = stack.addStack();
   row.layoutHorizontally();
   if (centered) row.addSpacer();
@@ -14,26 +14,25 @@ function textLine(stack, value, size, color, bold, centered = false) {
   return item;
 }
 
-function featureBlock(stack, symbolName, { color = theme.icon, compact = false } = {}) {
+function featureBlock(stack, symbolName, { color = theme.icon } = {}) {
   const row = stack.addStack();
   row.layoutHorizontally();
-  // Compact calendar/train icons stay at the first line (the default top alignment).
-  if (!compact) row.centerAlignContent();
+  // Shared sections use compact icons at the first line (default top alignment).
   const column = row.addStack();
   column.layoutHorizontally();
   column.centerAlignContent();
-  column.size = new Size(compact ? 12 : 20, 0);
+  column.size = new Size(12, 0);
   column.addSpacer();
   const symbol = SFSymbol.named(symbolName);
   if (symbol) {
-    const size = compact ? 12 : 14;
+    const size = 12;
     symbol.applyFont(Font.systemFont(size));
     const icon = column.addImage(symbol.image);
     icon.imageSize = new Size(size, size);
     icon.tintColor = new Color(color);
   }
   column.addSpacer();
-  row.addSpacer(compact ? 4 : 10);
+  row.addSpacer(4);
   const content = row.addStack();
   content.layoutVertically();
   return content;

@@ -26,10 +26,12 @@ The train entries use two lines: departure/route, then explicit status. Calendar
 and train icons use 12-point columns with a 4-point gap, aligned with their first
 text line. Calendar + trains uses zero left widget padding as a HomeView trial,
 with 8 points at top/bottom and 10 on the right; HomeView may add its own margins.
-Household keeps its existing padding. Future shared Household sections use larger
-leading icons. In the
-current bins-only Household view, a 24-point icon sits above the text with a
-10-point gap; the icon and each text line are horizontally centred. “Tomorrow”
+The current bins-only Household view keeps its existing padding. The planned
+Household layout uses the same compact top-aligned icons and zero left padding
+when two status items share it. A single Household item (bins, package, drying
+or its quiet fallback) uses a 24-point icon above centred text with a
+10-point gap; the icon and each text line are horizontally centred. Count status items,
+not the number of lines their text wraps onto. “Tomorrow”
 and “night” use separate centred rows so wrapping cannot left-align “night”.
 Thursday-only bin visibility, packages and drying advice remain to implement.
 Household still shows the existing bin countdown throughout the week.

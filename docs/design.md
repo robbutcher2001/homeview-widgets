@@ -73,26 +73,32 @@ policy or runtime visibility code is added by this design update.
 
 ## Shared visual rules
 
-When bins are the only Household item, place a 24-point bin icon above the
-reminder/services with a 10-point gap. Centre the icon and every text row
-horizontally, keeping the full block vertically balanced. This centring applies
-only when bins are the sole Household item. When bins share the widget with drying, use the smaller
-leading icon beside their section. “Tomorrow” and “night” use separate
-centred single-line rows to avoid a left-aligned continuation. The current live
-Household view is bins-only.
+Household chooses its layout by the number of visible status items, not the
+number of text lines:
+
+- **Two items (bins + drying):** use 12-point leading icons/columns and a
+  4-point gap, aligned with each item's first text line. Left-align text and
+  use zero added left widget padding, matching Calendar + trains.
+- **One item (bins, package, drying or the quiet fallback):** place a 24-point
+  icon above the text with a 10-point gap. Centre the icon and every text row
+  horizontally, with the normal 10-point horizontal widget padding. Keep the
+  whole block vertically balanced, including when its text uses several lines.
+  “Tomorrow” and “night” use separate centred single-line rows.
+
+The current live Household view is bins-only. Package/drying layouts below are
+mockup decisions until their providers and renderers are implemented.
 
 - Dark navy background, white normal headings, green normal services/advice,
   amber warnings and warm red Tonight. State meanings explicitly in text.
 - Calendar/train sections use **12-point icons/columns and a 4-point gap**,
   aligned with the first text line, leaving more width for event titles and routes.
   Keep this top alignment. Calendar + trains trials **zero left widget padding**,
-  retaining 8 points top/bottom and 10 right; Household padding stays unchanged.
+  retaining 8 points top/bottom and 10 right; shared Household follows this
+  rule when implemented, while standalone Household keeps 10 points on both sides.
   Compare the resulting inset on HomeView, whose host margins are separate.
-- Future shared Household items use a 20-point icon column and 10-point gap,
-  with icons vertically centred against their full section. Left-align
-  each complete feature group and every text line, including wrapped titles,
-  quiet states and warnings. Keep the overall content vertically balanced.
-  This supersedes the earlier horizontally centred layout.
+- Shared feature groups and their text are left-aligned, including wrapped
+  titles and warnings. Standalone Household content is the centred exception.
+  This supersedes the old larger icon gutter and section-centred leading icons.
 - Each calendar event wraps to at most two lines; each train uses two lines. The fullest bin state may use three
   compact lines. Check readability before reducing text size or adding items.
 - Both widgets get a full square slot. The old 96/48-point section heights
