@@ -75,14 +75,16 @@ When bins are the only Household item, place a 24-point bin icon above the
 reminder/services with a 10-point gap. Centre the icon and every text row
 horizontally, keeping the full block vertically balanced. This centring applies
 only when bins are the sole Household item. When bins share the widget with drying, use the smaller
-leading icon beside their section. The current live Household view is bins-only.
+leading icon beside their section. “Tomorrow” and “night” use separate
+centred single-line rows to avoid a left-aligned continuation. The current live
+Household view is bins-only.
 
 - Dark navy background, white normal headings, green normal services/advice,
   amber warnings and warm red Tonight. State meanings explicitly in text.
-- Each of the five features has a leading icon: calendar, train, bin, parcel
-  or sun. Use a **10-point icon-to-text gap**.
-- Icons stay beside text, vertically centred against the full multi-line block.
-  Centre each glyph within a consistent 20-point icon column. Left-align
+- Calendar/train sections use **12-point icons/columns and a 4-point gap**,
+  aligned with the first text line, leaving more width for event titles and routes.
+- Future shared Household items use a 20-point icon column and 10-point gap,
+  with icons vertically centred against their full section. Left-align
   each complete feature group and every text line, including wrapped titles,
   quiet states and warnings. Keep the overall content vertically balanced.
   This supersedes the earlier horizontally centred layout.
@@ -106,4 +108,6 @@ Before implementation is promoted, check actual long titles, every train status,
 Thursday 08:00/Friday 00:00 transitions, holiday warnings, sunrise and
 sunset-minus-one-hour transitions, package alerts overnight and failed
 providers on an iPhone. HomeView compatibility and slot availability require
-separate device verification. Real refresh timing remains controlled by iOS.
+further device verification. Rendering is observed in the 16 December HomeView
+photo; the revised compact layout and refresh reliability remain to check.
+Real refresh timing remains controlled by iOS.

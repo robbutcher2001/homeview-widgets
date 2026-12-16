@@ -14,8 +14,8 @@ Updated 15 December 2026. The design is now two separate small square widgets:
 
 The first row is the pair of widgets. The smaller cards below are alternative
 states of the same Household widget, not additional installed widgets. The
-household package alert takes over only that widget, **24/7**. The Thursday-night
-state retains bins through the end of Thursday while hiding drying advice.
+household package alert takes over only that widget, **24/7**. The bins-only card illustrates the current Wednesday “Tomorrow night” reminder.
+The planned Thursday-only policy will retain bins until the end of Thursday.
 The quiet-state card uses **“Drying advice resumes at sunrise”** when there is no
 package, no active bin reminder and the drying window is closed.
 All sample events, route codes, train statuses and weather advice are fictional.
@@ -23,12 +23,13 @@ The SVG uses illustrative vector equivalents of native SF Symbols. It is a
 layout sketch, not a device screenshot or a validated iOS layout simulation.
 
 The previous single-widget 66%/33% split is superseded. Both groups now have a
-full small-widget slot. Icons stay beside text, with a 10-point gap, and each
-complete icon/text group and all its text are left-aligned. Each icon stays
-horizontally centred within its fixed column and vertically centred beside
-the whole text section. The bins-only card instead uses a larger icon above
+full small-widget slot. Calendar/train icons use a 12-point column and 4-point gap, aligned with
+the first text line. Future shared Household icons retain a 20-point column
+and 10-point gap, centred against their whole section. Each
+complete icon/text group and all its text are left-aligned. Each icon stays horizontally centred within its fixed column. The bins-only card instead uses a larger icon above
 the text, with icon and every text row horizontally centred only in this
-standalone state, matching the current bins-only Household view. Each real calendar entry can wrap to two lines; long titles and the crowded
+standalone state, matching the current bins-only Household view. “Tomorrow”
+and “night” are separate centred rows. Each real calendar entry can wrap to two lines; long titles and the crowded
 two-route state still need device review.
 
 ## Runtime restored

@@ -14,25 +14,26 @@ function textLine(stack, value, size, color, bold, centered = false) {
   return item;
 }
 
-function featureBlock(stack, symbolName, color = theme.icon) {
+function featureBlock(stack, symbolName, { color = theme.icon, compact = false } = {}) {
   const row = stack.addStack();
   row.layoutHorizontally();
-  // In a horizontal stack this centres the icon against the entire text block.
-  row.centerAlignContent();
+  // Compact calendar/train icons stay at the first line (the default top alignment).
+  if (!compact) row.centerAlignContent();
   const column = row.addStack();
   column.layoutHorizontally();
   column.centerAlignContent();
-  column.size = new Size(20, 0);
+  column.size = new Size(compact ? 12 : 20, 0);
   column.addSpacer();
   const symbol = SFSymbol.named(symbolName);
   if (symbol) {
-    symbol.applyFont(Font.systemFont(14));
+    const size = compact ? 12 : 14;
+    symbol.applyFont(Font.systemFont(size));
     const icon = column.addImage(symbol.image);
-    icon.imageSize = new Size(14, 14);
+    icon.imageSize = new Size(size, size);
     icon.tintColor = new Color(color);
   }
   column.addSpacer();
-  row.addSpacer(10);
+  row.addSpacer(compact ? 4 : 10);
   const content = row.addStack();
   content.layoutVertically();
   return content;

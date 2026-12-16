@@ -13,9 +13,9 @@ async function render({ routeParameter }) {
   widget.addSpacer();
   const content = widget.addStack();
   content.layoutVertically();
-  renderCalendarEvents(featureBlock(content, 'calendar'), event);
+  renderCalendarEvents(featureBlock(content, 'calendar', { compact: true }), event);
   content.addSpacer(20);
-  const trainContent = featureBlock(content, 'tram.fill');
+  const trainContent = featureBlock(content, 'tram.fill', { compact: true });
   trains.forEach((train, index) => {
     if (index) trainContent.addSpacer(4);
     renderTrain(trainContent, train);

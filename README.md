@@ -22,14 +22,14 @@ The entry-point split is implemented with real data and the existing renderers:
 configured route (up to two routes); **Household** currently shows only the bin reminder/services and skips train and calendar access.
 Blank, old route-only, JSON and retired view parameters show setup without calling providers.
 
-The train entries use two lines: departure/route, then explicit status. Shared layouts
-use left-aligned text; calendar, train and bin sections have leading SF
-Symbols in a consistent icon column, separated from text by 10 points. Icons
-are vertically centred against their section when items share a widget. In the
-current bins-only Household view, a larger bin icon sits above the text with a 10-point gap; both the icon and
-each text line are horizontally centred only in this standalone state. Thursday-only bin visibility,
-packages and drying advice remain to implement. Household still shows the existing bin countdown throughout the week. Those features follow in
-later changes; no mock train, package or weather content is enabled.
+The train entries use two lines: departure/route, then explicit status. Calendar
+and train icons use 12-point columns with a 4-point gap, aligned with their first
+text line. Future shared Household sections use larger leading icons. In the
+current bins-only Household view, a 24-point icon sits above the text with a
+10-point gap; the icon and each text line are horizontally centred. “Tomorrow”
+and “night” use separate centred rows so wrapping cannot left-align “night”.
+Thursday-only bin visibility, packages and drying advice remain to implement.
+Household still shows the existing bin countdown throughout the week.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
@@ -39,11 +39,12 @@ later changes; no mock train, package or weather content is enabled.
 | Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Planned; weather integration not connected |
 | Calendar events | Up to two events through seven days ahead from one on-device calendar | Native-calendar section; device selection/permission/layout test pending |
 
-The revised loader renders on the iPhone Home Screen, confirmed by the user
-and screenshot on 4 December 2026. The shown layout is centred and readable,
-including the train row and bin details. The train row shows **Trains
-unavailable**, so live train retrieval on the device still needs checking.
-HomeView compatibility has not been verified.
+The user confirmed iPhone Home Screen rendering on 4 December 2026. A HomeView
+photo on 16 December 2026 also shows calendar events, two live train rows with
+explicit on-time status and bins. That photo prompted the tighter icon spacing
+and bin reminder alignment changes; this revised layout still needs device
+review. HomeView refresh reliability, offline behaviour and all display states
+have not been established.
 
 ## Planned display priorities
 
