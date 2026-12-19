@@ -121,3 +121,44 @@ time are retained; request bodies are not logged.
 Node's [native TypeScript support](https://nodejs.org/download/release/v24.15.0/docs/api/typescript.html)
 strips types; `npm run check` performs the separate type check without emitting
 files. Keep all server code outside the Scriptable download manifest.
+
+## Temporary webhook diagnostics
+
+To investigate UniFi Test Alarm requests, Compose currently enables
+`WEBHOOK_DEBUG=1` by default. After merging and pulling this change on the Pi:
+
+```sh
+docker compose -f server/compose.yaml up --build -d
+docker compose -f server/compose.yaml logs --tail=50 -f server
+```
+
+Click **Test Alarm**. Each completed `POST /package` produces a single JSON
+line on stdout, visible through Compose logs or `docker logs`. For example:
+
+```json
+{"event":"package-webhook","receivedAt":"2026-12-19T20:00:00.000Z","method":"POST","contentType":"application/json","status":400,"body":{"customMessage":{"type":"string","json":{"detected":"boolean"}}}}
+```
+
+This is a fictional example of a wrapped body, not a captured UniFi request.
+The summary reports field names/types to two object levels (at most 12 fields
+per object), with arrays reported only by type. Small JSON objects encoded
+inside strings are described by shape too. Scalar values, raw bodies,
+authorization/cookie headers, URLs and client addresses are not logged.
+GET polling and unrelated paths remain quiet. Malformed/oversized JSON errors
+are included because diagnostics attach before the Express parser.
+
+- **415:** missing or incorrect content type; `body` will usually be `undefined`.
+- **400 with a parsed body:** inspect the field names/types for wrapping or a
+  string instead of the required top-level Boolean `detected`.
+- **400 with an undefined body:** JSON parsing may have failed.
+- **200:** the Boolean update was accepted.
+
+The diagnostics do not change parsing, validation or state updates. Once the
+issue is understood, disable them without rebuilding the image:
+
+```sh
+WEBHOOK_DEBUG=0 docker compose -f server/compose.yaml up -d
+```
+
+Direct `npm start` runs stay quiet unless `WEBHOOK_DEBUG=1` is set. Actual UniFi
+payload/header behaviour still needs a Test Alarm against the deployed server.

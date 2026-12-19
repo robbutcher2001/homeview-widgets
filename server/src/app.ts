@@ -1,11 +1,15 @@
 import express, { type ErrorRequestHandler } from "express";
 import createRoutes from "./routes.ts";
+import { createWebhookDiagnostics } from "./webhook-debug.ts";
 
-export const createApp = () => {
+type AppOptions = { webhookDebug?: boolean; log?: (entry: string) => void };
+
+export const createApp = ({ webhookDebug = process.env.WEBHOOK_DEBUG === "1", log = console.log }: AppOptions = {}) => {
   const app = express();
 
   app.disable("x-powered-by");
   app.disable("etag");
+  if (webhookDebug) app.use(createWebhookDiagnostics(log));
   app.use((_request, response, next) => {
     response.set("Cache-Control", "no-store");
     next();
