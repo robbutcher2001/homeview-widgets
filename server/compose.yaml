@@ -1,4 +1,4 @@
-name: homeview-widgets-server
+name: homeview-widgets
 services:
   server:
     build:
