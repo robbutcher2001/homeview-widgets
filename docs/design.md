@@ -3,8 +3,9 @@
 Working design session, updated 15 December 2026. The user chose **two separate
 widgets**, superseding the earlier single-widget 66%/33% design. The mockup is
 `docs/layout-preview.svg`. Static example display code has been removed; the
-runtime now offers only explicit Calendar + trains and bins-only Household
-views using the existing renderers. The combined composition and its defaults
+runtime now offers only explicit Calendar + trains and Household views. Household
+supports package takeover, otherwise the existing bins display.
+The combined composition and its defaults
 are removed; pipe-delimited parameters select the two supported views. The SVG styling and Household visibility rules below are
 still design decisions, not already implemented behaviour.
 
@@ -85,8 +86,9 @@ number of text lines:
   whole block vertically balanced, including when its text uses several lines.
   “Tomorrow” and “night” use separate centred single-line rows.
 
-The current live Household view is bins-only. Package/drying layouts below are
-mockup decisions until their providers and renderers are implemented.
+The live Household view supports the standalone package layout and existing bins.
+A failed package lookup shares the widget with bins using compact leading icons.
+Drying layouts remain mockup decisions until their provider/renderer is implemented.
 
 - Dark navy background, white normal headings, green normal services/advice,
   amber warnings and warm red Tonight. State meanings explicitly in text.
@@ -110,8 +112,10 @@ The design lives in documentation and SVG mockups, with the live entry point
 restored. Implementing the design must not enable fictional data.
 Two-widget selection, two-event calendar and two-route train formatting are
 implemented, with left-aligned text and leading calendar/train/bin icons.
-Real priority switching, Thursday-only bins,
-package state/clearance and drying calculations still need implementation. Keep one
+Package GET polling and 24/7 takeover use a fixed Pi URL in the provider,
+as requested for simpler HomeView setup. It requests refreshes every five minutes (best effort) and displays
+unknown state alongside bins on failure. UniFi/HomeKit own state set/clear.
+Thursday-only bins and drying calculations still need implementation. Keep one
 GitHub source/update mechanism and shared feature modules, without a build step
 or duplicated source trees. Preserve private settings and offline fallbacks.
 

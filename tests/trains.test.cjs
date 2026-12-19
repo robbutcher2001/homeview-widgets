@@ -43,6 +43,10 @@ const harness = ({ at = '2026-12-04T12:32:00Z', files = new Map(), data = respon
     Request: class {
       constructor(url) { this.url = url; this.response = { statusCode: status }; }
       loadString = async () => {
+        if (this.method === 'GET' && this.url.endsWith('/package')) {
+          requests.push({ url: this.url, method: this.method });
+          return JSON.stringify({ detected: false, updatedAt: null });
+        }
         requests.push({ url: this.url, method: this.method, headers: this.headers, body: JSON.parse(this.body) });
         if (offline) throw new Error('Offline');
         return typeof data === 'string' ? data : JSON.stringify(data);
@@ -321,6 +325,7 @@ test('overnight widget refresh changes Thursday Tonight to the prefixed Friday c
   const friday = await app.render({ schedule: calendar });
   assert.ok(h.texts.includes('Bins in 6 days'));
   assert.ok(!h.texts.includes('Tonight'));
-  assert.equal(friday.refreshAfterDate.toISOString(), '2026-12-05T00:00:00.000Z');
-  assert.equal(h.requests.length, 0);
+  assert.equal(friday.refreshAfterDate.toISOString(), '2026-12-04T00:05:00.000Z');
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].method, 'GET');
 });

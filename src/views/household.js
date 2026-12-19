@@ -1,19 +1,32 @@
 const { renderBins } = importModule('../features/bins/render.js');
-const { createWidget, iconAbove } = importModule('../ui/layout.js');
+const { loadPackage } = importModule('../features/packages/provider.js');
+const { renderPackage } = importModule('../features/packages/render.js');
+const { nextPackageRefreshDate } = importModule('../features/packages/model.js');
+const { createWidget, featureBlock, iconAbove } = importModule('../ui/layout.js');
+const { theme } = importModule('../ui/theme.js');
 
 const render = async ({ schedule }) => {
   const now = new Date();
-  const widget = createWidget();
+  const state = await loadPackage();
+  const unavailable = !state.available;
+  const widget = createWidget({ leading: unavailable ? 0 : 10 });
   widget.addSpacer();
   const content = widget.addStack();
   content.layoutVertically();
-  // Bins are the only implemented Household item; centre this standalone state.
-  // A future shared layout uses the bin renderer's default left alignment.
-  iconAbove(content, 'trash', { centered: true });
-  renderBins(content, { schedule, now, centered: true });
+  if (state.available && state.detected) {
+    // A confirmed package takes over Household at any hour, even with no bin data.
+    iconAbove(content, 'shippingbox', { color: theme.warning, centered: true });
+    renderPackage(content, state, { centered: true });
+  } else if (unavailable) {
+    renderPackage(featureBlock(content, 'shippingbox', { color: theme.warning }), state);
+    content.addSpacer(16);
+    renderBins(featureBlock(content, 'trash'), { schedule, now });
+  } else {
+    iconAbove(content, 'trash', { centered: true });
+    renderBins(content, { schedule, now, centered: true });
+  }
   widget.addSpacer();
-  // Only local bin dates can change in this view today; no train polling needed.
-  widget.refreshAfterDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  widget.refreshAfterDate = nextPackageRefreshDate(now);
   return widget;
 };
 

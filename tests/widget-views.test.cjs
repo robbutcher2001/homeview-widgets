@@ -43,6 +43,10 @@ const harness = ({ parameter, shortcutParameter, at = '2026-12-04T12:32:00Z', fi
     Request: class {
       constructor(url) { this.url = url; this.response = { statusCode: 200 }; }
       loadString = async () => {
+        if (this.method === 'GET' && this.url.endsWith('/package')) {
+          calls.requests.push({ url: this.url, method: this.method });
+          return JSON.stringify({ detected: false, updatedAt: null });
+        }
         const body = JSON.parse(this.body);
         calls.requests.push({ url: this.url, body });
         if (body.origin.crs === failRoute) throw new Error('Offline');
@@ -69,6 +73,7 @@ test('pipe parameters select only the two supported views and normalize whitespa
   assert.equal(widgetSettings('calendar-trains|').error, 'route');
   assert.equal(widgetSettings('calendar-trains|AAA,AAA').error, 'route');
   assert.equal(widgetSettings(' calendar-trains | aaa,bbb | ccc,ddd ').routeParameter, 'AAA,BBB|CCC,DDD');
+  assert.equal(widgetSettings('household|http://pi.example:9002/package'), null);
 });
 
 test('two routes and two events render in sections and reuse both caches across releases and saved settings', async () => {
@@ -144,8 +149,9 @@ test('Household renders bins without calendar permission UI, train settings or N
   assert.equal(h.calls.alerts, 0);
   assert.equal(h.calls.reads.length, 0);
   assert.equal(h.calls.writes.length, 0);
-  assert.equal(h.calls.requests.length, 0);
-  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-05T00:00:00.000Z');
+  assert.equal(h.calls.requests.length, 1);
+  assert.equal(h.calls.requests[0].method, 'GET');
+  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T12:37:00.000Z');
 });
 
 test('Calendar + trains uses only its providers and renders calendar before train without needing bin data', async () => {
@@ -171,6 +177,8 @@ test('alternating views share private train cache/settings without saving a glob
   assert.equal(household.files.get(routePath), saved);
   assert.equal(household.calls.reads.length, 0);
   assert.equal(household.calls.writes.length, 0);
+  assert.equal(household.calls.requests.length, 1);
+  assert.equal(household.calls.requests[0].method, 'GET');
   const second = harness({ files: first.files, parameter: 'calendar-trains' });
   await second.load('src/app.js').render({ schedule });
   assert.ok(second.texts.includes('12:45 AAA → BBB'));
@@ -218,12 +226,12 @@ test('Calendar + trains respects overnight NRE suppression and earlier calendar-
   assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T23:15:00.000Z');
 });
 
-test('Household requests the next local midnight through daylight-saving and year boundaries', async () => {
+test('Household caps its five-minute refresh at local midnight through daylight-saving and year boundaries', async () => {
   for (const [at, expected] of [
-    ['2027-03-28T10:00:00Z', '2027-03-28T23:00:00.000Z'],
-    ['2027-10-30T12:00:00Z', '2027-10-30T23:00:00.000Z'],
-    ['2027-10-31T12:00:00Z', '2027-11-01T00:00:00.000Z'],
-    ['2027-12-31T12:00:00Z', '2028-01-01T00:00:00.000Z'],
+    ['2027-03-28T22:58:00Z', '2027-03-28T23:00:00.000Z'],
+    ['2027-10-30T22:58:00Z', '2027-10-30T23:00:00.000Z'],
+    ['2027-10-31T23:58:00Z', '2027-11-01T00:00:00.000Z'],
+    ['2027-12-31T23:58:00Z', '2028-01-01T00:00:00.000Z'],
   ]) {
     const h = harness({ parameter: 'household', at });
     const widget = await h.load('src/app.js').render({ schedule });

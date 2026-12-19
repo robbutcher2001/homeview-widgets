@@ -19,28 +19,30 @@ keeps a local working copy. **No build step, npm install or generated files.**
 
 The entry-point split is implemented with real data and the existing renderers:
 **Calendar + trains** shows up to two calendar events above one next train per
-configured route (up to two routes); **Household** currently shows only the bin reminder/services and skips train and calendar access.
+configured route (up to two routes); **Household** shows package alerts or bin
+reminders/services and skips train and calendar access.
 Blank, old route-only, JSON and retired view parameters show setup without calling providers.
 
 The train entries use two lines: departure/route, then explicit status. Calendar
 and train icons use 12-point columns with a 4-point gap, aligned with their first
 text line. Calendar + trains uses zero left widget padding as a HomeView trial,
 with 8 points at top/bottom and 10 on the right; HomeView may add its own margins.
-The current bins-only Household view keeps its existing padding. The planned
-Household layout uses the same compact top-aligned icons and zero left padding
-when two status items share it. A single Household item (bins, package, drying
+Standalone Household states keep normal horizontal padding. Shared Household
+uses the same compact top-aligned icons and zero left padding when a package
+warning and bins share it, and in the planned bins/drying layout. A single Household item (bins, package, drying
 or its quiet fallback) uses a 24-point icon above centred text with a
 10-point gap; the icon and each text line are horizontally centred. Count status items,
 not the number of lines their text wraps onto. “Tomorrow”
 and “night” use separate centred rows so wrapping cannot left-align “night”.
-Thursday-only bin visibility, package display/polling and drying advice remain
-to implement. A separate package-state server is available for webhook testing.
-Household still shows the existing bin countdown throughout the week.
+Household now polls the fixed Pi package endpoint: a detected
+package takes over its entire slot, day or night. With no package it keeps the
+existing bin countdown throughout the week. Thursday-only bin visibility and
+drying advice remain to implement.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
 | Bins | Thursday 08:00–23:59 in Household, alongside eligible drying advice | Current live countdown active; new visibility rule planned |
-| Packages | A 24/7 text alert such as “Package outside!” occupying the Household widget when detected | Webhook/state server ready for LAN testing; widget integration planned |
+| Packages | A 24/7 “Package outside!” alert occupying Household when detected | Pi polling and takeover implemented; device refresh/layout checks pending |
 | Trains | Next train for each of up to two private routes, with explicit status | Direct NRE test active; Pi migration planned |
 | Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Planned; weather integration not connected |
 | Calendar events | Up to two events through seven days ahead from one on-device calendar | Native-calendar section; device selection/permission/layout test pending |
@@ -104,7 +106,11 @@ Spaces around the delimiter and station codes are trimmed; view names and codes
 are normalised. An explicitly invalid route shows **Set train route** and never
 falls back to saved routes. Duplicate routes and more than two routes are
 rejected. With no explicit routes, the saved one- or two-route selection is used.
-Household accepts no route or extra fields and never reads or changes train/calendar settings.
+Household needs only `household`, with no extra fields. It polls the fixed Pi
+URL in [the package provider](src/features/packages/provider.js), as requested,
+and never reads or changes train/calendar settings. Change the provider's
+`ENDPOINT` constant if the Pi address changes; no endpoint settings file or
+on-device URL entry is used.
 
 Only explicit view names are accepted. Blank, route-only, JSON, unknown or
 retired parameters show **Set widget view** without provider access. There is no
@@ -182,17 +188,20 @@ checks have guaranteed timing. A widget that runs late requests trains
 when it next executes; no background timer polls NRE independently. Future
 package events will not guarantee an immediate widget redraw.
 
-The bins-only Household view requests its next refresh at **local midnight**,
-using calendar components across DST. It does not poll NRE or read native
-calendars. Its future package/drying refresh policy will be designed with those
-providers. All views share the same source cache and daily update check state.
+Household requests refreshes every
+**five minutes, 24/7**, or at local midnight if sooner. Every execution makes a
+fresh GET; Bootstrap's cached/candidate renders share one lookup per endpoint
+within that execution. This is a refresh request, not a guaranteed timer.
+It does not poll NRE or read native calendars. All views share the same source
+cache and daily update check state.
 
 The loader performs basic calendar checks; full schema and semantic validation
 happen in the repository. Downloaded source runs with Scriptable's permissions,
-so reviewed changes and a protected default branch are recommended. Keep private
-endpoints, household locations and credentials outside this public repository.
+so reviewed changes and a protected default branch are recommended. Station
+routes, household locations and credentials stay private. The package Pi URL is
+hardcoded in its provider at the user's request.
 The [Pi server](server/README.md) uses Docker Compose and has a separate
-deployment process; the widget does not query it yet.
+deployment process; widget updates do not deploy server changes.
 
 See [download, cache and recovery details](docs/github-updates.md).
 
@@ -312,10 +321,10 @@ scriptable/widget-manifest.json Downloaded module/data paths
 scriptable/bin-widget.js         Legacy renderer for older bootstraps
 src/app.js                      Per-widget view routing and setup fallback
 src/config.js                   View/route Widget Parameter parsing
-src/views/                      Calendar + trains and bins-only Household compositions
+src/views/                      Calendar + trains and package/bins Household compositions
 src/features/bins/              Collection selection and bin rendering
 src/features/calendar/          Private calendar selection and temporary event row
-src/features/packages/          Reserved package feature
+src/features/packages/          Fixed Pi endpoint, package polling and alert rendering
 src/features/trains/            NRE request/cache, selection and train row
 src/features/drying/            Reserved drying feature
 src/shared/                     Shared date helpers
@@ -348,9 +357,40 @@ docker compose -f server/compose.yaml up --build -d
 - `GET /package` returns the flag and last update time. State is in memory and
   starts false on each restart. There is no health endpoint or Compose health check.
 
-This is an unauthenticated LAN test service. Camera/ML access and widget polling
-are not enabled. Configure the Protect alarm and HomeKit door-open automation
-on your devices; see [deployment, curl examples and checks](server/README.md).
+This is an unauthenticated LAN test service. Configure the Protect alarm and
+HomeKit door-open automation on your devices; see [deployment, curl examples
+and checks](server/README.md). The widget only reads the flag; it never clears it
+or fetches camera footage.
+
+### Enable package alerts in Household
+
+Set the Household Widget Parameter to **`household`**. Its Pi URL is hardcoded
+in [provider.js](src/features/packages/provider.js) for easy HomeView setup.
+The device must be able to reach the Pi, normally on the same LAN or through
+your private VPN. Allow local-network access if iOS prompts. You can also pass
+`household` as Shortcuts input for an in-app preview. No Bootstrap replacement
+is needed on module-aware installations.
+
+- **Detected:** show an amber parcel icon above two centred rows, **Package**
+  and **outside!**, hiding bins at any hour.
+- **Not detected:** restore the normal centred bins display.
+- **Unreachable or invalid response:** show **Packages unavailable** in amber
+  alongside bins, with compact leading icons. This means unknown state, not a
+  confirmed absence. When away from the LAN without a VPN this is expected.
+
+Responses must contain Boolean `detected` and nullable UTC ISO `updatedAt`.
+The initial server state (`false`, `null`) is valid. The timestamp records the
+last webhook, not an expiry; an old positive flag remains active until cleared.
+Package results are not persisted on the phone, so failed runs never reuse an
+old alert or a stale “no package” result. A server restart resets the flag to
+false. No package settings or state files are written; request URLs/bodies are
+not logged.
+
+The widget asks to refresh after five minutes, including overnight; iOS/HomeView
+can run it later. Server webhooks do not push a redraw. Manually running a
+Household preview makes a fresh lookup. Once published, test setting and clearing
+the flag using the curl examples, then check the alert and normal state on the
+actual device. See [package feature details](src/features/packages/README.md).
 
 ## Development
 

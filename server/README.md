@@ -3,7 +3,7 @@
 A small Express + TypeScript HTTP server for the Pi, listening on **9002**. UniFi Protect
 Alarm Manager sets a package flag; a HomeKit door-open automation can clear it.
 No ML model, camera access, controller login or outbound API requests are used.
-The Scriptable widget is not connected to this service yet.
+Household polls this service at the fixed URL in its package provider; see [widget setup](../README.md#enable-package-alerts-in-household).
 
 ## Run with Docker Compose
 
@@ -84,8 +84,8 @@ including repeated values. Responses use `Cache-Control: no-store`.
 
 ## v1 behaviour
 
-- This is an **unauthenticated LAN test service**. No API key or private endpoint
-  is committed to the repository.
+- This is an **unauthenticated LAN test service**. No API key is committed. The
+  widget uses a fixed Pi URL in source at the user's request.
 - State starts at `false` with `updatedAt: null` **on every process/container
   restart**. There is no database, volume, automatic expiry or delivery history.
 - Invalid JSON/booleans return 400, non-JSON content types 415,
@@ -94,8 +94,9 @@ including repeated values. Responses use `Cache-Control: no-store`.
 - The last completed valid POST wins. There is no event ordering,
   deduplication or reconciliation with Protect; a later detection can set true
   again after the door automation clears it.
-- These flags do not guarantee a HomeView redraw. Widget polling, authentication,
-  persistence and the package display are separate next steps.
+- These flags do not guarantee a HomeView redraw. Household requests a refresh
+  every five minutes, 24/7, but iOS/HomeView controls actual execution. The widget
+  only reads state; authentication and persistence remain future work.
 
 ## Local development and checks
 

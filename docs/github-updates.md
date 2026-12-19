@@ -92,6 +92,13 @@ enabling an overnight NRE request.
 iOS controls actual timing. The NRE cache is independent of the daily GitHub check,
 shared across source releases, and covers both successful and failed requests.
 Cached/candidate rendering therefore does not normally duplicate a train request.
+Household widgets request refreshes every five minutes, 24/7, capped
+at local midnight. Package GET results (including failures) are memoized only
+within the current script execution so cached/candidate renders share one lookup
+per endpoint, including across a source update that changes the fixed Pi URL. The next execution fetches again; package state is not
+cached on disk. Failures render an explicit unavailable warning alongside bins,
+without rejecting a source release or silently claiming no package. The Pi URL
+is fixed in the provider; Household needs no endpoint parameter or settings file.
 The train and calendar-event modules are delivered through the manifest; no Bootstrap change is
 needed for devices already using the module-aware loader.
 Neither background widget execution nor daily source checks are guaranteed to run
