@@ -6,7 +6,6 @@ services:
     environment:
       NODE_ENV: production
       APP_PORT: "9002"
-      WEBHOOK_DEBUG: "${WEBHOOK_DEBUG:-1}"
     ports:
       - "9002:9002"
     init: true

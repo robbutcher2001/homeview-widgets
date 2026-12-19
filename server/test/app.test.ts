@@ -3,8 +3,8 @@ import { once } from 'node:events';
 import { test, type TestContext } from 'node:test';
 import { createApp } from '../src/app.ts';
 
-const start = async (t: TestContext, options: Parameters<typeof createApp>[0] = {}) => {
-  const server = createApp(options).listen(0, '127.0.0.1');
+const start = async (t: TestContext) => {
+  const server = createApp().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise<void>((resolve, reject) => {
     server.closeAllConnections();
@@ -35,6 +35,43 @@ test('JSON POST sets and clears the same state; GET is uncached and timestamps u
     assert.ok(Number.isFinite(Date.parse(state.updatedAt)));
     assert.deepEqual(await (await app.get()).json(), state);
   }
+});
+
+test('UniFi alarm envelopes decode text once and share state with direct HomeKit updates', async t => {
+  const app = await start(t);
+  for (const detected of [true, false]) {
+    const response = await app.post({ alarm_id: 'synthetic-alarm', text: JSON.stringify({ detected }) });
+    assert.equal(response.status, 200);
+    const state = await response.json();
+    assert.equal(state.detected, detected);
+    assert.ok(Number.isFinite(Date.parse(state.updatedAt)));
+    assert.deepEqual(await (await app.get()).json(), state);
+    const direct = await app.post({ detected: !detected });
+    assert.equal(direct.status, 200);
+    assert.equal((await (await app.get()).json()).detected, !detected);
+  }
+});
+
+test('invalid wrapped payloads return 400 without changing the last state or timestamp', async t => {
+  const app = await start(t);
+  const state = await (await app.post({ detected: true })).json();
+  for (const text of [undefined, null, true, 42, {}, [], '', '{bad', 'null', 'false', '[]', '{}',
+    '{"detected":"false"}', '{"detected":0}', '{"detected":null}',
+    JSON.stringify(JSON.stringify({ detected: false })), JSON.stringify({ text: '{"detected":false}' })]) {
+    const response = await app.post({ alarm_id: 'synthetic-alarm', text });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await (await app.get()).json(), state);
+  }
+});
+
+test('explicit top-level detected takes precedence and invalid direct values never use wrapped values', async t => {
+  const app = await start(t);
+  const direct = await app.post({ detected: false, text: '{"detected":true}' });
+  assert.equal(direct.status, 200);
+  const state = await direct.json();
+  assert.equal(state.detected, false);
+  assert.equal((await app.post({ detected: 'false', text: '{"detected":true}' })).status, 400);
+  assert.deepEqual(await (await app.get()).json(), state);
 });
 
 test('state changes require the JSON boolean and query strings cannot override it', async t => {
@@ -93,47 +130,4 @@ test('new server instances start false rather than inheriting earlier process st
   await first.post({ detected: true });
   const restarted = await start(t);
   assert.deepEqual(await (await restarted.get()).json(), { detected: false, updatedAt: null });
-});
-
-test('webhook diagnostics report content type, body shape and rejection status without scalar values or headers', async t => {
-  const logs: string[] = [];
-  const app = await start(t, { webhookDebug: true, log: entry => logs.push(entry) });
-  assert.equal((await app.post({ detected: true })).status, 200);
-  assert.equal((await app.request('/package', { method: 'POST', body: '{"detected":false}' })).status, 415);
-  assert.equal((await app.request('/package?private-query=hidden', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'secret-auth', Cookie: 'secret-cookie' },
-    body: JSON.stringify({ alarm: { name: 'Private alarm title', sources: [{ device: 'private-camera-id' }] },
-      customMessage: JSON.stringify({ detected: true }), timestamp: 123456789 }),
-  })).status, 400);
-  assert.equal((await app.request('/package', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad-secret-json',
-  })).status, 400);
-  assert.equal((await app.post({ detected: false, extra: 'x'.repeat(65 * 1024) })).status, 413);
-  assert.equal(logs.length, 5);
-  const entries = logs.map(entry => JSON.parse(entry));
-  assert.deepEqual(entries.map(entry => entry.status), [200, 415, 400, 400, 413]);
-  assert.equal(entries[0].contentType, 'application/json');
-  assert.deepEqual(entries[0].body, { detected: 'boolean' });
-  assert.match(entries[1].contentType, /^text\/plain/);
-  assert.equal(entries[1].body, 'undefined');
-  assert.deepEqual(entries[2].body, { alarm: { name: 'string', sources: 'array' },
-    customMessage: { type: 'string', json: { detected: 'boolean' } }, timestamp: 'number' });
-  assert.ok(entries.every(entry => entry.event === 'package-webhook' && Number.isFinite(Date.parse(entry.receivedAt))));
-  for (const secret of ['Private alarm title', 'private-camera-id', '123456789', 'secret-auth',
-    'secret-cookie', 'private-query', 'bad-secret-json']) assert.ok(!logs.join('\n').includes(secret));
-  // Logging must not relax validation or let rejected requests clear the flag.
-  assert.equal((await (await app.get()).json()).detected, true);
-  assert.equal(logs.length, 5); // GET polling stays quiet.
-});
-
-test('disabled diagnostics stay quiet and unrelated requests are not logged', async t => {
-  const logs: string[] = [];
-  const disabled = await start(t, { webhookDebug: false, log: entry => logs.push(entry) });
-  await disabled.post({ detected: true });
-  await disabled.get();
-  assert.equal(logs.length, 0);
-  const enabled = await start(t, { webhookDebug: true, log: entry => logs.push(entry) });
-  await enabled.get();
-  await enabled.request('/health', { method: 'POST' });
-  assert.equal(logs.length, 0);
 });

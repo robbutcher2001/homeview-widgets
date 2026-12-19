@@ -157,11 +157,22 @@ server/compose.yaml up --build -d`. The server uses Express 5, following
 guest-bedroom-control/server: app setup/error middleware in `src/app.ts`,
 route/state factory in `src/routes.ts`, and startup in `src/index.ts`. Express
 JSON middleware handles parsing once with a 64 KiB limit; handlers validate
-`req.body`. No raw parser or custom parser-selection wrapper. TypeScript/Node/Express types are dev-only. No compiled artifacts or image-publishing CI.
+`req.body`. A route helper decodes UniFi's JSON-encoded `text` once before
+Boolean validation; Express still parses the HTTP body once. No raw parser or
+custom parser-selection wrapper. TypeScript/Node/Express types are dev-only.
+No compiled artifacts or image-publishing CI.
 
 `POST /package` requires JSON `{ "detected": true }` or false and
 Content-Type application/json. UniFi Alarm Manager uses Custom Content for
-this Boolean body; HomeKit clears it using the same endpoint. No query-flag
+this Boolean body. The user's Test Alarm on 19 December 2026 confirmed Protect
+sets the JSON header automatically and sends `{ alarm_id, text }`, where `text`
+is a JSON string containing the Boolean object. Decode that string exactly
+once; ignore alarm metadata. HomeKit clears it with a direct Boolean object
+using the same endpoint. Top-level `detected` takes precedence if present, and
+an invalid direct value must not fall back to wrapped content. Reject malformed,
+non-object and recursively wrapped content without changing state or timestamp.
+The temporary diagnostics from PR #9 have been reverted after this confirmation.
+No custom header entry is needed in Protect. No query-flag
 mode, raw-body parser, health endpoint or Compose health check. `GET /package`
 returns `{ detected, updatedAt }` and is no-store; GET cannot mutate.
 Invalid requests must leave state unchanged. Alarm payloads are never logged
@@ -344,19 +355,3 @@ update-time footer were removed after the successful rendering test.
 - No combined-view configuration file exists. Shared private route/calendar settings remain valid feature settings. Host Widget Parameters must be changed on the device. Old source release folders/backups may contain retired code; the new manifest never imports them. For strict on-device source removal, clear the shared source cache once and redownload online, retaining the separate private settings. Do not automatically delete recovery releases while staging a candidate.
 - Treat the uploaded calendar PDF as the authoritative source for **what it actually states**, and be transparent about uncertainty and holiday exceptions; do not silently replace it with assumed patterns.
 - If a design or functionality change conflicts with an item above, explain the trade-off and update this brief after explicit agreement.
-
-## Temporary package webhook diagnostics
-
-On 19 December 2026 the user authorized Docker-log diagnostics for UniFi's
-Test Alarm. `WEBHOOK_DEBUG=1` enables a single stdout JSON entry after each
-completed `POST /package`, including parser rejections. Compose temporarily
-defaults this flag to 1; override with `WEBHOOK_DEBUG=0` and recreate the service
-to disable it. Direct Node runs default to quiet. GET polling is never logged.
-
-Log receipt time, method, content type, HTTP status and a bounded body shape
-(field names/types, two object levels, 12 fields each). Small JSON objects encoded
-in strings may be described by shape to identify Custom Content wrapping.
-Do not log raw alarm bodies or scalar values, authorization/cookie headers,
-request URLs or client addresses. This is server-only diagnostics; no widget
-logging or persistent diagnostic files. JSON parsing, Boolean validation and
-state mutation remain unchanged until an actual request establishes the issue.

@@ -2,6 +2,17 @@ import express, { Router } from "express";
 
 type PackageState = { detected: boolean; updatedAt: string | null };
 
+const packageBody = (body: unknown): unknown => {
+  if (body === null || typeof body !== "object" || Array.isArray(body) ||
+      "detected" in body || !("text" in body) || typeof body.text !== "string") return body;
+  try {
+    // Protect JSON-encodes Custom Content in text. HomeKit sends detected directly.
+    return JSON.parse(body.text);
+  } catch (_) {
+    return null;
+  }
+};
+
 const createRoutes = () => {
   const router = Router({ caseSensitive: true, strict: true });
   router.use(express.json({ limit: "64kb" }));
@@ -27,7 +38,7 @@ const createRoutes = () => {
         return;
       }
 
-      const body: unknown = request.body;
+      const body = packageBody(request.body);
 
       if (
         body === null ||
