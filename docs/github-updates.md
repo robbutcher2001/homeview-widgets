@@ -95,7 +95,7 @@ Cached/candidate rendering therefore does not normally duplicate a train request
 The train and calendar-event modules are delivered through the manifest; no Bootstrap change is
 needed for devices already using the module-aware loader.
 Neither background widget execution nor daily source checks are guaranteed to run
-on a precise schedule. The future Pi service is separate from this updater;
+on a precise schedule. The [Pi service](../server/README.md) is separate from this updater;
 source downloads do not deploy or restart server processes.
 
 ## Device validation

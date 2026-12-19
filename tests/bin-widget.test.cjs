@@ -7,30 +7,30 @@ const { createModuleLoader } = require('./helpers/module-loader.cjs');
 
 const calendar = JSON.parse(readFileSync(resolve(__dirname, '../data/calendar.json'), 'utf8'));
 
-async function render(today, widgetParameter, schedule = calendar) {
+const render = async (today, widgetParameter, schedule = calendar) => {
   const texts = [];
   const images = [];
   class Stack {
-    addStack() { return new Stack(); }
-    addSpacer() {}
-    layoutVertically() {}
-    layoutHorizontally() {}
-    centerAlignContent() {}
-    setPadding() {}
-    addText(value) {
+    addStack = () => { return new Stack(); };
+    addSpacer = () => {};
+    layoutVertically = () => {};
+    layoutHorizontally = () => {};
+    centerAlignContent = () => {};
+    setPadding = () => {};
+    addText = (value) => {
       texts.push(value);
-      return { centerAlignText() {} };
-    }
-    addImage(image) {
+      return { centerAlignText: () => {} };
+    };
+    addImage = (image) => {
       const item = { image };
       images.push(item);
       return item;
-    }
+    };
   }
   const context = {
     ListWidget: Stack,
     Color: class { constructor(hex) { this.hex = hex; } },
-    Font: { systemFont() {}, boldSystemFont() {} },
+    Font: { systemFont: () => {}, boldSystemFont: () => {} },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [...today, 12])); }
     },
@@ -40,7 +40,7 @@ async function render(today, widgetParameter, schedule = calendar) {
     schedule, widgetParameter, now: new context.Date(),
   });
   return { texts, images };
-}
+};
 
 test('Thursday-night reminder and garden waste need no widget parameter or Friday date', async () => {
   const { texts } = await render([2027, 0, 18]);

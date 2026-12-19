@@ -1,7 +1,7 @@
 const { savedCalendarId, chooseCalendar } = importModule('./config.js');
 const { queryWindow, nextCalendarEvents } = importModule('./model.js');
 
-async function loadCalendarEvents({ now = new Date() } = {}) {
+const loadCalendarEvents = async ({ now = new Date() } = {}) => {
   const selectedId = savedCalendarId();
   const inApp = typeof config !== 'undefined' && config.runsInApp === true;
   const setup = { items: [{ text: 'Select calendar in app', warning: true }] };
@@ -28,6 +28,6 @@ async function loadCalendarEvents({ now = new Date() } = {}) {
     console.warn('Calendar access unavailable; open Scriptable to check calendar permissions');
     return { items: [{ text: 'Calendar unavailable · open app', warning: true }] };
   }
-}
+};
 
 module.exports = { loadCalendarEvents };

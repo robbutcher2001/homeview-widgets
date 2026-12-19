@@ -1,0 +1,12 @@
+name: homeview-widgets-server
+services:
+  server:
+    build:
+      context: .
+    environment:
+      NODE_ENV: production
+      APP_PORT: "9002"
+    ports:
+      - "9002:9002"
+    init: true
+    restart: unless-stopped

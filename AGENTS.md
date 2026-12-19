@@ -91,7 +91,8 @@ The user has approved **two widgets with five isolated features**:
 View selection is implemented; these final visibility/layout rules are not.
 Only the two explicit views are supported. They reuse existing feature renderers
 and provider logic; retired parameters must not silently select either view.
-A future household-local Pi service is planned, not implemented. See
+A basic household-local Pi package-state server now exists under `server/`
+(renamed from `pi/`); widget integration remains planned. See
 `docs/design.md` and `docs/architecture.md` for the design and boundaries.
 
 ## 2. Product requirements
@@ -128,7 +129,9 @@ A future household-local Pi service is planned, not implemented. See
 
 ## 3. Architecture and update flow
 
-This repository intentionally uses **Scriptable + GitHub**, not a server-side widget backend.
+Widget distribution intentionally uses **Scriptable + GitHub**. The separate
+local package-state server is deployed with Compose and is not yet a runtime
+widget dependency.
 
 1. `scriptable/Bootstrap.js` is installed **once** as a Scriptable script on the iPhone. This is the only locally maintained entry point.
 2. It resolves the public GitHub ref to a commit SHA, downloads `scriptable/widget-manifest.json` and its declared `src/` modules plus `data/calendar.json` at that revision, and stages them using Scriptable `FileManager.local()`. There is no build step, package manager or generated artifact. The user explicitly rejects bundling or a local/CI build workflow.
@@ -140,6 +143,35 @@ This repository intentionally uses **Scriptable + GitHub**, not a server-side wi
 8. Edit widget source under `src/` and add/remove paths in `scriptable/widget-manifest.json` when modules change. Commit source and manifest together. Existing CI checks syntax, dependency coverage and behaviour only; it does not build or publish files. After merging, a successful update downloads the complete source/calendar release.
 9. The loader validates paths, basic data shape and declared imports, then imports and renders a staged candidate before promotion. It saves a previous working release pointer before replacing the active pointer. Device moves rejected existing destinations: valid pointers now rotate to `.backup` before moving a temporary pointer into the vacant target. Restore is attempted on failure, and reads can recover from backups. This is recoverable staging, not a multi-file atomicity guarantee or a code sandbox. The revised loader renders on the iPhone Home Screen; broader update/offline testing and HomeView validation remain outstanding.
 10. Prefer a stable public GitHub repo + protected default branch. `Bootstrap.js` is configured from the verified origin: `OWNER = 'robbutcher2001'`, `REPO = 'homeview-widgets'`, `REF = 'main'`. The repository is public and raw renderer downloads have been verified without authentication. Never invent GitHub settings; verify them before installation.
+
+## Pi package-state server v1
+
+The user authorized this first server implementation on 19 December 2026.
+`pi/` is renamed to `server/`; deployment follows the local-build Compose pattern
+from controller-proxy without copying any private controller configuration.
+Use port **9002**, Node 24.12+ native TypeScript, and `docker compose -f
+server/compose.yaml up --build -d`. The server uses Express 5, following
+guest-bedroom-control/server: app setup/error middleware in `src/app.ts`,
+route/state factory in `src/routes.ts`, and startup in `src/index.ts`. Express
+JSON middleware handles parsing once with a 64 KiB limit; handlers validate
+`req.body`. No raw parser or custom parser-selection wrapper. TypeScript/Node/Express types are dev-only. No compiled artifacts or image-publishing CI.
+
+`POST /package` requires JSON `{ "detected": true }` or false and
+Content-Type application/json. UniFi Alarm Manager uses Custom Content for
+this Boolean body; HomeKit clears it using the same endpoint. No query-flag
+mode, raw-body parser, health endpoint or Compose health check. `GET /package`
+returns `{ detected, updatedAt }` and is no-store; GET cannot mutate.
+Invalid requests must leave state unchanged. Alarm payloads are never logged
+or retained. The service is an unauthenticated LAN test endpoint; it does not
+fetch camera footage, run ML, log into Protect or configure HomeKit/UniFi.
+
+State is deliberately in memory for this test, initially false/updatedAt null
+on every restart. No expiry, disk persistence, event ordering or deduplication.
+The user will configure Protect detection to set true and a door-open HomeKit
+automation to clear false. Widget polling/display integration, authentication
+and persistence are separate next steps. Do not add server files to the widget
+manifest. Run `npm ci`, `npm run check`, `npm test` under `server/`; the existing
+validation workflow also runs these checks on Node 24, without a build step.
 
 ## 4. Data contract and yearly update process
 
@@ -175,7 +207,10 @@ src/features/trains/               Private route settings, NRE cache, model and 
 src/features/drying/               Reserved drying feature (not implemented).
 src/shared/                        Shared calendar-day helpers.
 src/ui/                            Shared left-aligned text, feature icons and palette.
-pi/README.md                       Future Pi service boundary; no server/deployment yet.
+server/README.md                   Pi package-state API, Compose deployment and test instructions.
+server/src/                        TypeScript HTTP server; no widget/runtime imports.
+server/test/                       HTTP contract and input-validation tests.
+server/compose.yaml                Local image build and port 9002 mapping.
 data/calendar.json                Colour-coded 2026–27 Calendar B schedule.
 schema/calendar.schema.json         Versioned schedule JSON Schema.
 schema/widget-manifest.schema.json  Versioned source manifest contract.
@@ -244,10 +279,15 @@ update-time footer were removed after the successful rendering test.
 
 ## 8. Implementation guardrails
 
+- Use `const` arrow functions for JavaScript/TypeScript helpers, callbacks and
+  exported functions, including test helpers. Define them before they are used;
+  arrow bindings are not hoisted. Class constructors remain constructors; test
+  methods use arrow fields/properties. Keep Bootstrap's required dynamic
+  `Function` module evaluator intact.
 - Scriptable's runtime is **not Node.js**. Use its documented APIs (`Request`, `FileManager`, `ListWidget`, `Font`, `Color`, `Size`, `SFSymbol`, `Calendar`, `CalendarEvent`, `Alert`, `importModule`, `Script`, `config`, `args`). Do not use Node built-ins like `fs`, `process` or CommonJS `require` for runtime features. `module.exports` is specifically used for Scriptable module exports.
 - `src/` contains plain JavaScript modules using literal relative `importModule()` calls and `module.exports`. Bootstrap injects the manifest-scoped importer into same-context Function wrappers. Modules must export async functions rather than use top-level await. Keep all widget modules in the manifest. Node tools/tests and future Pi code are separate and must not enter the widget download tree.
 - Avoid hardcoding private URLs, credentials, or household-specific location data.
-- The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved a two-widget design and a future small Pi package-state service; the selected views reuse existing feature renderers and providers, with no combined view or saved view default. Do not expand this into an account-based app or cloud backend. The only external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store.
+- The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved a two-widget design and a future small Pi package-state service; the selected views reuse existing feature renderers and providers, with no combined view or saved view default. Do not expand this into an account-based app or cloud backend. The only outbound external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store. The user also authorized a local inbound webhook/state server under `server/`, with no ML/camera/controller access or widget polling yet.
 - The user explicitly authorized the temporary direct NRE POST to `https://jpservices.nationalrail.co.uk/journey-planner` for an on-device configured route, with the current UTC time and `directTrains: true`. Privacy review: this sends station codes and request time to NRE, with no credentials, address or camera data; station names and real route codes must never appear in public source, docs or fixtures. Read the route from the private Widget Parameter (`calendar-trains|AAA,BBB|CCC,DDD` is a fictional two-route example; bare `calendar-trains` may reuse saved routes), save validated routes only in Scriptable local documents and key responses/failures independently by route. Reject duplicate or invalid explicit routes before any provider/settings access; never partially save a route list. Missing/invalid configuration must not issue a request. Keep this provider isolated for later Pi migration. Other current fetching is public GitHub metadata/source/calendar. Any additional provider still needs review; package/weather integrations and camera fetching are not enabled.
 - The user authorized reading one on-device event calendar for the next two event rows, including shared iCloud calendars as well as subscribed feeds. Do not filter by `isSubscribed`: shared/native event calendars may have that flag false. Choose it only in the Scriptable app from event calendars available to Scriptable and save only its identifier in local `homeview-calendar-settings.json`, ignored by Git. Never commit the feed URL, real calendar names/identifiers, event titles or contents. Query `CalendarEvent.between` with exactly the selected calendar, from local today through the end of the seventh day ahead (exclusive midnight on day eight); show at most two events, show ongoing events before upcoming ones, handle all-day exclusive end dates, and make empty results explicit about the window. iOS handles recurrence and sync. No feed fetching, event disk cache, event writes or private calendar logging. Missing selection/permission errors must show an actionable row without breaking bins/trains. The new calendar row still needs on-device permission/selection/layout testing.
 - Every manual Scriptable execution offers calendar selection again, marks the current choice and allows **Keep current** without changing settings. A per-execution flag in the shared JavaScript context suppresses duplicate pickers across cached/candidate renders; do not persist that flag. Background widget runs never prompt. Removing/recreating Home Screen widgets does not reset the shared local settings file.

@@ -22,10 +22,10 @@ const newFiles = {
   'data/calendar.json': calendar,
 };
 
-async function run({ inApp = false, age = hour, offline = false, mode = 'current',
+const run = async ({ inApp = false, age = hour, offline = false, mode = 'current',
   remoteCommit = newCommit, remoteManifest = manifest, overrides = {}, failRequest,
   failPromotion = false, failWrite = false, sharedFiles, failStorage = false,
-  remoteFiles = newFiles, disableNativeImports = false, runtimeGlobals = {} } = {}) {
+  remoteFiles = newFiles, disableNativeImports = false, runtimeGlobals = {} } = {}) => {
   const files = sharedFiles || new Map();
   const stamp = now - age;
   let initialState;
@@ -41,10 +41,10 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
     files.set(`${cacheDir}/calendar.json`, calendar);
   }
   const directories = new Set(['/documents']);
-  function addDirectory(path) {
+  const addDirectory = (path) => {
     const parts = path.split('/');
     for (let index = 2; index <= parts.length; index++) directories.add(parts.slice(0, index).join('/'));
-  }
+  };
   for (const path of files.keys()) addDirectory(posix.dirname(path));
   const requests = [];
   const revisions = [];
@@ -54,20 +54,20 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
   let completed = false;
   class ListWidget {
     constructor(label) { this.texts = label ? [label] : []; }
-    addSpacer() {}
-    addStack() { return this; }
-    layoutVertically() {}
-    layoutHorizontally() {}
-    centerAlignContent() {}
-    addImage() { return {}; }
-    setPadding() {}
-    addText(value) { this.texts.push(value); return { centerAlignText() {} }; }
-    async presentSmall() { this.previewed = true; }
+    addSpacer = () => {};
+    addStack = () => { return this; };
+    layoutVertically = () => {};
+    layoutHorizontally = () => {};
+    centerAlignContent = () => {};
+    addImage = () => { return {}; };
+    setPadding = () => {};
+    addText = (value) => { this.texts.push(value); return { centerAlignText: () => {} }; };
+    presentSmall = async () => { this.previewed = true; };
   }
-  function read(path) {
+  const read = (path) => {
     if (!files.has(path)) throw new Error(`Missing cached file: ${path}`);
     return files.get(path);
-  }
+  };
   const globals = {
     config: { runsInApp: inApp, runsInWidget: !inApp },
     FileManager: { local: () => {
@@ -76,11 +76,11 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
       joinPath: posix.join, documentsDirectory: () => '/documents',
       fileExists: (path) => directories.has(path) || files.has(path),
       createDirectory: addDirectory, readString: read,
-      writeString(path, text) {
+      writeString: (path, text) => {
         if (failWrite && path.endsWith('/src/feature.js')) throw new Error('Disk write failed');
         files.set(path, text);
       },
-      move(from, to) {
+      move: (from, to) => {
         if (files.has(to) || directories.has(to)) throw new Error('An item with the same name already exists');
         if (failPromotion && to === activePath) {
           files.delete(to); // Interrupted replacement: previous pointer must recover.
@@ -88,14 +88,14 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
         }
         files.set(to, read(from)); files.delete(from);
       },
-      remove(path) {
+      remove: (path) => {
         for (const key of [...files.keys()]) if (key === path || key.startsWith(path + '/')) files.delete(key);
         for (const key of [...directories]) if (key === path || key.startsWith(path + '/')) directories.delete(key);
       },
     }; } },
     Request: class {
       constructor(url) { this.url = url; this.response = { statusCode: 200 }; }
-      async loadString() {
+      loadString = async () => {
         requests.push(this.url);
         if (offline) throw new Error('Offline fixture');
         const url = new URL(this.url);
@@ -109,22 +109,22 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
         const text = overrides[path] === undefined ? remoteFiles[path] : overrides[path];
         if (text === undefined) throw new Error(`Unexpected request: ${path}`);
         return text;
-      }
+      };
     },
-    ListWidget, Color: class { static white() {} },
+    ListWidget, Color: class { static white = () => {}; },
     Size: class { constructor(width, height) { this.width = width; this.height = height; } },
-    SFSymbol: { named() { return { image: {}, applyFont() {} }; } },
-    Font: { boldSystemFont() {}, systemFont() {} },
+    SFSymbol: { named: () => { return { image: {}, applyFont: () => {} }; } },
+    Font: { boldSystemFont: () => {}, systemFont: () => {} },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [now])); }
-      static now() { return now; }
+      static now = () => { return now; };
     },
     console: {
-      log(value) { logs.push(value); },
-      warn(value) { logs.push(value); },
-      error(value) { logs.push(value); },
+      log: (value) => { logs.push(value); },
+      warn: (value) => { logs.push(value); },
+      error: (value) => { logs.push(value); },
     },
-    Script: { setWidget(value) { widget = value; }, complete() { completed = true; } },
+    Script: { setWidget: (value) => { widget = value; }, complete: () => { completed = true; } },
     ...runtimeGlobals,
   };
   const nativeLoader = createModuleLoader({ root: '/', globals, readSource: read });
@@ -136,12 +136,12 @@ async function run({ inApp = false, age = hour, offline = false, mode = 'current
   await runInNewContext(`(async () => {\n${source}\n})()`, globals);
   assert.ok(completed);
   return { files, requests, revisions, widget, stamp, initialState, logs, nativeImports };
-}
+};
 
-function assertCached(result) {
+const assertCached = (result) => {
   assert.deepEqual(result.widget.texts, ['Cached source']);
   assert.deepEqual(JSON.parse(result.files.get(activePath)), result.initialState);
-}
+};
 
 test('manual app run downloads a pinned module tree and promotes it after rendering', async () => {
   const result = await run({ inApp: true });
@@ -320,12 +320,12 @@ test('calendar reselection prompts once while cached and candidate source both r
   const options = { inApp: true, remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
     runtimeGlobals: {
       args: { widgetParameter: 'calendar-trains' },
-      Calendar: { async forEvents() { return calendars; } },
-      CalendarEvent: { async between(from, through, selected) { queries.push(selected[0].identifier); return []; } },
+      Calendar: { forEvents: async () => { return calendars; } },
+      CalendarEvent: { between: async (from, through, selected) => { queries.push(selected[0].identifier); return []; } },
       Alert: class {
-        addAction() {}
-        addCancelAction() {}
-        async presentSheet() { prompts++; return selection; }
+        addAction = () => {};
+        addCancelAction = () => {};
+        presentSheet = async () => { prompts++; return selection; };
       },
     },
   };

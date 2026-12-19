@@ -14,19 +14,19 @@ assert.ok(manifest.files.includes(manifest.entry) && manifest.files.includes('da
 for (const path of manifest.files) {
   assert.match(path, /^(src\/([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.js|data\/calendar\.json)$/);
 }
-function sourceFiles(directory) {
+const sourceFiles = (directory) => {
   return readdirSync(resolve(root, directory), { withFileTypes: true }).flatMap((entry) => {
     const path = `${directory}/${entry.name}`;
     return entry.isDirectory() ? sourceFiles(path) : path.endsWith('.js') ? [path] : [];
   });
-}
+};
 assert.deepEqual(manifest.files.filter((path) => path.endsWith('.js')).sort(), sourceFiles('src').sort(),
   'Every widget source module must be listed in widget-manifest.json');
 for (const name of ['scriptable/Bootstrap.js', 'scriptable/bin-widget.js', ...sourceFiles('src')]) {
   const text = readFileSync(resolve(root, name), 'utf8');
   // Only the installed entry script may await at top level. Source modules use
   // synchronous wrappers and export async functions; parse without executing.
-  const wrapper = name.startsWith('src/') ? 'function (module, exports, importModule)' : 'async function ()';
+  const wrapper = name.startsWith('src/') ? '(module, exports, importModule) =>' : 'async () =>';
   new Script(`(${wrapper} {\n${text}\n})`, { filename: name });
   if (name.startsWith('src/')) {
     assert.ok(text.includes('module.exports'), `Missing Scriptable export: ${name}`);

@@ -1,6 +1,6 @@
 const { theme } = importModule('./theme.js');
 
-function textLine(stack, value, size, color, bold, centered = false) {
+const textLine = (stack, value, size, color, bold, centered = false) => {
   // Stack alignment uses spacers; standalone Household items opt into centring.
   const row = stack.addStack();
   row.layoutHorizontally();
@@ -12,9 +12,9 @@ function textLine(stack, value, size, color, bold, centered = false) {
   item.minimumScaleFactor = 0.7;
   row.addSpacer();
   return item;
-}
+};
 
-function featureBlock(stack, symbolName, { color = theme.icon } = {}) {
+const featureBlock = (stack, symbolName, { color = theme.icon } = {}) => {
   const row = stack.addStack();
   row.layoutHorizontally();
   // Shared sections use compact icons at the first line (default top alignment).
@@ -36,9 +36,9 @@ function featureBlock(stack, symbolName, { color = theme.icon } = {}) {
   const content = row.addStack();
   content.layoutVertically();
   return content;
-}
+};
 
-function iconAbove(stack, symbolName, { color = theme.icon, centered = false } = {}) {
+const iconAbove = (stack, symbolName, { color = theme.icon, centered = false } = {}) => {
   const symbol = SFSymbol.named(symbolName);
   if (!symbol) return;
   symbol.applyFont(Font.systemFont(24));
@@ -50,13 +50,13 @@ function iconAbove(stack, symbolName, { color = theme.icon, centered = false } =
   icon.tintColor = new Color(color);
   row.addSpacer();
   stack.addSpacer(10);
-}
+};
 
-function createWidget({ leading = 10 } = {}) {
+const createWidget = ({ leading = 10 } = {}) => {
   const widget = new ListWidget();
   widget.backgroundColor = new Color(theme.background);
   widget.setPadding(8, leading, 8, 10);
   return widget;
-}
+};
 
 module.exports = { textLine, featureBlock, iconAbove, createWidget };

@@ -3,11 +3,11 @@ const { parseRoute } = importModule('./config.js');
 
 const REFRESH_MS = 15 * 60 * 1000;
 
-function trainUpdatesActive(now) {
+const trainUpdatesActive = (now) => {
   return now.getHours() >= 6 && now.getHours() < 22;
-}
+};
 
-function nextRefreshDate(now) {
+const nextRefreshDate = (now) => {
   const year = now.getFullYear();
   const month = now.getMonth();
   const day = now.getDate();
@@ -19,9 +19,9 @@ function nextRefreshDate(now) {
   // Bin reminders change at midnight, including Thursday Tonight becoming Friday.
   const midnight = new Date(year, month, day + 1);
   return new Date(Math.min(morning.getTime(), midnight.getTime()));
-}
+};
 
-function journeyRequest(now, route) {
+const journeyRequest = (now, route) => {
   const selected = parseRoute(route);
   if (!selected) throw new Error('Invalid train route');
   return {
@@ -30,15 +30,15 @@ function journeyRequest(now, route) {
     outwardTime: { travelTime: now.toISOString(), type: 'DEPART' },
     directTrains: true,
   };
-}
+};
 
-function instant(value) {
+const instant = (value) => {
   if (typeof value !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? timestamp : null;
-}
+};
 
-function nextTrain(response, now, route) {
+const nextTrain = (response, now, route) => {
   const selected = parseRoute(route);
   if (!selected) throw new Error('Invalid train route');
   if (!response || !Array.isArray(response.outwardJourneys)) throw new Error('Invalid NRE journeys');
@@ -76,6 +76,6 @@ function nextTrain(response, now, route) {
     `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][departure.getDay()]} `;
   return { text: `${prefix}${clockTime(departure)} ${selected.destination} · ${service.status}`, warning: service.warning,
     departure: `${prefix}${clockTime(departure)}`, status: service.status };
-}
+};
 
 module.exports = { REFRESH_MS, trainUpdatesActive, nextRefreshDate, journeyRequest, nextTrain };

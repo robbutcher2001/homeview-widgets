@@ -2,20 +2,20 @@ const { clockTime, localDateKey } = importModule('../../shared/dates.js');
 
 const LOOKAHEAD_DAYS = 7;
 
-function queryWindow(now) {
+const queryWindow = (now) => {
   return {
     from: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
     through: new Date(now.getFullYear(), now.getMonth(), now.getDate() + LOOKAHEAD_DAYS + 1),
   };
-}
+};
 
-function eventTimestamp(date) {
+const eventTimestamp = (date) => {
   if (!date || typeof date.getTime !== 'function') return null;
   const value = date.getTime();
   return Number.isFinite(value) ? value : null;
-}
+};
 
-function nextCalendarEvents(events, now, through) {
+const nextCalendarEvents = (events, now, through) => {
   if (!Array.isArray(events)) throw new Error('Invalid calendar events');
   const candidates = events.map((event) => ({
     event, start: eventTimestamp(event?.startDate), end: eventTimestamp(event?.endDate),
@@ -42,6 +42,6 @@ function nextCalendarEvents(events, now, through) {
   });
   const transitions = items.map((item) => item.refreshAt).filter((time) => Number.isFinite(time) && time > now.getTime());
   return { items, refreshAt: transitions.length ? Math.min(...transitions) : undefined };
-}
+};
 
 module.exports = { LOOKAHEAD_DAYS, queryWindow, nextCalendarEvents };

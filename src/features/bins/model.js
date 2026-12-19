@@ -3,19 +3,19 @@ const { calendarDaysBetween, fromDateKey, localDateKey } = importModule('../../s
 
 const COLLECTION_WEEKDAY = 5;
 
-function putOutDate(collectionKey) {
+const putOutDate = (collectionKey) => {
   const collection = fromDateKey(collectionKey);
   return new Date(collection.getFullYear(), collection.getMonth(), collection.getDate() - 1, 12);
-}
+};
 
-function putOutReminder(today, collectionKey) {
+const putOutReminder = (today, collectionKey) => {
   const days = calendarDaysBetween(today, putOutDate(collectionKey));
   if (days === 0) return 'Tonight';
   if (days === 1) return 'Tomorrow night';
   return `in ${days} days`;
-}
+};
 
-function getBinsModel({ schedule, now }) {
+const getBinsModel = ({ schedule, now }) => {
   const today = localDateKey(now);
   const next = Object.keys(schedule.coloured_dates)
     .filter((key) => fromDateKey(key).getDay() === COLLECTION_WEEKDAY &&
@@ -38,6 +38,6 @@ function getBinsModel({ schedule, now }) {
     disrupted,
     gardenPaused,
   };
-}
+};
 
 module.exports = { getBinsModel };

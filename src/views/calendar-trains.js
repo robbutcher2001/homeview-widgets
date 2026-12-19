@@ -5,7 +5,7 @@ const { loadCalendarEvents } = importModule('../features/calendar/provider.js');
 const { renderCalendarEvents } = importModule('../features/calendar/render.js');
 const { createWidget, featureBlock } = importModule('../ui/layout.js');
 
-async function render({ routeParameter }) {
+const render = async ({ routeParameter }) => {
   const now = new Date();
   const trains = await loadTrains({ parameter: routeParameter, now });
   const event = await loadCalendarEvents({ now });
@@ -25,6 +25,6 @@ async function render({ routeParameter }) {
   widget.refreshAfterDate = new Date(Number.isFinite(event.refreshAt) && event.refreshAt > now.getTime() ?
     Math.min(refresh, event.refreshAt) : refresh);
   return widget;
-}
+};
 
 module.exports = { render };

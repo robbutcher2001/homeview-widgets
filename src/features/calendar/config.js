@@ -1,4 +1,4 @@
-function savedCalendarId() {
+const savedCalendarId = () => {
   try {
     const fm = FileManager.local();
     const path = fm.joinPath(fm.documentsDirectory(), 'homeview-calendar-settings.json');
@@ -8,9 +8,9 @@ function savedCalendarId() {
     }
   } catch (_) { /* Setup is performed inside Scriptable, never by a background widget. */ }
   return null;
-}
+};
 
-async function chooseCalendar(calendars, current = null) {
+const chooseCalendar = async (calendars, current = null) => {
   // Bootstrap may render both cached and newly downloaded source in one run.
   // Share this in-memory guard across releases, never across script executions.
   if (globalThis.__homeviewCalendarPickerShown) return null;
@@ -33,6 +33,6 @@ async function chooseCalendar(calendars, current = null) {
   const path = fm.joinPath(fm.documentsDirectory(), 'homeview-calendar-settings.json');
   fm.writeString(path, JSON.stringify({ schema_version: 1, calendarId: selected.identifier }));
   return selected;
-}
+};
 
 module.exports = { savedCalendarId, chooseCalendar };

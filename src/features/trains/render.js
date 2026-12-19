@@ -1,7 +1,7 @@
 const { textLine } = importModule('../../ui/layout.js');
 const { theme } = importModule('../../ui/theme.js');
 
-function renderTrain(stack, train) {
+const renderTrain = (stack, train) => {
   const color = train.warning ? theme.warning : theme.status;
   if (train.route) {
     const route = `${train.route.origin} → ${train.route.destination}`;
@@ -13,6 +13,6 @@ function renderTrain(stack, train) {
   }
   const line = textLine(stack, train.text, 12, color, true);
   line.lineLimit = 2;
-}
+};
 
 module.exports = { renderTrain };
