@@ -7,20 +7,20 @@ const REF = "main";
 const DAY_MS = 24 * 60 * 60 * 1000;
 let fm, cacheDir, releasesDir, activePath, previousPath;
 
-function reportFailure(label, error) {
+const reportFailure = (label, error) => {
   console.warn(`${label}: ${error}`);
-}
+};
 
-function initializeCache() {
+const initializeCache = () => {
   fm = FileManager.local();
   cacheDir = fm.joinPath(fm.documentsDirectory(), "homeview-bin-widget-cache");
   releasesDir = fm.joinPath(cacheDir, "releases");
   activePath = fm.joinPath(cacheDir, "active-source.json");
   previousPath = fm.joinPath(cacheDir, "previous-source.json");
   if (!fm.fileExists(releasesDir)) fm.createDirectory(releasesDir, true);
-}
+};
 
-function readPointer(path) {
+const readPointer = (path) => {
   try {
     const state = JSON.parse(fm.readString(path));
     if (!state || !/^[a-f0-9]{40}$/.test(state.commit) ||
@@ -30,13 +30,13 @@ function readPointer(path) {
         !Number.isFinite(state.checkedAt) || state.checkedAt < 0) return null;
     return state;
   } catch (_) { return null; }
-}
+};
 
-function readState(path) {
+const readState = (path) => {
   return readPointer(path) || readPointer(`${path}.backup`);
-}
+};
 
-function writeState(path, state) {
+const writeState = (path, state) => {
   const temporary = `${path}.tmp-${Math.random().toString(36).slice(2)}`;
   const backup = `${path}.backup`;
   try {
@@ -59,9 +59,9 @@ function writeState(path, state) {
   } finally {
     if (fm.fileExists(temporary)) fm.remove(temporary);
   }
-}
+};
 
-function validateManifest(text) {
+const validateManifest = (text) => {
   const manifest = JSON.parse(text);
   if (!manifest || manifest.schema_version !== 1 || manifest.entry !== "src/app.js" ||
       Object.keys(manifest).some((key) => !["schema_version", "entry", "files"].includes(key)) ||
@@ -73,9 +73,9 @@ function validateManifest(text) {
     throw new Error("Unsupported widget source manifest");
   }
   return manifest;
-}
+};
 
-function validateCalendar(text) {
+const validateCalendar = (text) => {
   const json = JSON.parse(text);
   if (!json || json.schema_version !== 1 ||
       typeof json.valid_from !== "string" || typeof json.valid_through !== "string" ||
@@ -85,9 +85,9 @@ function validateCalendar(text) {
     throw new Error("Downloaded JSON has an unsupported calendar schema");
   }
   return json;
-}
+};
 
-function resolveSource(parent, name, manifest) {
+const resolveSource = (parent, name, manifest) => {
   if (typeof name !== "string" || !name.startsWith(".")) throw new Error(`Non-relative module import: ${parent}`);
   const parts = parent.split("/").slice(0, -1);
   for (const part of name.split("/")) {
@@ -103,9 +103,9 @@ function resolveSource(parent, name, manifest) {
     throw new Error(`Undeclared module import in ${parent}: ${name}`);
   }
   return dependency;
-}
+};
 
-function validateSource(path, text, manifest) {
+const validateSource = (path, text, manifest) => {
   if (!text || text.length > 200000 || !text.includes("module.exports")) {
     throw new Error(`Invalid Scriptable module: ${path}`);
   }
@@ -115,14 +115,14 @@ function validateSource(path, text, manifest) {
   const imports = [...text.matchAll(/\bimportModule\s*\(\s*["']([^"']+)["']\s*\)/g)];
   if (calls.length !== imports.length) throw new Error(`Non-literal module import: ${path}`);
   for (const match of imports) resolveSource(path, match[1], manifest);
-}
+};
 
 const releaseLoaders = new Map();
 
-function sourceLoader(directory, manifest) {
+const sourceLoader = (directory, manifest) => {
   if (releaseLoaders.has(directory)) return releaseLoaders.get(directory);
   const modules = new Map();
-  function load(path) {
+  const load = (path) => {
     if (!path.startsWith("src/") || !manifest.files.includes(path)) throw new Error("Undeclared source module");
     if (modules.has(path)) return modules.get(path).exports;
     const source = fm.readString(fm.joinPath(directory, path));
@@ -140,29 +140,29 @@ function sourceLoader(directory, manifest) {
       throw error;
     }
     return module.exports;
-  }
+  };
   releaseLoaders.set(directory, load);
   return load;
-}
+};
 
-async function downloadText(url, githubApi = false) {
+const downloadText = async (url, githubApi = false) => {
   const req = new Request(`${url}?t=${Date.now()}`);
   req.timeoutInterval = 10;
   if (githubApi) req.headers = { Accept: "application/vnd.github+json" };
   const body = await req.loadString();
   if (req.response && req.response.statusCode !== 200) throw new Error(`HTTP ${req.response.statusCode}`);
   return body;
-}
+};
 
-async function resolveCommit() {
+const resolveCommit = async () => {
   // Public repository metadata needs no token. Pin all raw requests to one commit.
   const metadata = JSON.parse(await downloadText(
     `https://api.github.com/repos/${OWNER}/${REPO}/commits/${encodeURIComponent(REF)}`, true));
   if (!metadata || !/^[a-f0-9]{40}$/.test(metadata.sha)) throw new Error("Invalid GitHub commit response");
   return metadata.sha;
-}
+};
 
-async function renderRelease(state) {
+const renderRelease = async (state) => {
   const directory = fm.joinPath(releasesDir, state.directory);
   const manifest = validateManifest(fm.readString(fm.joinPath(directory, "widget-manifest.json")));
   for (const path of manifest.files) {
@@ -175,9 +175,9 @@ async function renderRelease(state) {
   const widget = await remote.render({ schedule });
   if (!widget || typeof widget.addText !== "function") throw new Error("Renderer did not return a widget");
   return widget;
-}
+};
 
-async function stageRelease(commit) {
+const stageRelease = async (commit) => {
   const base = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${commit}`;
   const manifestText = await downloadText(`${base}/scriptable/widget-manifest.json`);
   const manifest = validateManifest(manifestText);
@@ -208,9 +208,9 @@ async function stageRelease(commit) {
     if (fm.fileExists(directory)) fm.remove(directory);
     throw error;
   }
-}
+};
 
-async function legacyWidget() {
+const legacyWidget = async () => {
   // Keep old single-file caches as a migration/offline fallback, without overwriting them.
   const schedulePath = fm.joinPath(cacheDir, "calendar.json");
   const schedule = validateCalendar(fm.readString(schedulePath));
@@ -222,9 +222,9 @@ async function legacyWidget() {
     } catch (error) { console.warn(`Legacy renderer unavailable: ${error}`); }
   }
   return null;
-}
+};
 
-function fallbackWidget(message = "Download failed\nRun in Scriptable online") {
+const fallbackWidget = (message = "Download failed\nRun in Scriptable online") => {
   const widget = new ListWidget();
   widget.backgroundColor = new Color("#192536");
   widget.setPadding(0, 12, 0, 12);
@@ -240,9 +240,9 @@ function fallbackWidget(message = "Download failed\nRun in Scriptable online") {
   widget.addSpacer();
   widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000);
   return widget;
-}
+};
 
-async function runBootstrap() {
+const runBootstrap = async () => {
   initializeCache();
   const active = readState(activePath);
   const previous = readState(previousPath);
@@ -293,7 +293,7 @@ async function runBootstrap() {
   Script.setWidget(widget);
   if (!config.runsInWidget) await widget.presentSmall();
   Script.complete();
-}
+};
 
 try {
   await runBootstrap();

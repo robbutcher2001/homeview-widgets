@@ -33,13 +33,14 @@ or its quiet fallback) uses a 24-point icon above centred text with a
 10-point gap; the icon and each text line are horizontally centred. Count status items,
 not the number of lines their text wraps onto. “Tomorrow”
 and “night” use separate centred rows so wrapping cannot left-align “night”.
-Thursday-only bin visibility, packages and drying advice remain to implement.
+Thursday-only bin visibility, package display/polling and drying advice remain
+to implement. A separate package-state server is available for webhook testing.
 Household still shows the existing bin countdown throughout the week.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
 | Bins | Thursday 08:00–23:59 in Household, alongside eligible drying advice | Current live countdown active; new visibility rule planned |
-| Packages | A 24/7 text alert such as “Package outside!” occupying the Household widget when detected | Planned; Pi webhook/state service not built |
+| Packages | A 24/7 text alert such as “Package outside!” occupying the Household widget when detected | Webhook/state server ready for LAN testing; widget integration planned |
 | Trains | Next train for each of up to two private routes, with explicit status | Direct NRE test active; Pi migration planned |
 | Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Planned; weather integration not connected |
 | Calendar events | Up to two events through seven days ahead from one on-device calendar | Native-calendar section; device selection/permission/layout test pending |
@@ -64,7 +65,7 @@ have not been established.
   camera image is fetched. Solar/weather integration is still planned.
 
 See [architecture and next steps](docs/architecture.md) for the feature boundaries
-and planned Pi service.
+and the [Pi package-state server](server/README.md).
 
 ## Install or upgrade
 
@@ -190,7 +191,8 @@ The loader performs basic calendar checks; full schema and semantic validation
 happen in the repository. Downloaded source runs with Scriptable's permissions,
 so reviewed changes and a protected default branch are recommended. Keep private
 endpoints, household locations and credentials outside this public repository.
-The planned Pi service will have a separate deployment process.
+The [Pi server](server/README.md) uses Docker Compose and has a separate
+deployment process; the widget does not query it yet.
 
 See [download, cache and recovery details](docs/github-updates.md).
 
@@ -320,13 +322,35 @@ src/shared/                     Shared date helpers
 src/ui/                         Shared layout and colours
 data/calendar.json              Council collection schedule
 schema/                         Calendar and manifest JSON contracts
-pi/                             Planned service; no server implemented
+server/                         TypeScript package-state server and Docker Compose
 scripts/                        Development validation tools
 tests/                          Calendar, renderer and loader tests
 docs/                           Architecture, updates and data contract
 .github/workflows/              Existing validation and test checks
 AGENTS.md                       Detailed project brief for coding agents
 ```
+
+## Package-state server v1
+
+The household-local service now lives in [`server/`](server/README.md), renamed
+from `pi/`. It follows controller-proxy's local Docker Compose build pattern,
+listens on **9002**, and uses Express with TypeScript running directly on Node 24
+without generated JS. App/Router separation follows guest-bedroom-control/server.
+
+```sh
+docker compose -f server/compose.yaml up --build -d
+```
+
+- `POST /package` with `{"detected":true}` or `{"detected":false}`
+  sets or clears the flag; `Content-Type: application/json` is required.
+- UniFi uses **Custom Content** to POST `{"detected":true}`; HomeKit
+  clears it with the same JSON shape and false. No query-flag mode is provided.
+- `GET /package` returns the flag and last update time. State is in memory and
+  starts false on each restart. There is no health endpoint or Compose health check.
+
+This is an unauthenticated LAN test service. Camera/ML access and widget polling
+are not enabled. Configure the Protect alarm and HomeKit door-open automation
+on your devices; see [deployment, curl examples and checks](server/README.md).
 
 ## Development
 

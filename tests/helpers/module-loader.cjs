@@ -3,10 +3,10 @@ const { readFileSync } = require('node:fs');
 const { resolve, dirname, sep } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-function createModuleLoader({ root, globals = {}, readSource = (path) => readFileSync(path, 'utf8') }) {
+const createModuleLoader = ({ root, globals = {}, readSource = (path) => readFileSync(path, 'utf8') }) => {
   const cache = new Map();
   root = resolve(root);
-  function load(name, parent = root) {
+  const load = (name, parent = root) => {
     let path = resolve(parent, name);
     if (!path.endsWith('.js')) path += '.js';
     if (path !== root && !path.startsWith(root === sep ? root : root + sep)) {
@@ -24,8 +24,8 @@ function createModuleLoader({ root, globals = {}, readSource = (path) => readFil
       throw error;
     }
     return module.exports;
-  }
+  };
   return load;
-}
+};
 
 module.exports = { createModuleLoader };

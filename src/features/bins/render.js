@@ -2,7 +2,7 @@ const { getBinsModel } = importModule('./model.js');
 const { textLine } = importModule('../../ui/layout.js');
 const { theme } = importModule('../../ui/theme.js');
 
-function renderBins(content, { schedule, now, centered = false }) {
+const renderBins = (content, { schedule, now, centered = false }) => {
   const line = (value, size, color, bold = false) => textLine(content, value, size, color, bold, centered);
   const model = getBinsModel({ schedule, now });
   if (!model.available) {
@@ -32,6 +32,6 @@ function renderBins(content, { schedule, now, centered = false }) {
         model.gardenPaused ? theme.warning : theme.status);
     }
   }
-}
+};
 
 module.exports = { renderBins };

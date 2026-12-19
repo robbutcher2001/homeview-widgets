@@ -7,7 +7,7 @@ const STATUS_COLOR = "#9BD09A";
 const WARNING_COLOR = "#FFCA72";
 const TONIGHT_COLOR = "#FF5C5C";
 
-function text(stack, value, size, color, bold) {
+const text = (stack, value, size, color, bold) => {
   // Scriptable ignores text alignment inside stacks. Centre each row with spacers.
   const row = stack.addStack();
   row.addSpacer();
@@ -18,27 +18,27 @@ function text(stack, value, size, color, bold) {
   item.minimumScaleFactor = 0.7;
   row.addSpacer();
   return item;
-}
+};
 
-function localDateKey(date) {
+const localDateKey = (date) => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
-}
+};
 
-function fromDateKey(key) {
+const fromDateKey = (key) => {
   const [year, month, day] = key.split("-").map(Number);
   // Noon avoids timezone jumps and UTC off-by-one errors.
   return new Date(year, month - 1, day, 12, 0, 0);
-}
+};
 
-function putOutDate(collectionKey) {
+const putOutDate = (collectionKey) => {
   const collection = fromDateKey(collectionKey);
   return new Date(collection.getFullYear(), collection.getMonth(), collection.getDate() - 1, 12);
-}
+};
 
-function putOutReminder(today, collectionKey) {
+const putOutReminder = (today, collectionKey) => {
   const putOut = putOutDate(collectionKey);
   // Compare local calendar-day components, not elapsed hours across DST changes.
   const dayNumber = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
@@ -46,7 +46,7 @@ function putOutReminder(today, collectionKey) {
   if (days === 0) return "Tonight";
   if (days === 1) return "Tomorrow night";
   return `in ${days} days`;
-}
+};
 
 module.exports.render = async ({ schedule }) => {
   const widget = new ListWidget();

@@ -11,38 +11,38 @@ const routePath = '/documents/homeview-trains-settings.json';
 const calendarPath = '/documents/homeview-calendar-settings.json';
 const { widgetSettings } = createModuleLoader({ root })('src/config.js');
 
-function harness({ parameter, shortcutParameter, at = '2026-12-04T12:32:00Z', files = new Map(), inApp = false, failRoute,
+const harness = ({ parameter, shortcutParameter, at = '2026-12-04T12:32:00Z', files = new Map(), inApp = false, failRoute,
   events = [{ title: 'Sample event', startDate: new Date('2026-12-04T13:00:00Z'),
-    endDate: new Date('2026-12-04T14:00:00Z') }] } = {}) {
+    endDate: new Date('2026-12-04T14:00:00Z') }] } = {}) => {
   const calls = { symbols: [], reads: [], writes: [], requests: [], calendars: 0, events: [], alerts: 0 };
   const texts = [];
   class Stack {
-    addStack() { return new Stack(); }
-    addSpacer() {}
-    layoutVertically() {}
-    layoutHorizontally() {}
-    centerAlignContent() {}
-    addImage() { return {}; }
-    setPadding() {}
-    addText(value) { texts.push(value); return {}; }
+    addStack = () => { return new Stack(); };
+    addSpacer = () => {};
+    layoutVertically = () => {};
+    layoutHorizontally = () => {};
+    centerAlignContent = () => {};
+    addImage = () => { return {}; };
+    setPadding = () => {};
+    addText = (value) => { texts.push(value); return {}; };
   }
   const load = createModuleLoader({ root, globals: {
     args: { widgetParameter: parameter, shortcutParameter }, config: { runsInApp: inApp, runsInWidget: !inApp },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [at])); }
-      static now() { return Date.parse(at); }
+      static now = () => { return Date.parse(at); };
     },
     FileManager: { local: () => ({
       documentsDirectory: () => '/documents', joinPath: posix.join,
-      readString(path) { calls.reads.push(path); if (!files.has(path)) throw new Error('No settings'); return files.get(path); },
-      writeString(path, text) { calls.writes.push(path); files.set(path, text); },
+      readString: (path) => { calls.reads.push(path); if (!files.has(path)) throw new Error('No settings'); return files.get(path); },
+      writeString: (path, text) => { calls.writes.push(path); files.set(path, text); },
     }) },
-    Calendar: { async forEvents() { calls.calendars++; return [{ identifier: 'test-calendar' }]; } },
-    CalendarEvent: { async between(from, through, calendars) { calls.events.push(calendars); return events; } },
+    Calendar: { forEvents: async () => { calls.calendars++; return [{ identifier: 'test-calendar' }]; } },
+    CalendarEvent: { between: async (from, through, calendars) => { calls.events.push(calendars); return events; } },
     Alert: class { constructor() { calls.alerts++; throw new Error('Unexpected selection UI'); } },
     Request: class {
       constructor(url) { this.url = url; this.response = { statusCode: 200 }; }
-      async loadString() {
+      loadString = async () => {
         const body = JSON.parse(this.body);
         calls.requests.push({ url: this.url, body });
         if (body.origin.crs === failRoute) throw new Error('Offline');
@@ -52,14 +52,14 @@ function harness({ parameter, shortcutParameter, at = '2026-12-04T12:32:00Z', fi
           journey.destination.crsCode = body.destination.crs;
         }
         return JSON.stringify(data);
-      }
+      };
     },
     Size: class { constructor(width, height) { this.width = width; this.height = height; } },
-    SFSymbol: { named(name) { calls.symbols.push(name); return { image: {}, applyFont() {} }; } },
-    ListWidget: Stack, Color: class {}, Font: { systemFont() {}, boldSystemFont() {} }, console: { warn() {} },
+    SFSymbol: { named: (name) => { calls.symbols.push(name); return { image: {}, applyFont: () => {} }; } },
+    ListWidget: Stack, Color: class {}, Font: { systemFont: () => {}, boldSystemFont: () => {} }, console: { warn: () => {} },
   } });
   return { load, files, calls, texts };
-}
+};
 
 test('pipe parameters select only the two supported views and normalize whitespace/codes', () => {
   assert.equal(widgetSettings(' household ').view, 'household');

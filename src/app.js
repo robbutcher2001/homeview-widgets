@@ -5,7 +5,7 @@ const household = importModule('./views/household.js');
 const { createWidget, textLine } = importModule('./ui/layout.js');
 const { theme } = importModule('./ui/theme.js');
 
-async function render({ schedule }) {
+const render = async ({ schedule }) => {
   let parameter = typeof args === 'undefined' ? undefined : args.widgetParameter;
   if ((parameter === undefined || parameter === null || parameter === '') &&
       typeof config !== 'undefined' && config.runsInApp === true && typeof args !== 'undefined') {
@@ -24,6 +24,6 @@ async function render({ schedule }) {
   }
   if (settings.view === 'household') return household.render({ schedule });
   return calendarTrains.render({ routeParameter: settings.routeParameter });
-}
+};
 
 module.exports = { render };

@@ -18,9 +18,9 @@ const event = (start, end, title = 'Sample event', isAllDay = false) => ({
 });
 const future = event('2026-12-09T14:00:00Z', '2026-12-09T15:00:00Z');
 
-function harness({ inApp = false, configured = true, at = now.toISOString(), files = new Map(),
+const harness = ({ inApp = false, configured = true, at = now.toISOString(), files = new Map(),
   calendars = [privateCalendar, selected], events = [future], selection = 0,
-  failList = false, failEvents = false, failSave = false, session = {} } = {}) {
+  failList = false, failEvents = false, failSave = false, session = {} } = {}) => {
   if (configured && !files.has(settingsPath)) {
     files.set(settingsPath, JSON.stringify({ schema_version: 1, calendarId: selected.identifier }));
   }
@@ -29,47 +29,47 @@ function harness({ inApp = false, configured = true, at = now.toISOString(), fil
   const texts = [];
   const nodes = [];
   class Stack {
-    addStack() { return this; }
-    addSpacer() {}
-    layoutVertically() {}
-    layoutHorizontally() {}
-    centerAlignContent() {}
-    addImage() { return {}; }
-    setPadding() {}
-    addText(text) { texts.push(text); const node = {}; nodes.push(node); return node; }
+    addStack = () => { return this; };
+    addSpacer = () => {};
+    layoutVertically = () => {};
+    layoutHorizontally = () => {};
+    centerAlignContent = () => {};
+    addImage = () => { return {}; };
+    setPadding = () => {};
+    addText = (text) => { texts.push(text); const node = {}; nodes.push(node); return node; };
   }
   const load = createModuleLoader({ root, globals: {
     globalThis: session, args: { widgetParameter: 'calendar-trains' },
     config: { runsInApp: inApp, runsInWidget: !inApp },
     FileManager: { local: () => ({
       documentsDirectory: () => '/documents', joinPath: posix.join,
-      readString(path) { if (!files.has(path)) throw new Error('No settings'); return files.get(path); },
-      writeString(path, text) { if (failSave) throw new Error('Disk full'); files.set(path, text); },
+      readString: (path) => { if (!files.has(path)) throw new Error('No settings'); return files.get(path); },
+      writeString: (path, text) => { if (failSave) throw new Error('Disk full'); files.set(path, text); },
     }) },
-    Calendar: { async forEvents() { calls.lists++; if (failList) throw new Error('Permission denied'); return calendars; } },
-    CalendarEvent: { async between(from, through, calendars) {
+    Calendar: { forEvents: async () => { calls.lists++; if (failList) throw new Error('Permission denied'); return calendars; } },
+    CalendarEvent: { between: async (from, through, calendars) => {
       calls.queries.push({ from, through, calendars });
       if (failEvents) throw new Error('Private fixture detail');
       return events;
     } },
     Alert: class {
       constructor() { this.actions = []; calls.pickers.push(this); }
-      addAction(title) { this.actions.push(title); }
-      addCancelAction(title) { this.cancelTitle = title; }
-      async presentSheet() { return selection; }
+      addAction = (title) => { this.actions.push(title); };
+      addCancelAction = (title) => { this.cancelTitle = title; };
+      presentSheet = async () => { return selection; };
     },
     Request: class { constructor() { calls.requests++; throw new Error('Unexpected request'); } },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [timestamp])); }
-      static now() { return timestamp; }
+      static now = () => { return timestamp; };
     },
     Size: class { constructor(width, height) { this.width = width; this.height = height; } },
-    SFSymbol: { named() { return { image: {}, applyFont() {} }; } },
-    ListWidget: Stack, Color: class {}, Font: { systemFont() {}, boldSystemFont() {} },
-    console: { warn(value) { calls.warnings.push(value); } },
+    SFSymbol: { named: () => { return { image: {}, applyFont: () => {} }; } },
+    ListWidget: Stack, Color: class {}, Font: { systemFont: () => {}, boldSystemFont: () => {} },
+    console: { warn: (value) => { calls.warnings.push(value); } },
   } });
-  return { load, files, calls, texts, nodes, advance(ms) { timestamp += ms; } };
-}
+  return { load, files, calls, texts, nodes, advance: (ms) => { timestamp += ms; } };
+};
 
 test('next event selection ignores expired/malformed entries and sorts upcoming dates', () => {
   const model = nextCalendarEvents([

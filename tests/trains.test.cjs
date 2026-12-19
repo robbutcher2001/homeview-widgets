@@ -13,50 +13,50 @@ const route = { origin: 'AAA', destination: 'BBB' };
 const parameter = 'AAA,BBB';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-function harness({ at = '2026-12-04T12:32:00Z', files = new Map(), data = response,
-  status = 200, offline = false, diskFailure = false, routeParameter = 'calendar-trains|AAA,BBB' } = {}) {
+const harness = ({ at = '2026-12-04T12:32:00Z', files = new Map(), data = response,
+  status = 200, offline = false, diskFailure = false, routeParameter = 'calendar-trains|AAA,BBB' } = {}) => {
   let timestamp = Date.parse(at);
   const requests = [];
   const texts = [];
   const nodes = [];
   class Stack {
-    addStack() { return new Stack(); }
-    addSpacer() {}
-    layoutVertically() {}
-    layoutHorizontally() {}
-    centerAlignContent() {}
-    addImage() { return {}; }
-    setPadding() {}
-    addText(value) { texts.push(value); const node = {}; nodes.push(node); return node; }
+    addStack = () => { return new Stack(); };
+    addSpacer = () => {};
+    layoutVertically = () => {};
+    layoutHorizontally = () => {};
+    centerAlignContent = () => {};
+    addImage = () => { return {}; };
+    setPadding = () => {};
+    addText = (value) => { texts.push(value); const node = {}; nodes.push(node); return node; };
   }
   const load = createModuleLoader({ root, globals: {
     args: { widgetParameter: routeParameter },
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [timestamp])); }
-      static now() { return timestamp; }
+      static now = () => { return timestamp; };
     },
     FileManager: { local: () => ({
       documentsDirectory: () => '/documents', joinPath: posix.join,
-      readString(path) { if (!files.has(path)) throw new Error('No cache'); return files.get(path); },
-      writeString(path, text) { if (diskFailure) throw new Error('Disk full'); files.set(path, text); },
+      readString: (path) => { if (!files.has(path)) throw new Error('No cache'); return files.get(path); },
+      writeString: (path, text) => { if (diskFailure) throw new Error('Disk full'); files.set(path, text); },
     }) },
     Request: class {
       constructor(url) { this.url = url; this.response = { statusCode: status }; }
-      async loadString() {
+      loadString = async () => {
         requests.push({ url: this.url, method: this.method, headers: this.headers, body: JSON.parse(this.body) });
         if (offline) throw new Error('Offline');
         return typeof data === 'string' ? data : JSON.stringify(data);
-      }
+      };
     },
     ListWidget: Stack,
     Color: class { constructor(hex) { this.hex = hex; } },
     Size: class { constructor(width, height) { this.width = width; this.height = height; } },
-    SFSymbol: { named() { return { image: {}, applyFont() {} }; } },
-    Font: { systemFont() {}, boldSystemFont() {} },
-    console: { warn() {} },
+    SFSymbol: { named: () => { return { image: {}, applyFont: () => {} }; } },
+    Font: { systemFont: () => {}, boldSystemFont: () => {} },
+    console: { warn: () => {} },
   } });
-  return { load, files, requests, texts, nodes, advance(ms) { timestamp += ms; } };
-}
+  return { load, files, requests, texts, nodes, advance: (ms) => { timestamp += ms; } };
+};
 
 test('synthetic NRE response skips a departed train and keeps the next cancellation visible', () => {
   const train = model.nextTrain(response, new Date('2026-12-04T12:32:00Z'), route);

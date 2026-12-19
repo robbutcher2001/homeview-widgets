@@ -45,7 +45,9 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
 - `src/features/calendar/` uses native iOS calendar access, a private on-device
   selection covering shared/native event calendars and subscribed feeds, a pure next-two-events model with a seven-day lookahead and a compact section. It has no external
   feed request and does not persist or log event contents.
-- `pi/` reserves the future private service boundary, with no server implemented.
+- `server/` (renamed from `pi/`) contains the TypeScript package webhook/state
+  Express server, HTTP tests and Docker Compose deployment on port 9002. It is independent
+  of widget downloads and is not yet queried by the widget.
 
 ## No build step
 
@@ -109,8 +111,8 @@ solar/weather provider and private location configuration remains future work.
 
 This display policy is not active. Calendar + trains shows up to two events above up to two route/status blocks,
 with a 20-point section gap and no divider. Household retains the
-weekly bin countdown. Package state, clearance,
-freshness, Pi connectivity and drying calculations remain future work. Preserve
+weekly bin countdown. A package-state server is available for webhook testing;
+widget polling/display, freshness and drying calculations remain future work. Preserve
 holiday uncertainty and expired-calendar fallbacks in the new bin presentation.
 
 Keep per-view composition and feature visibility in the app layer. Keep provider
@@ -118,12 +120,26 @@ logic and pure models independent of native UI where practical. Widget source
 modules remain in the manifest and update together. There is no extra backend,
 code build, generated artifact or second source tree for the split.
 
-The proposed Pi service can receive package events and normalize train/weather
-responses with separate freshness timestamps. Credentials, private endpoints and
-household location belong in private settings, never this public repository.
-Server deployment is a separate concern; the widget updater cannot deploy a Pi
-process. No Pi dependency is enabled; the temporary NRE provider calls the public
-journey-planner endpoint directly with station codes and the current request time.
+The Pi server under `server/` now accepts package state on port 9002:
+`POST /package` accepts a JSON Boolean `detected`. UniFi uses Custom
+Content to send true; HomeKit sends false through the same endpoint. Every POST
+requires a valid JSON object and application/json. There is no URL-flag mode,
+raw-body route, health endpoint or Compose health check. `GET /package` returns
+the current flag and last update time. The user configures the detection and
+front-door automations on their devices.
+This is a no-ML, unauthenticated LAN test service with in-memory state, reset to
+false on restart. It has no outbound requests, camera access or controller login.
+
+It follows controller-proxy's local Docker Compose build pattern and runs native
+TypeScript on Node 24 without generated JS. Express app/Router separation
+follows guest-bedroom-control/server, with one Express JSON parser and a shared
+JSON error handler; runtime dependencies are installed inside the image. Deployment is separate from widget
+updates; the widget updater cannot deploy or restart this process. The widget
+has no server dependency yet. Package polling/display, authentication,
+persistence and future train/weather endpoints remain separate work. Credentials,
+private endpoints and household location stay outside public repository files.
+The temporary NRE provider continues to call its public endpoint directly.
+See [server setup and API examples](../server/README.md).
 
 Train requests run from 06:00 inclusive until 22:00 exclusive in the phone's
 local timezone, including manual app runs. Outside those hours the provider

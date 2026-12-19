@@ -1,4 +1,4 @@
-name: Validate bin collection schedule
+name: Validate widgets and server
 on:
   pull_request:
     paths:
@@ -9,6 +9,7 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'scriptable/**'
+      - 'server/**'
       - '.github/workflows/validate-schedule.yml'
   push:
     branches: [main]
@@ -20,6 +21,7 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'scriptable/**'
+      - 'server/**'
       - '.github/workflows/validate-schedule.yml'
   workflow_dispatch:
 jobs:
@@ -40,3 +42,18 @@ jobs:
       - run: node --test tests/*.test.cjs
         env:
           TZ: Europe/London
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test

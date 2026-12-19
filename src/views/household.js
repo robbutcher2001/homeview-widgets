@@ -1,7 +1,7 @@
 const { renderBins } = importModule('../features/bins/render.js');
 const { createWidget, iconAbove } = importModule('../ui/layout.js');
 
-async function render({ schedule }) {
+const render = async ({ schedule }) => {
   const now = new Date();
   const widget = createWidget();
   widget.addSpacer();
@@ -15,6 +15,6 @@ async function render({ schedule }) {
   // Only local bin dates can change in this view today; no train polling needed.
   widget.refreshAfterDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return widget;
-}
+};
 
 module.exports = { render };

@@ -7,3 +7,7 @@ node_modules/
 homeview-trains-settings.json
 homeview-trains-cache.json
 homeview-calendar-settings.json
+.env
+.env.*
+!.env.example
+server/npm-debug.log*
