@@ -31,19 +31,22 @@ Every standalone Household example uses a 24-point icon above horizontally
 centred text, with a 10-point gap and normal horizontal padding. This applies
 to packages, drying, bins and the quiet fallback. Count status items, not their
 wrapped text lines. “Tomorrow” and “night” are separate centred rows. The live
-Household view currently implements bins only; package/drying providers and
-renderers are still planned. Long titles and device fit remain to review.
+Household view implements package polling/takeover and the existing bins. A
+package lookup failure shares a compact warning alongside bins. Drying is still
+planned. Long titles and device fit remain to review.
 
 ## Runtime restored
 
 The static Scriptable display code has been removed. `src/app.js` now routes
-real data to selectable Calendar + trains or bins-only Household views. The
+real data to selectable Calendar + trains or package/bins Household views. The
 combined composition is removed. Explicit pipe-delimited parameters are required;
 old route-only, JSON and empty parameters show setup. See the
 [view setup instructions](../README.md#select-each-widgets-view).
 There is no static renderer, duplicate `src/live.js` or preview parameter mode.
 Two-event/seven-day calendar formatting and two-route/two-line trains are
-implemented with left-aligned text and leading icons. Thursday 08:00 visibility, package alerts
+implemented with left-aligned text and leading icons. Package takeover is
+implemented using the fixed Pi URL in the package provider and the bare
+`household` parameter, with best-effort five-minute refresh requests, 24/7. Thursday 08:00 visibility
 and drying advice remain to implement. The design decisions live in
 [design.md](design.md) for the next implementation.
 
@@ -70,6 +73,7 @@ The quiet-state message is the user's suggested working copy; it also covers
 late afternoon after the cutoff when no bins/package apply.
 
 Solar/weather provider choice, private location configuration, unavailable-data
-handling, package clearance/freshness, actual layout sizing, iPhone readability
+handling, persistent package state, actual layout sizing, iPhone readability
 and HomeView compatibility remain open. These rules are documented for future
-implementation; the selectable views still use their existing feature renderers.
+implementation. Package set/clear uses the Pi's authoritative flag, with an
+explicit unavailable warning instead of stale state when a lookup fails.

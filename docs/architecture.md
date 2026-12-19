@@ -8,8 +8,9 @@ See [the working design](design.md) and [two-widget SVG mockup](layout-preview.m
 and delegates to `src/views/calendar-trains.js` or `src/views/household.js`.
 There is no combined composition or default view. The two views use the existing
 feature renderers with left-aligned text and leading feature icons.
-Household is currently bins-only; packages,
-drying and the new Thursday 08:00 visibility rule remain to implement.
+Household polls its fixed Pi endpoint and supports a 24/7 package takeover,
+otherwise the existing bin countdown. Drying and the new Thursday
+08:00 bin visibility rule remain to implement.
 
 ## Source layout
 
@@ -19,14 +20,17 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
   routes). Explicit view selection is required;
   empty, route-only, JSON and retired parameters return setup without provider
   access. View selection is never stored in a shared settings file.
+  Household accepts only the bare view name, with no endpoint parameter.
 - `src/views/calendar-trains.js` loads only trains and calendar events. Its refresh
   requests retain the train window and can advance to an event start/end.
   Compact icons use 12-point columns and 4-point gaps, aligned with the first line.
   This view requests zero left widget padding; top/bottom remain 8 and right 10.
   Standalone Household keeps the default 10-point horizontal padding; future
   shared Household follows the same zero-left-padding compact rule.
-- `src/views/household.js` renders only the existing bins and requests local
-  midnight. It never calls NRE, Calendar/CalendarEvent or their settings providers.
+- `src/views/household.js` loads package state, showing only the parcel alert
+  on true, bins on false, and a compact unavailable warning beside bins on
+  failure. It requests a refresh in five minutes or at local midnight if sooner,
+  24/7. It never calls NRE, Calendar/CalendarEvent or their settings.
 - `src/features/bins/model.js` selects explicit Friday entries and derives Thursday
   reminders without Scriptable UI globals or network access.
 - `src/features/bins/render.js` draws bin details without the old title, defaulting to left alignment; the Household view
@@ -40,14 +44,19 @@ drying and the new Thursday 08:00 visibility rule remain to implement.
   local calendar-day helpers.
 - `src/features/trains/` isolates private on-device route configuration, a pure
   journey selector, a temporary direct NRE provider with a shared 15-minute cache,
-  and two-line train entries (one departure for each of up to two routes). This provider can later move to the Pi. `packages/` and
-  `drying/` reserve future feature boundaries.
+  and two-line train entries (one departure for each of up to two routes). This provider can later move to the Pi.
+- `src/features/packages/` owns the fixed Pi endpoint, response validation,
+  a read-only GET provider and the alert/unavailable renderer. The user requested
+  the hardcoded provider constant for easier HomeView setup. No package settings
+  or state are persisted. Cached/candidate renders share one
+  lookup per endpoint per execution; the next run always reads fresh state.
+  `drying/` reserves its future feature boundary.
 - `src/features/calendar/` uses native iOS calendar access, a private on-device
   selection covering shared/native event calendars and subscribed feeds, a pure next-two-events model with a seven-day lookahead and a compact section. It has no external
   feed request and does not persist or log event contents.
 - `server/` (renamed from `pi/`) contains the TypeScript package webhook/state
   Express server, HTTP tests and Docker Compose deployment on port 9002. It is independent
-  of widget downloads and is not yet queried by the widget.
+  of widget downloads. Household queries it using the fixed provider URL.
 
 ## No build step
 
@@ -91,8 +100,8 @@ and public council calendar as part of its source release.
 
 Two-event calendar formatting and two-route/two-line trains are implemented.
 Leading calendar/train/bin icons and left-aligned text are also implemented.
-Next, implement
-Household visibility and the package/solar/weather integrations. The intended
+Package polling and 24/7 priority switching are implemented. Next, implement
+Thursday-only bin visibility and the solar/weather integration. The remaining
 policy below is not enabled by the entry-point split.
 
 | Situation | Calendar + trains | Household design |
@@ -109,10 +118,11 @@ using local, date-appropriate solar times. Hide drying at the cutoff itself;
 are eligible at any hour. The quiet-state message is working copy. Choosing a
 solar/weather provider and private location configuration remains future work.
 
-This display policy is not active. Calendar + trains shows up to two events above up to two route/status blocks,
+Only package priority is active from this display policy. Calendar + trains shows up to two events above up to two route/status blocks,
 with a 20-point section gap and no divider. Household retains the
-weekly bin countdown. A package-state server is available for webhook testing;
-widget polling/display, freshness and drying calculations remain future work. Preserve
+weekly bin countdown when there is no package. Failed package lookups show an
+explicit unknown-state warning alongside bins rather than reusing old flags.
+Drying calculations remain future work. Preserve
 holiday uncertainty and expired-calendar fallbacks in the new bin presentation.
 
 Keep per-view composition and feature visibility in the app layer. Keep provider
@@ -135,9 +145,11 @@ TypeScript on Node 24 without generated JS. Express app/Router separation
 follows guest-bedroom-control/server, with one Express JSON parser and a shared
 JSON error handler; runtime dependencies are installed inside the image. Deployment is separate from widget
 updates; the widget updater cannot deploy or restart this process. The widget
-has no server dependency yet. Package polling/display, authentication,
-persistence and future train/weather endpoints remain separate work. Credentials,
-private endpoints and household location stay outside public repository files.
+reads `GET /package` only and never clears state. The server's last webhook time
+is not an expiry: a true flag remains active until a clear POST or server restart.
+Authentication, persistence and future train/weather endpoints remain separate
+work. Credentials, train routes and household location stay private. The fixed
+package URL is explicitly authorized in source.
 The temporary NRE provider continues to call its public endpoint directly.
 See [server setup and API examples](../server/README.md).
 
