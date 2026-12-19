@@ -295,3 +295,19 @@ update-time footer were removed after the successful rendering test.
 - No combined-view configuration file exists. Shared private route/calendar settings remain valid feature settings. Host Widget Parameters must be changed on the device. Old source release folders/backups may contain retired code; the new manifest never imports them. For strict on-device source removal, clear the shared source cache once and redownload online, retaining the separate private settings. Do not automatically delete recovery releases while staging a candidate.
 - Treat the uploaded calendar PDF as the authoritative source for **what it actually states**, and be transparent about uncertainty and holiday exceptions; do not silently replace it with assumed patterns.
 - If a design or functionality change conflicts with an item above, explain the trade-off and update this brief after explicit agreement.
+
+## Temporary package webhook diagnostics
+
+On 19 December 2026 the user authorized Docker-log diagnostics for UniFi's
+Test Alarm. `WEBHOOK_DEBUG=1` enables a single stdout JSON entry after each
+completed `POST /package`, including parser rejections. Compose temporarily
+defaults this flag to 1; override with `WEBHOOK_DEBUG=0` and recreate the service
+to disable it. Direct Node runs default to quiet. GET polling is never logged.
+
+Log receipt time, method, content type, HTTP status and a bounded body shape
+(field names/types, two object levels, 12 fields each). Small JSON objects encoded
+in strings may be described by shape to identify Custom Content wrapping.
+Do not log raw alarm bodies or scalar values, authorization/cookie headers,
+request URLs or client addresses. This is server-only diagnostics; no widget
+logging or persistent diagnostic files. JSON parsing, Boolean validation and
+state mutation remain unchanged until an actual request establishes the issue.
