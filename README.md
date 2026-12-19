@@ -353,7 +353,9 @@ docker compose -f server/compose.yaml up --build -d
 - `POST /package` with `{"detected":true}` or `{"detected":false}`
   sets or clears the flag; `Content-Type: application/json` is required.
 - UniFi uses **Custom Content** to POST `{"detected":true}`; HomeKit
-  clears it with the same JSON shape and false. No query-flag mode is provided.
+  clears it with the same JSON shape and false. Protect supplies the JSON header
+  automatically and wraps Custom Content as a JSON string in `text`; the server
+  decodes that wrapper. No query-flag mode is provided.
 - `GET /package` returns the flag and last update time. State is in memory and
   starts false on each restart. There is no health endpoint or Compose health check.
 

@@ -132,13 +132,18 @@ code build, generated artifact or second source tree for the split.
 
 The Pi server under `server/` now accepts package state on port 9002:
 `POST /package` accepts a JSON Boolean `detected`. UniFi uses Custom
-Content to send true; HomeKit sends false through the same endpoint. Every POST
+Content to send true, automatically supplying the JSON header and an envelope
+with JSON-encoded `text`. The server decodes that field once; alarm metadata is
+ignored. HomeKit sends false directly through the same endpoint. Every POST
 requires a valid JSON object and application/json. There is no URL-flag mode,
 raw-body route, health endpoint or Compose health check. `GET /package` returns
 the current flag and last update time. The user configures the detection and
 front-door automations on their devices.
 This is a no-ML, unauthenticated LAN test service with in-memory state, reset to
 false on restart. It has no outbound requests, camera access or controller login.
+Malformed wrappers and non-Boolean values leave state unchanged. A top-level
+`detected` takes precedence over wrapped content. Temporary webhook diagnostics
+have been removed following the observed UniFi Test Alarm request.
 
 It follows controller-proxy's local Docker Compose build pattern and runs native
 TypeScript on Node 24 without generated JS. Express app/Router separation

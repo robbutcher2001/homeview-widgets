@@ -56,16 +56,27 @@ Webhook action and configure:
 - **Delivery method:** POST
 - **Content:** Custom Content
 - **Custom JSON body:** `{"detected":true}`
-- **Header:** `Content-Type: application/json`
 
-This uses the Custom Content option shown in the user's Protect interface,
-rather than sending its Default Content alarm payload. HomeKit sends
-`{"detected":false}` to the same endpoint to clear the flag.
+Protect supplies `Content-Type: application/json` automatically and wraps
+Custom Content as a JSON string in `text`. The observed request shape is:
+
+```json
+{"alarm_id":"example-alarm","text":"{\"detected\":true}"}
+```
+
+The alarm identifier above is fictional. The server decodes `text` once, ignores
+alarm metadata and applies the same Boolean validation as a direct request.
+Keep `{"detected":true}` in Protect's Custom Content field. HomeKit continues
+to send `{"detected":false}` directly to the same endpoint to clear the flag.
 
 Every POST requires `Content-Type: application/json` and a valid JSON object
-containing the Boolean `detected`, with a 64 KiB body limit. Strings
-such as `"false"` are rejected. A GET never changes state. There is no URL-flag
-mode or raw-body parser.
+with a 64 KiB body limit. Boolean `detected` can be supplied directly or inside
+the JSON-encoded `text` object. If top-level `detected` exists, it takes
+precedence and must be valid; invalid direct values never fall back to `text`.
+Malformed, recursively wrapped or non-object content and strings such as
+`"false"` are rejected without changing state. A GET never changes state.
+There is no URL-flag mode or raw-body parser. The temporary webhook diagnostics
+have been removed; alarm bodies are not logged.
 
 ## Read the state
 
@@ -115,8 +126,9 @@ explicitly uses 9002. TypeScript and Node/Express type definitions are developme
 dependencies. Express is the runtime dependency. The app follows guest-bedroom-control/server's
 Express + Router structure: `src/index.ts` starts listening, `src/app.ts` configures
 shared middleware and error handling, and `src/routes.ts` owns the routes and state.
-A single `router.use(express.json({ limit: '64kb' }))` handles JSON parsing.
-The handler validates the `detected` Boolean. Only the flag and update
+A single `router.use(express.json({ limit: '64kb' }))` handles HTTP JSON parsing.
+The route decodes UniFi's `text` JSON once when there is no top-level `detected`,
+then validates the Boolean. Only the flag and update
 time are retained; request bodies are not logged.
 Node's [native TypeScript support](https://nodejs.org/download/release/v24.15.0/docs/api/typescript.html)
 strips types; `npm run check` performs the separate type check without emitting

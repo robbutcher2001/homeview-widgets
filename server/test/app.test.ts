@@ -37,6 +37,43 @@ test('JSON POST sets and clears the same state; GET is uncached and timestamps u
   }
 });
 
+test('UniFi alarm envelopes decode text once and share state with direct HomeKit updates', async t => {
+  const app = await start(t);
+  for (const detected of [true, false]) {
+    const response = await app.post({ alarm_id: 'synthetic-alarm', text: JSON.stringify({ detected }) });
+    assert.equal(response.status, 200);
+    const state = await response.json();
+    assert.equal(state.detected, detected);
+    assert.ok(Number.isFinite(Date.parse(state.updatedAt)));
+    assert.deepEqual(await (await app.get()).json(), state);
+    const direct = await app.post({ detected: !detected });
+    assert.equal(direct.status, 200);
+    assert.equal((await (await app.get()).json()).detected, !detected);
+  }
+});
+
+test('invalid wrapped payloads return 400 without changing the last state or timestamp', async t => {
+  const app = await start(t);
+  const state = await (await app.post({ detected: true })).json();
+  for (const text of [undefined, null, true, 42, {}, [], '', '{bad', 'null', 'false', '[]', '{}',
+    '{"detected":"false"}', '{"detected":0}', '{"detected":null}',
+    JSON.stringify(JSON.stringify({ detected: false })), JSON.stringify({ text: '{"detected":false}' })]) {
+    const response = await app.post({ alarm_id: 'synthetic-alarm', text });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await (await app.get()).json(), state);
+  }
+});
+
+test('explicit top-level detected takes precedence and invalid direct values never use wrapped values', async t => {
+  const app = await start(t);
+  const direct = await app.post({ detected: false, text: '{"detected":true}' });
+  assert.equal(direct.status, 200);
+  const state = await direct.json();
+  assert.equal(state.detected, false);
+  assert.equal((await app.post({ detected: 'false', text: '{"detected":true}' })).status, 400);
+  assert.deepEqual(await (await app.get()).json(), state);
+});
+
 test('state changes require the JSON boolean and query strings cannot override it', async t => {
   const app = await start(t);
   for (const body of [{}, { alarm: { name: 'Synthetic package alarm' } }]) {
