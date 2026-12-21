@@ -44,7 +44,7 @@ drying advice remain to implement.
 | Bins | Thursday 08:00–23:59 in Household, alongside eligible drying advice | Current live countdown active; new visibility rule planned |
 | Packages | A 24/7 “Package outside!” alert occupying Household when detected | Pi polling and takeover implemented; device refresh/layout checks pending |
 | Trains | Next train for each of up to two private routes, with explicit status | Direct NRE test active; Pi migration planned |
-| Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Planned; weather integration not connected |
+| Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Pi weather test endpoint implemented; advice and widget display planned |
 | Calendar events | Up to two events through seven days ahead from one on-device calendar | Native-calendar section; device selection/permission/layout test pending |
 
 The user confirmed iPhone Home Screen rendering on 4 December 2026. A HomeView
@@ -363,6 +363,13 @@ This is an unauthenticated LAN test service. Configure the Protect alarm and
 HomeKit door-open automation on your devices; see [deployment, curl examples
 and checks](server/README.md). The widget only reads the flag; it never clears it
 or fetches camera footage.
+
+Weather configuration for the next feature is defined under
+[`server/.env.example`](server/.env.example). Keep the real Met Office key and
+forecast coordinates in `server/.env` on the Pi. `GET /drying` tests the Global
+Spot connection and returns a compact hourly forecast, cached for 30 minutes
+on demand. Background polling, drying calculations and widget integration remain
+planned. See [weather setup and connection test](server/README.md#private-weather-configuration).
 
 ### Enable package alerts in Household
 
