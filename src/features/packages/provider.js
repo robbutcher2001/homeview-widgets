@@ -1,7 +1,7 @@
 const { packageState } = importModule('./model.js');
+const { PI_BASE_URL } = importModule('../../shared/config.js');
 
-// Household uses this fixed Pi endpoint; change it here if the server moves.
-const ENDPOINT = 'http://192.168.1.250:9002/package';
+const ENDPOINT = `${PI_BASE_URL}/package`;
 
 const requestPackage = async (endpoint) => {
   try {

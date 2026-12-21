@@ -2,7 +2,7 @@
 
 A small Express + TypeScript HTTP server for the Pi, listening on **9002**. UniFi Protect
 Alarm Manager sets a package flag; a HomeKit door-open automation can clear it.
-It also offers a small Met Office forecast test through `GET /drying` when
+It also returns Met Office-based drying advice through `GET /drying` when
 private weather settings are supplied. No ML model, camera access or controller
 login is used.
 Household polls this service at the fixed URL in its package provider; see [widget setup](../README.md#enable-package-alerts-in-household).
@@ -39,10 +39,11 @@ GitHub updater only updates widget source; it does not deploy this server.
 ## Private weather configuration
 
 The selected weather provider is Met Office DataHub **Global Spot hourly**.
-The eventual Pi poller will fetch forecasts every **30 minutes** (48 scheduled
-requests/day), cache the data and calculate drying advice. For now, `GET /drying`
-fetches a compact weather sample on demand, with a 30-minute in-memory cache.
-Background polling, drying calculations and the widget display remain to implement.
+The Pi fetches at startup only within the drying window, then every **30 minutes**
+while active. It pauses from **sunset minus one hour until sunrise**, including
+for manual GETs, and schedules a fresh fetch at sunrise. It retains the hourly
+forecast in memory and recalculates drying advice on each GET. Household reads the compact status only.
+See [the rules and response contract](../docs/drying.md).
 
 Create or edit `server/.env` on the Pi, using [`.env.example`](.env.example)
 as the template. Paste the API key directly from your private editor into that
@@ -71,8 +72,9 @@ After changing values, recreate the service with the normal `up --build -d`
 command. Direct Node runs do not load this file automatically.
 
 The 30-minute weather interval is separate from the widget's five-minute Pi
-polling and Bootstrap's daily GitHub source checks. No forecast is requested
-until the first `GET /drying`.
+polling and Bootstrap's daily GitHub source checks. Background polling continues
+during the solar window even if no widget is requesting advice; outside that
+window it sleeps until sunrise. Signal-based shutdown stops the timer.
 
 ## Test the weather connection
 
@@ -82,8 +84,11 @@ After setting the private key and coordinates and redeploying, request:
 curl http://YOUR-PI:9002/drying
 ```
 
-A successful response contains the next hourly forecast available at fetch time,
-not a weather observation or drying recommendation. Example values below are synthetic:
+A successful response retains a compact upcoming hourly forecast for connection
+checks and adds the `drying` advice object described in [the API contract](../docs/drying.md#get-drying-contract).
+The weather-only fields are illustrated below with synthetic daytime values.
+During quiet hours the forecast time/values are null; after an overnight cold
+start the location and fetch time are also null until the first daytime fetch:
 
 ```json
 {
@@ -106,16 +111,19 @@ nearest forecast site, which may have a neighbouring place name rather than the
 exact location you entered; see the [Met Office location FAQ](https://datahub.metoffice.gov.uk/support/faqs).
 This helps check the forecast area without exposing the configured coordinates.
 The key and coordinates are neither returned nor logged. `WEATHER_TIMEZONE` is
-reserved for future solar/drying rules; this test returns UTC timestamps.
+used for the solar day and advice clock; all API timestamps are UTC.
 
-Both successes and failures are cached for 30 minutes, and concurrent requests
-share one upstream fetch. This is demand-driven: without a GET there are no
-weather requests. Restarting clears the cache; after correcting configuration
+During the active solar window, successes and failures wait until the next
+30-minute attempt, and
+concurrent requests share one upstream fetch. Advice and solar boundaries are
+recomputed from the clock on every GET. Restarting clears the cache; after correcting configuration
 or a subscription issue, recreate/restart the service to retry immediately.
 The upstream timeout is five seconds. Missing/invalid settings return 503;
 upstream/network/invalid-forecast failures return 502. HTTP failures also include
 `upstreamStatus`, so a 401 or 429 can be distinguished without exposing provider
-response bodies. Unavailable weather never prevents package reads or updates.
+response bodies. Errors also include an unavailable drying state, or the solar-only
+quiet state outside the drying window. Failed refreshes never reuse positive advice.
+Unavailable weather never prevents package reads or updates.
 Only GET is supported; responses are `Cache-Control: no-store` for clients.
 
 ## Set or clear the flag
@@ -214,7 +222,7 @@ npm start
 
 `npm run dev` restarts on edits. Local `APP_PORT` can override 9002; Compose
 explicitly uses 9002. TypeScript and Node/Express type definitions are development-only
-dependencies. Express is the runtime dependency. The app follows guest-bedroom-control/server's
+dependencies. Express and SunCalc are the runtime dependencies. The app follows guest-bedroom-control/server's
 Express + Router structure: `src/index.ts` starts listening, `src/app.ts` configures
 shared middleware and error handling, and `src/routes.ts` owns the routes and state.
 A single `router.use(express.json({ limit: '64kb' }))` handles HTTP JSON parsing.

@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const { resolve, posix } = require('node:path');
 const { test } = require('node:test');
 const { createModuleLoader } = require('./helpers/module-loader.cjs');
+const { dryingResponse } = require('./helpers/drying.cjs');
 
 const root = resolve(__dirname, '..');
 const response = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/nre-journeys.json'), 'utf8'));
@@ -46,6 +47,10 @@ const harness = ({ at = '2026-12-04T12:32:00Z', files = new Map(), data = respon
         if (this.method === 'GET' && this.url.endsWith('/package')) {
           requests.push({ url: this.url, method: this.method });
           return JSON.stringify({ detected: false, updatedAt: null });
+        }
+        if (this.method === 'GET' && this.url.endsWith('/drying')) {
+          requests.push({ url: this.url, method: this.method });
+          return JSON.stringify(dryingResponse(timestamp));
         }
         requests.push({ url: this.url, method: this.method, headers: this.headers, body: JSON.parse(this.body) });
         if (offline) throw new Error('Offline');
@@ -314,7 +319,7 @@ test('refresh requests stop at closing time and use calendar midnight/morning ac
   }
 });
 
-test('overnight widget refresh changes Thursday Tonight to the prefixed Friday countdown at midnight', async () => {
+test('overnight Household refresh replaces Thursday bins with the quiet state at Friday midnight', async () => {
   const h = harness({ at: '2026-12-03T23:58:00Z', routeParameter: 'household' });
   const app = h.load('src/app.js');
   const thursday = await app.render({ schedule: calendar });
@@ -323,9 +328,10 @@ test('overnight widget refresh changes Thursday Tonight to the prefixed Friday c
   h.advance(2 * minute);
   h.texts.length = 0;
   const friday = await app.render({ schedule: calendar });
-  assert.ok(h.texts.includes('Bins in 6 days'));
+  assert.ok(h.texts.includes('Drying advice resumes'));
+  assert.ok(!h.texts.includes('Bins in 6 days'));
   assert.ok(!h.texts.includes('Tonight'));
   assert.equal(friday.refreshAfterDate.toISOString(), '2026-12-04T00:05:00.000Z');
-  assert.equal(h.requests.length, 1);
-  assert.equal(h.requests[0].method, 'GET');
+  assert.equal(h.requests.length, 2); // One package and one drying GET in this execution.
+  assert.ok(h.requests.every(request => request.method === 'GET'));
 });

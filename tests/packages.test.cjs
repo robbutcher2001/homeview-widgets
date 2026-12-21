@@ -10,59 +10,7 @@ const schedule = JSON.parse(readFileSync(resolve(root, 'data/calendar.json'), 'u
 const stamp = '2026-12-19T12:00:00.000Z';
 const { packageState, nextPackageRefreshDate } = createModuleLoader({ root })('src/features/packages/model.js');
 
-const harness = ({ session = {}, body = { detected: true, updatedAt: stamp }, status = 200,
-  offline = false, parameter = 'household', endpointOverride, at = '2026-12-04T22:30:00Z' } = {}) => {
-  const calls = { requests: [], storage: 0, logs: [], texts: [], images: [] };
-  class Stack {
-    children = [];
-    addStack = () => { const child = new Stack(); this.children.push(child); return child; };
-    addSpacer = (size) => { this.children.push({ spacer: size }); };
-    layoutVertically = () => {};
-    layoutHorizontally = () => {};
-    centerAlignContent = () => {};
-    setPadding = (...padding) => { this.padding = padding; };
-    addText = (value) => {
-      const text = { value };
-      calls.texts.push(text);
-      this.children.push(text);
-      return text;
-    };
-    addImage = (image) => {
-      const item = { image };
-      calls.images.push(item);
-      this.children.push(item);
-      return item;
-    };
-  }
-  const readSource = (path) => {
-    const source = readFileSync(path, 'utf8');
-    return endpointOverride && path.endsWith('/packages/provider.js') ?
-      source.replace(/const ENDPOINT = '[^']+';/, `const ENDPOINT = ${JSON.stringify(endpointOverride)};`) : source;
-  };
-  const load = createModuleLoader({ root, readSource, globals: {
-    globalThis: session, args: { widgetParameter: parameter }, config: { runsInWidget: true },
-    Date: class extends Date { constructor(...args) { super(...(args.length ? args : [at])); } },
-    FileManager: { local: () => { calls.storage++; throw new Error('Unexpected storage access'); } },
-    Request: class {
-      constructor(url) { this.url = url; this.response = { statusCode: status }; }
-      loadString = async () => {
-        calls.requests.push(this);
-        if (offline) throw new Error(`Private request failed: ${this.url}`);
-        return typeof body === 'string' ? body : JSON.stringify(body);
-      };
-    },
-    Calendar: { forEvents: () => { throw new Error('Unexpected calendar access'); } },
-    Alert: class { constructor() { throw new Error('Unexpected picker'); } },
-    ListWidget: Stack, Font: { systemFont: (size) => size, boldSystemFont: (size) => size },
-    Color: class { constructor(hex) { this.hex = hex; } },
-    Size: class { constructor(width, height) { this.width = width; this.height = height; } },
-    SFSymbol: { named: (name) => ({ image: name, applyFont: () => {} }) },
-    console: { warn: (value) => calls.logs.push(value), log: (value) => calls.logs.push(value) },
-  } });
-  return { calls, session, load, texts: () => calls.texts.map((item) => item.value) };
-};
-
-
+const { harness } = require('./helpers/household.cjs');
 
 test('state validation distinguishes initial false from true and rejects malformed responses', () => {
   assert.equal(packageState({ detected: false, updatedAt: null }).detected, false);
@@ -156,17 +104,17 @@ test('a package takes over Household day or night, during holiday disruption and
   }
 });
 
-test('clearing a package on the next execution restores the centred bin display', async () => {
+test('clearing a package on Thursday night restores the centred bin display', async () => {
   const active = harness({ parameter: 'household' });
   await active.load('src/app.js').render({ schedule });
-  const cleared = harness({ parameter: 'household', body: { detected: false, updatedAt: stamp } });
+  const cleared = harness({ parameter: 'household', at: '2026-12-03T20:30:00Z', body: { detected: false, updatedAt: stamp } });
   const widget = await cleared.load('src/app.js').render({ schedule });
-  assert.ok(cleared.texts().some((text) => text.startsWith('Bins in ')));
+  assert.ok(cleared.texts().includes('Tonight'));
   assert.ok(!cleared.texts().includes('Package'));
   assert.deepEqual(cleared.calls.images.map((item) => item.image), ['trash']);
   assert.equal(cleared.calls.images[0].imageSize.width, 24);
   assert.deepEqual(widget.padding, [8, 10, 8, 10]);
-  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T22:35:00.000Z');
+  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-03T20:35:00.000Z');
 });
 
 test('after a positive result a failed run warns instead of reusing an old alert, then recovers', async () => {
@@ -182,13 +130,14 @@ test('after a positive result a failed run warns instead of reusing an old alert
 });
 
 test('an unreachable Pi shows an explicit warning alongside bins using compact top-aligned icons', async () => {
-  const h = harness({ offline: true });
+  const h = harness({ offline: true, at: '2026-12-03T20:30:00Z' });
   const widget = await h.load('src/app.js').render({ schedule });
   assert.ok(h.texts().includes('Packages unavailable'));
-  assert.ok(h.texts().some((text) => text.startsWith('Bins in ')));
+  assert.ok(h.texts().includes('Tonight'));
+  assert.ok(h.texts().includes('Drying unavailable'));
   assert.ok(!h.texts().includes('outside!'));
   assert.deepEqual(widget.padding, [8, 0, 8, 10]);
-  assert.deepEqual(h.calls.images.map((item) => item.image), ['shippingbox', 'trash']);
+  assert.deepEqual(h.calls.images.map((item) => item.image), ['shippingbox', 'trash', 'sun.max']);
   assert.ok(h.calls.images.every((item) => item.imageSize.width === 12));
   const content = widget.children[1];
   for (const row of content.children.filter((item) => item.children)) {
@@ -197,7 +146,7 @@ test('an unreachable Pi shows an explicit warning alongside bins using compact t
     const textRow = row.children[2].children[0];
     assert.equal(typeof textRow.children[0].value, 'string');
   }
-  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T22:35:00.000Z');
+  assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-03T20:35:00.000Z');
 });
 
 test('package polling targets five minutes 24/7 and local midnight across DST and year boundaries', () => {

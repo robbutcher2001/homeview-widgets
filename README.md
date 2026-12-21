@@ -19,8 +19,8 @@ keeps a local working copy. **No build step, npm install or generated files.**
 
 The entry-point split is implemented with real data and the existing renderers:
 **Calendar + trains** shows up to two calendar events above one next train per
-configured route (up to two routes); **Household** shows package alerts or bin
-reminders/services and skips train and calendar access.
+configured route (up to two routes); **Household** shows package alerts, Thursday bin
+reminders and Pi-calculated drying advice, with no train or calendar access.
 Blank, old route-only, JSON and retired view parameters show setup without calling providers.
 
 The train entries use two lines: departure/route, then explicit status. Calendar
@@ -29,22 +29,22 @@ text line. Calendar + trains uses zero left widget padding as a HomeView trial,
 with 8 points at top/bottom and 10 on the right; HomeView may add its own margins.
 Standalone Household states keep normal horizontal padding. Shared Household
 uses the same compact top-aligned icons and zero left padding when a package
-warning and bins share it, and in the planned bins/drying layout. A single Household item (bins, package, drying
+warning and bins share it, and when bins/drying share the slot. A single Household item (bins, package, drying
 or its quiet fallback) uses a 24-point icon above centred text with a
 10-point gap; the icon and each text line are horizontally centred. Count status items,
 not the number of lines their text wraps onto. “Tomorrow”
 and “night” use separate centred rows so wrapping cannot left-align “night”.
 Household now polls the fixed Pi package endpoint: a detected
-package takes over its entire slot, day or night. With no package it keeps the
-existing bin countdown throughout the week. Thursday-only bin visibility and
-drying advice remain to implement.
+package takes over its entire slot, day or night. Otherwise, bins show on
+Thursday from 08:00 to midnight, alongside eligible drying advice. Outside the
+solar window, an empty Household slot says **Drying advice resumes at sunrise**.
 
 | Feature | Intended behaviour | Status |
 | --- | --- | --- |
-| Bins | Thursday 08:00–23:59 in Household, alongside eligible drying advice | Current live countdown active; new visibility rule planned |
+| Bins | Thursday 08:00–23:59 in Household, alongside eligible drying advice | Implemented; device transition checks pending |
 | Packages | A 24/7 “Package outside!” alert occupying Household when detected | Pi polling and takeover implemented; device refresh/layout checks pending |
 | Trains | Next train for each of up to two private routes, with explicit status | Direct NRE test active; Pi migration planned |
-| Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Pi weather test endpoint implemented; advice and widget display planned |
+| Drying | Actionable advice from sunrise until one hour before sunset, using rain, humidity, temperature and wind | Pi polling, solar rules and advice implemented; device/threshold checks pending |
 | Calendar events | Up to two events through seven days ahead from one on-device calendar | Native-calendar section; device selection/permission/layout test pending |
 
 The user confirmed iPhone Home Screen rendering on 4 December 2026. A HomeView
@@ -54,7 +54,7 @@ and bin reminder alignment changes; this revised layout still needs device
 review. HomeView refresh reliability, offline behaviour and all display states
 have not been established.
 
-## Planned display priorities
+## Display priorities
 
 - **Calendar + trains:** keep both items visible in their own widget; train
   lookups remain limited to 06:00–22:00.
@@ -64,7 +64,7 @@ have not been established.
   bins when both are eligible. A 15:30 sunset means a 14:30 cutoff.
 - Outside the drying window, with no bins or package, the working quiet-state
   message is **Drying advice resumes at sunrise**. The alert uses text; no
-  camera image is fetched. Solar/weather integration is still planned.
+  camera image is fetched. The Pi supplies date-appropriate solar times and advice.
 
 See [architecture and next steps](docs/architecture.md) for the feature boundaries
 and the [Pi package-state server](server/README.md).
@@ -107,9 +107,9 @@ are normalised. An explicitly invalid route shows **Set train route** and never
 falls back to saved routes. Duplicate routes and more than two routes are
 rejected. With no explicit routes, the saved one- or two-route selection is used.
 Household needs only `household`, with no extra fields. It polls the fixed Pi
-URL in [the package provider](src/features/packages/provider.js), as requested,
-and never reads or changes train/calendar settings. Change the provider's
-`ENDPOINT` constant if the Pi address changes; no endpoint settings file or
+URLs derived from [shared widget configuration](src/shared/config.js), and
+never reads or changes train/calendar settings. Change `PI.host` and `PI.port`
+there if the Pi moves; no endpoint settings file or
 on-device URL entry is used.
 
 Only explicit view names are accepted. Blank, route-only, JSON, unknown or
@@ -190,8 +190,9 @@ package events will not guarantee an immediate widget redraw.
 
 Household requests refreshes every
 **five minutes, 24/7**, or at local midnight if sooner. Every execution makes a
-fresh GET; Bootstrap's cached/candidate renders share one lookup per endpoint
-within that execution. This is a refresh request, not a guaranteed timer.
+fresh package GET and (unless a package takes over) a drying GET; Bootstrap's cached/candidate renders share one lookup per endpoint
+within that execution. Earlier solar/advice or Thursday 08:00 boundaries can
+advance this refresh. This is a refresh request, not a guaranteed timer.
 It does not poll NRE or read native calendars. All views share the same source
 cache and daily update check state.
 
@@ -199,7 +200,7 @@ The loader performs basic calendar checks; full schema and semantic validation
 happen in the repository. Downloaded source runs with Scriptable's permissions,
 so reviewed changes and a protected default branch are recommended. Station
 routes, household locations and credentials stay private. The package Pi URL is
-hardcoded in its provider at the user's request.
+static in `src/shared/config.js` at the user's request.
 The [Pi server](server/README.md) uses Docker Compose and has a separate
 deployment process; widget updates do not deploy server changes.
 
@@ -290,8 +291,9 @@ renderer selects Friday's explicit calendar entry internally and displays no
 separate collection-date row. No weekday or garden-subscription parameter is
 needed; garden waste is included automatically for this subscribing household.
 
-- Reminder: **Bins in X days**, then **Tomorrow night** on Wednesday and **Tonight**
-  on Thursday. Thursday counts until the end of its local day.
+- Household shows bins only **Thursday 08:00 through 23:59:59**. The reminder is
+  **Tonight**, unless a holiday warning takes priority. The underlying model and
+  legacy renderer retain countdown support; Household no longer shows the countdown.
 - Green calendar pattern: **Refuse + recycling** and **Food + paper**.
 - Blue calendar pattern: **Food + paper** and **+ Garden waste**.
 - Normal service text is green, **Tonight** is warm red, and warnings are amber,
@@ -326,7 +328,7 @@ src/features/bins/              Collection selection and bin rendering
 src/features/calendar/          Private calendar selection and temporary event row
 src/features/packages/          Fixed Pi endpoint, package polling and alert rendering
 src/features/trains/            NRE request/cache, selection and train row
-src/features/drying/            Reserved drying feature
+src/features/drying/            Compact Pi advice provider, validation and renderer
 src/shared/                     Shared date helpers
 src/ui/                         Shared layout and colours
 data/calendar.json              Council collection schedule
@@ -364,17 +366,19 @@ HomeKit door-open automation on your devices; see [deployment, curl examples
 and checks](server/README.md). The widget only reads the flag; it never clears it
 or fetches camera footage.
 
-Weather configuration for the next feature is defined under
+Weather configuration is defined under
 [`server/.env.example`](server/.env.example). Keep the real Met Office key and
-forecast coordinates in `server/.env` on the Pi. `GET /drying` tests the Global
-Spot connection and returns a compact hourly forecast, cached for 30 minutes
-on demand. Background polling, drying calculations and widget integration remain
-planned. See [weather setup and connection test](server/README.md#private-weather-configuration).
+forecast coordinates in `server/.env` on the Pi. The Pi fetches Global Spot at
+startup when inside the drying window and every 30 minutes while active. It
+pauses at sunset minus one hour and wakes with a fresh fetch at sunrise. The
+forecast stays on the Pi, which returns compact advice through `GET /drying`. Household GETs it on each non-package execution. Deploy
+the server before the widget update. See [rules, messages and contract](docs/drying.md). See [weather setup and connection test](server/README.md#private-weather-configuration).
 
 ### Enable package alerts in Household
 
-Set the Household Widget Parameter to **`household`**. Its Pi URL is hardcoded
-in [provider.js](src/features/packages/provider.js) for easy HomeView setup.
+Set the Household Widget Parameter to **`household`**. Its Pi host and port are
+static in [shared configuration](src/shared/config.js) for easy HomeView setup;
+package and drying providers both use them.
 The device must be able to reach the Pi, normally on the same LAN or through
 your private VPN. Allow local-network access if iOS prompts. You can also pass
 `household` as Shortcuts input for an in-app preview. No Bootstrap replacement

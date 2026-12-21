@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const { resolve, posix } = require('node:path');
 const { test } = require('node:test');
 const { createModuleLoader } = require('./helpers/module-loader.cjs');
+const { dryingResponse } = require('./helpers/drying.cjs');
 
 const root = resolve(__dirname, '..');
 const schedule = JSON.parse(readFileSync(resolve(root, 'data/calendar.json'), 'utf8'));
@@ -46,6 +47,10 @@ const harness = ({ parameter, shortcutParameter, at = '2026-12-04T12:32:00Z', fi
         if (this.method === 'GET' && this.url.endsWith('/package')) {
           calls.requests.push({ url: this.url, method: this.method });
           return JSON.stringify({ detected: false, updatedAt: null });
+        }
+        if (this.method === 'GET' && this.url.endsWith('/drying')) {
+          calls.requests.push({ url: this.url, method: this.method });
+          return JSON.stringify(dryingResponse(at));
         }
         const body = JSON.parse(this.body);
         calls.requests.push({ url: this.url, body });
@@ -138,19 +143,20 @@ test('two explicitly configured routes share one overnight message without route
   assert.equal(h.calls.writes.length, 0);
 });
 
-test('Household renders bins without calendar permission UI, train settings or NRE access', async () => {
+test('Household renders drying without calendar permission UI, train settings or NRE access', async () => {
   const h = harness({ inApp: true, parameter: 'household' });
   const widget = await h.load('src/app.js').render({ schedule });
-  assert.ok(h.texts.includes('Bins in 6 days'));
-  assert.deepEqual(h.calls.symbols, ['trash']);
-  assert.ok(h.texts.includes('+ Garden waste'));
+  assert.ok(h.texts.includes('Good drying'));
+  assert.ok(!h.texts.includes('Bins in 6 days'));
+  assert.deepEqual(h.calls.symbols, ['sun.max']);
+  assert.ok(!h.texts.includes('+ Garden waste'));
   assert.equal(h.calls.calendars, 0);
   assert.equal(h.calls.events.length, 0);
   assert.equal(h.calls.alerts, 0);
   assert.equal(h.calls.reads.length, 0);
   assert.equal(h.calls.writes.length, 0);
-  assert.equal(h.calls.requests.length, 1);
-  assert.equal(h.calls.requests[0].method, 'GET');
+  assert.equal(h.calls.requests.length, 2);
+  assert.ok(h.calls.requests.every(request => request.method === 'GET'));
   assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T12:37:00.000Z');
 });
 
@@ -177,7 +183,7 @@ test('alternating views share private train cache/settings without saving a glob
   assert.equal(household.files.get(routePath), saved);
   assert.equal(household.calls.reads.length, 0);
   assert.equal(household.calls.writes.length, 0);
-  assert.equal(household.calls.requests.length, 1);
+  assert.equal(household.calls.requests.length, 2);
   assert.equal(household.calls.requests[0].method, 'GET');
   const second = harness({ files: first.files, parameter: 'calendar-trains' });
   await second.load('src/app.js').render({ schedule });
@@ -258,7 +264,8 @@ test('a previously saved route cannot turn a retired parameter back into a view'
 test('an explicit Shortcuts input can preview a selected view in app without a saved view default', async () => {
   const h = harness({ inApp: true, shortcutParameter: 'household' });
   await h.load('src/app.js').render({ schedule });
-  assert.ok(h.texts.includes('Bins in 6 days'));
+  assert.ok(h.texts.includes('Good drying'));
+  assert.ok(!h.texts.includes('Bins in 6 days'));
   assert.equal(h.calls.calendars, 0);
   const background = harness({ shortcutParameter: 'household' });
   await background.load('src/app.js').render({ schedule });

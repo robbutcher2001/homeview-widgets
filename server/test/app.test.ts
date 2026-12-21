@@ -141,7 +141,7 @@ test('GET /drying returns compact upstream weather; other methods cannot request
     fetch: async () => {
       calls++;
       return Response.json({ features: [{ properties: { location: { name: 'Synthetic forecast site' }, timeSeries: [{
-        time: '2026-12-21T12:00Z', screenTemperature: 8, screenRelativeHumidity: 80,
+        time: '2026-12-21T13:00Z', screenTemperature: 8, screenRelativeHumidity: 80,
         windSpeed10m: 2, probOfPrecipitation: 10,
       }] } }] });
     },
@@ -172,11 +172,15 @@ test('unconfigured or unavailable weather never prevents package set, clear or G
   }
   const failed = await start(t, {
     env: { MET_OFFICE_API_KEY: 'synthetic', WEATHER_LATITUDE: '0', WEATHER_LONGITUDE: '0' },
+    now: () => Date.parse('2026-12-21T12:00:00Z'),
     fetch: async () => new Response('private error', { status: 401 }),
   });
   const response = await failed.request('/drying');
   assert.equal(response.status, 502);
-  assert.deepEqual(await response.json(), { error: 'Met Office request failed', upstreamStatus: 401 });
+  const body = await response.json();
+  assert.equal(body.error, 'Met Office request failed');
+  assert.equal(body.upstreamStatus, 401);
+  assert.equal(body.drying.schemaVersion, 1);
   assert.equal((await failed.post({ detected: true })).status, 200);
   assert.equal((await (await failed.get()).json()).detected, true);
 });
