@@ -5,6 +5,7 @@ const { resolve, posix } = require('node:path');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 const { createModuleLoader } = require('./helpers/module-loader.cjs');
+const { dryingResponse } = require('./helpers/drying.cjs');
 const source = readFileSync(resolve(__dirname, '../scriptable/Bootstrap.js'), 'utf8');
 const calendar = readFileSync(resolve(__dirname, '../data/calendar.json'), 'utf8');
 const cacheDir = '/documents/homeview-bin-widget-cache';
@@ -101,6 +102,7 @@ const run = async ({ inApp = false, age = hour, offline = false, mode = 'current
         if (offline) throw new Error('Offline fixture');
         const url = new URL(this.url);
         if (url.pathname === '/package' && this.method === 'GET') return JSON.stringify(packageResponse);
+        if (url.pathname === '/drying' && this.method === 'GET') return JSON.stringify(dryingResponse(now));
         if (url.hostname === 'api.github.com') return JSON.stringify({ sha: remoteCommit });
         assert.equal(url.hostname, 'raw.githubusercontent.com');
         const parts = url.pathname.split('/').filter(Boolean);
@@ -270,7 +272,7 @@ test('two widget instances choose different views from the same downloaded relea
   const first = await run({ mode: 'empty', inApp: true, remoteManifest: realManifest, remoteFiles,
     disableNativeImports: true, runtimeGlobals: { args: { widgetParameter: 'household' } },
   });
-  assert.ok(first.widget.texts.includes('Food + paper'));
+  assert.ok(first.widget.texts.includes('Drying advice resumes'));
   assert.ok(!first.widget.texts.includes('Train updates from 06:00'));
   assert.ok(!first.widget.texts.includes('Select calendar in app'));
   const activeState = first.files.get(activePath);
@@ -284,8 +286,8 @@ test('two widget instances choose different views from the same downloaded relea
   const third = await run({ sharedFiles: second.files, disableNativeImports: true,
     runtimeGlobals: { args: { widgetParameter: 'household' } },
   });
-  assert.ok(third.widget.texts.includes('Food + paper'));
-  assert.equal(third.requests.length, 1);
+  assert.ok(third.widget.texts.includes('Drying advice resumes'));
+  assert.equal(third.requests.length, 2);
   assert.ok(third.requests[0].endsWith('/package'));
   assert.equal(third.logs.length, 0);
 });
@@ -369,14 +371,15 @@ test('real Household modules share one package GET across source updates and kee
   assert.equal(first.requests.filter((url) => url.endsWith('/package')).length, 1);
   const updated = await run({ ...options, sharedFiles: first.files,
     packageResponse: { detected: false, updatedAt: '2026-11-30T22:00:00.000Z' } });
-  assert.ok(updated.widget.texts.includes('Food + paper'));
+  assert.ok(updated.widget.texts.includes('Drying advice resumes'));
+  assert.equal(updated.requests.filter(url => url.endsWith('/drying')).length, 1);
   assert.ok(!updated.widget.texts.includes('outside!'));
   assert.equal(updated.requests.filter((url) => url.endsWith('/package')).length, 1);
   assert.equal(JSON.parse(updated.files.get(activePath)).commit, newCommit);
   const offline = await run({ sharedFiles: updated.files, offline: true, disableNativeImports: true,
     runtimeGlobals: { args: { widgetParameter: 'household' } } });
   assert.ok(offline.widget.texts.includes('Packages unavailable'));
-  assert.ok(offline.widget.texts.includes('Food + paper'));
+  assert.ok(offline.widget.texts.includes('Drying unavailable'));
   assert.ok(!offline.widget.texts.includes('outside!'));
   assert.equal(JSON.parse(offline.files.get(activePath)).commit, newCommit);
   assert.equal(offline.logs.length, 0);

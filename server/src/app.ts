@@ -1,8 +1,8 @@
 import express, { type ErrorRequestHandler } from "express";
 import createRoutes from "./routes.ts";
-import type { WeatherOptions } from "./weather.ts";
+import { createWeatherProvider, type WeatherOptions } from "./weather.ts";
 
-export const createApp = (weatherOptions: WeatherOptions = {}) => {
+export const createApp = (weatherOptions: WeatherOptions = {}, weather = createWeatherProvider(weatherOptions)) => {
   const app = express();
 
   app.disable("x-powered-by");
@@ -11,7 +11,7 @@ export const createApp = (weatherOptions: WeatherOptions = {}) => {
     response.set("Cache-Control", "no-store");
     next();
   });
-  app.use(createRoutes(weatherOptions));
+  app.use(createRoutes(weather));
   app.use((_request, response) => {
     response.status(404).json({ error: "Not found" });
   });

@@ -31,7 +31,7 @@ Every standalone Household example uses a 24-point icon above horizontally
 centred text, with a 10-point gap and normal horizontal padding. This applies
 to packages, drying, bins and the quiet fallback. Count status items, not their
 wrapped text lines. “Tomorrow” and “night” are separate centred rows. The live
-Household view implements package polling/takeover and the existing bins. A
+Household view implements package polling/takeover, Thursday-only bins and drying advice. A
 package lookup failure shares a compact warning alongside bins. Drying is still
 planned. Long titles and device fit remain to review.
 
@@ -47,8 +47,8 @@ Two-event/seven-day calendar formatting and two-route/two-line trains are
 implemented with left-aligned text and leading icons. Package takeover is
 implemented using the fixed Pi URL in the package provider and the bare
 `household` parameter, with best-effort five-minute refresh requests, 24/7. Thursday 08:00 visibility
-and drying advice remain to implement. The design decisions live in
-[design.md](design.md) for the next implementation.
+and drying advice are implemented, with device validation still pending. The design decisions live in
+[design.md](design.md), with implementation details in [drying.md](drying.md).
 
 If Bootstrap on the phone still targets `feat/layout-preview`, restore
 `const REF = "main";` and run it in Scriptable while online to fetch the live app.

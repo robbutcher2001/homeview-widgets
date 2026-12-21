@@ -4,10 +4,10 @@ Working design session, updated 15 December 2026. The user chose **two separate
 widgets**, superseding the earlier single-widget 66%/33% design. The mockup is
 `docs/layout-preview.svg`. Static example display code has been removed; the
 runtime now offers only explicit Calendar + trains and Household views. Household
-supports package takeover, otherwise the existing bins display.
+supports package takeover, Thursday-only bins and Pi-calculated drying advice.
 The combined composition and its defaults
-are removed; pipe-delimited parameters select the two supported views. The SVG styling and Household visibility rules below are
-still design decisions, not already implemented behaviour.
+are removed; pipe-delimited parameters select the two supported views. The Household visibility rules below are implemented; the SVG remains a design
+reference and device validation is still required.
 
 ## Widget 1: Calendar + trains
 
@@ -65,12 +65,11 @@ Friday 00:00 replaces Thursday's bin reminder when no package is present.
 Package alerts are never hidden by daylight or midnight transitions.
 
 Use local, date-appropriate sunrise/sunset times for privately configured
-household location when this is implemented. The provider/location mechanism
-and unavailable-solar-data behaviour remain to design; do not hardcode a
+household location. The Pi uses Met Office, SunCalc and private environment
+settings, with explicit unavailable states; do not hardcode a
 sunset or place household coordinates in the public repo. A positive weather
 recommendation still requires suitable conditions; being in the daylight
-window alone must not imply good drying. No solar/weather provider, polling
-policy or runtime visibility code is added by this design update.
+window alone must not imply good drying. See [the implemented rules and contract](drying.md).
 
 ## Shared visual rules
 
@@ -86,9 +85,9 @@ number of text lines:
   whole block vertically balanced, including when its text uses several lines.
   “Tomorrow” and “night” use separate centred single-line rows.
 
-The live Household view supports the standalone package layout and existing bins.
-A failed package lookup shares the widget with bins using compact leading icons.
-Drying layouts remain mockup decisions until their provider/renderer is implemented.
+The live Household view supports the standalone package, bins, drying and quiet
+layouts. A failed package lookup shares the widget with eligible bins/advice
+using compact leading icons. Device fit still needs verification.
 
 - Dark navy background, white normal headings, green normal services/advice,
   amber warnings and warm red Tonight. State meanings explicitly in text.
@@ -115,7 +114,8 @@ implemented, with left-aligned text and leading calendar/train/bin icons.
 Package GET polling and 24/7 takeover use a fixed Pi URL in the provider,
 as requested for simpler HomeView setup. It requests refreshes every five minutes (best effort) and displays
 unknown state alongside bins on failure. UniFi/HomeKit own state set/clear.
-Thursday-only bins and drying calculations still need implementation. Keep one
+Thursday-only bins and Pi drying calculations are now implemented; real-world
+threshold and device reviews remain. Keep one
 GitHub source/update mechanism and shared feature modules, without a build step
 or duplicated source trees. Preserve private settings and offline fallbacks.
 

@@ -1,5 +1,5 @@
 import express, { Router } from "express";
-import { createWeatherProvider, type WeatherOptions } from "./weather.ts";
+import type { WeatherProvider } from "./weather.ts";
 
 type PackageState = { detected: boolean; updatedAt: string | null };
 
@@ -14,10 +14,9 @@ const packageBody = (body: unknown): unknown => {
   }
 };
 
-const createRoutes = (weatherOptions: WeatherOptions = {}) => {
+const createRoutes = (getWeather: WeatherProvider) => {
   const router = Router({ caseSensitive: true, strict: true });
   router.use(express.json({ limit: "64kb" }));
-  const getWeather = createWeatherProvider(weatherOptions);
 
   router.route("/drying")
     .all((request, response, next) => {
