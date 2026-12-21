@@ -10,7 +10,7 @@ const server = app.listen(Number(value), "0.0.0.0", (error?: Error) => {
     process.exitCode = 1;
     return;
   }
-  console.log(`HomeView package server listening on port ${value}`);
+  console.log(`HomeView server listening on port ${value}`);
 });
 
 server.requestTimeout = 10_000;

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test, type TestContext } from 'node:test';
 import { createApp } from '../src/app.ts';
+import type { WeatherOptions } from '../src/weather.ts';
 
-const start = async (t: TestContext) => {
-  const server = createApp().listen(0, '127.0.0.1');
+const start = async (t: TestContext, options: WeatherOptions = { env: {} }) => {
+  const server = createApp(options).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise<void>((resolve, reject) => {
     server.closeAllConnections();
@@ -130,4 +131,52 @@ test('new server instances start false rather than inheriting earlier process st
   await first.post({ detected: true });
   const restarted = await start(t);
   assert.deepEqual(await (await restarted.get()).json(), { detected: false, updatedAt: null });
+});
+
+test('GET /drying returns compact upstream weather; other methods cannot request it', async t => {
+  let calls = 0;
+  const app = await start(t, {
+    env: { MET_OFFICE_API_KEY: 'synthetic', WEATHER_LATITUDE: '0', WEATHER_LONGITUDE: '0' },
+    now: () => Date.parse('2026-12-21T12:00:00Z'),
+    fetch: async () => {
+      calls++;
+      return Response.json({ features: [{ properties: { location: { name: 'Synthetic forecast site' }, timeSeries: [{
+        time: '2026-12-21T12:00Z', screenTemperature: 8, screenRelativeHumidity: 80,
+        windSpeed10m: 2, probOfPrecipitation: 10,
+      }] } }] });
+    },
+  });
+  for (const method of ['POST', 'PUT', 'HEAD', 'DELETE']) {
+    const response = await app.request('/drying', { method });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'GET');
+  }
+  assert.equal(calls, 0);
+  const weather = await app.request('/drying');
+  assert.equal(weather.status, 200);
+  assert.equal(weather.headers.get('cache-control'), 'no-store');
+  const sample = await weather.json();
+  assert.equal(sample.temperatureC, 8);
+  assert.equal(sample.locationName, 'Synthetic forecast site');
+  assert.equal((await app.request('/drying')).status, 200);
+  assert.equal(calls, 1);
+  assert.deepEqual(await (await app.get()).json(), { detected: false, updatedAt: null });
+});
+
+test('unconfigured or unavailable weather never prevents package set, clear or GET', async t => {
+  const app = await start(t);
+  assert.equal((await app.request('/drying')).status, 503);
+  for (const detected of [true, false]) {
+    assert.equal((await app.post({ detected })).status, 200);
+    assert.equal((await (await app.get()).json()).detected, detected);
+  }
+  const failed = await start(t, {
+    env: { MET_OFFICE_API_KEY: 'synthetic', WEATHER_LATITUDE: '0', WEATHER_LONGITUDE: '0' },
+    fetch: async () => new Response('private error', { status: 401 }),
+  });
+  const response = await failed.request('/drying');
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { error: 'Met Office request failed', upstreamStatus: 401 });
+  assert.equal((await failed.post({ detected: true })).status, 200);
+  assert.equal((await (await failed.get()).json()).detected, true);
 });

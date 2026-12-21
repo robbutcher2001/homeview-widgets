@@ -1,8 +1,10 @@
-# HomeView package-state server
+# HomeView Pi server
 
 A small Express + TypeScript HTTP server for the Pi, listening on **9002**. UniFi Protect
 Alarm Manager sets a package flag; a HomeKit door-open automation can clear it.
-No ML model, camera access, controller login or outbound API requests are used.
+It also offers a small Met Office forecast test through `GET /drying` when
+private weather settings are supplied. No ML model, camera access or controller
+login is used.
 Household polls this service at the fixed URL in its package provider; see [widget setup](../README.md#enable-package-alerts-in-household).
 
 ## Run with Docker Compose
@@ -26,6 +28,87 @@ docker compose -f server/compose.yaml down
 
 After pulling a source update, repeat the `up --build -d` command. Bootstrap's
 GitHub updater only updates widget source; it does not deploy this server.
+
+## Private weather configuration
+
+The selected weather provider is Met Office DataHub **Global Spot hourly**.
+The eventual Pi poller will fetch forecasts every **30 minutes** (48 scheduled
+requests/day), cache the data and calculate drying advice. For now, `GET /drying`
+fetches a compact weather sample on demand, with a 30-minute in-memory cache.
+Background polling, drying calculations and the widget display remain to implement.
+
+Create or edit `server/.env` on the Pi, using [`.env.example`](.env.example)
+as the template. Paste the API key directly from your private editor into that
+file, and set the forecast latitude/longitude there. Keep the key and coordinates
+out of source, screenshots, shared logs and Widget Parameters.
+
+```dotenv
+MET_OFFICE_API_KEY='paste-your-key-here'
+WEATHER_LATITUDE=
+WEATHER_LONGITUDE=
+WEATHER_TIMEZONE=Europe/London
+```
+
+After creating the file, restrict its permissions from the repository root:
+
+```sh
+chmod 600 server/.env
+```
+
+Compose loads `server/.env` into the container environment, resolving its path
+relative to `server/compose.yaml`. The file is optional, so existing package-only
+deployments still work without it; this requires **Docker Compose 2.24+**.
+Real `.env` files are ignored by Git and excluded from the Docker build context.
+After changing values, recreate the service with the normal `up --build -d`
+command. Direct Node runs do not load this file automatically.
+
+The 30-minute weather interval is separate from the widget's five-minute Pi
+polling and Bootstrap's daily GitHub source checks. No forecast is requested
+until the first `GET /drying`.
+
+## Test the weather connection
+
+After setting the private key and coordinates and redeploying, request:
+
+```sh
+curl http://YOUR-PI:9002/drying
+```
+
+A successful response contains the next hourly forecast available at fetch time,
+not a weather observation or drying recommendation. Example values below are synthetic:
+
+```json
+{
+  "attribution": "Powered by Met Office data",
+  "locationName": "Example forecast site",
+  "fetchedAt": "2026-12-21T12:15:00.000Z",
+  "forecastAt": "2026-12-21T13:00:00.000Z",
+  "temperatureC": 8.5,
+  "humidityPercent": 76,
+  "windSpeedMps": 3.2,
+  "rainProbabilityPercent": 20
+}
+```
+
+The request uses the Met Office [Global Spot hourly endpoint and `apikey`
+header](https://github.com/MetOffice/weather_datahub_utilities/blob/main/site_specific_download/ss_download.py).
+The request sets `includeLocationName=true`; `locationName` comes from
+`features[0].properties.location.name` and is null if absent. It identifies the
+nearest forecast site, which may have a neighbouring place name rather than the
+exact location you entered; see the [Met Office location FAQ](https://datahub.metoffice.gov.uk/support/faqs).
+This helps check the forecast area without exposing the configured coordinates.
+The key and coordinates are neither returned nor logged. `WEATHER_TIMEZONE` is
+reserved for future solar/drying rules; this test returns UTC timestamps.
+
+Both successes and failures are cached for 30 minutes, and concurrent requests
+share one upstream fetch. This is demand-driven: without a GET there are no
+weather requests. Restarting clears the cache; after correcting configuration
+or a subscription issue, recreate/restart the service to retry immediately.
+The upstream timeout is five seconds. Missing/invalid settings return 503;
+upstream/network/invalid-forecast failures return 502. HTTP failures also include
+`upstreamStatus`, so a 401 or 429 can be distinguished without exposing provider
+response bodies. Unavailable weather never prevents package reads or updates.
+Only GET is supported; responses are `Cache-Control: no-store` for clients.
 
 ## Set or clear the flag
 

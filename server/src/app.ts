@@ -1,7 +1,8 @@
 import express, { type ErrorRequestHandler } from "express";
 import createRoutes from "./routes.ts";
+import type { WeatherOptions } from "./weather.ts";
 
-export const createApp = () => {
+export const createApp = (weatherOptions: WeatherOptions = {}) => {
   const app = express();
 
   app.disable("x-powered-by");
@@ -10,7 +11,7 @@ export const createApp = () => {
     response.set("Cache-Control", "no-store");
     next();
   });
-  app.use(createRoutes());
+  app.use(createRoutes(weatherOptions));
   app.use((_request, response) => {
     response.status(404).json({ error: "Not found" });
   });
@@ -30,7 +31,7 @@ export const createApp = () => {
     } else if (type === "charset.unsupported" || type === "encoding.unsupported") {
       response.status(415).json({ error: "Unsupported body encoding" });
     } else {
-      console.error("Package request failed");
+      console.error("HomeView request failed");
       response.status(500).json({ error: "Internal server error" });
     }
   };
