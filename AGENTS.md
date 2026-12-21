@@ -363,9 +363,11 @@ Keep the key and forecast coordinates private; do not put credentials in public
 source/chat. `server/.env.example` defines `MET_OFFICE_API_KEY`,
 `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` and `WEATHER_TIMEZONE=Europe/London`.
 Real values belong in `server/.env` on the Pi, ignored by Git and Docker builds.
-Compose loads that optional file (Docker Compose 2.24+); package-only deployments
-still work when it is absent. Missing or invalid configuration disables weather
-fetching without preventing package requests.
+Compose loads that file using the string form of env_file, compatible with the
+Pi's older Compose version. The earlier optional path/required mapping was
+rejected there. The file must exist; package-only deployments can copy the
+template with blank weather values. Missing or invalid weather settings disable
+weather fetching without preventing package requests.
 
 The agreed upstream weather polling interval is **30 minutes**, 48 scheduled
 requests per 24-hour day, separate from five-minute widget-to-Pi polling and

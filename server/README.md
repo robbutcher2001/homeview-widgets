@@ -12,10 +12,17 @@ Household polls this service at the fixed URL in its package provider; see [widg
 From the repository root:
 
 ```sh
+if [ ! -f server/.env ]; then
+  cp server/.env.example server/.env
+fi
 docker compose -f server/compose.yaml up --build -d
 ```
 
-Or run `docker compose up --build -d` from `server/`, following the same
+The environment file must exist, even for package-only deployments; leave the
+weather values blank to disable weather fetching. The command above creates it
+only when absent, preserving any existing private configuration.
+
+Or, after creating `.env`, run `docker compose up --build -d` from `server/`, following the same
 local-build Compose pattern as controller-proxy. The container runs as the
 Node user and publishes **9002:9002**, with a restart policy.
 The Node 24 Alpine image runs the TypeScript source directly; there is no
@@ -56,8 +63,9 @@ chmod 600 server/.env
 ```
 
 Compose loads `server/.env` into the container environment, resolving its path
-relative to `server/compose.yaml`. The file is optional, so existing package-only
-deployments still work without it; this requires **Docker Compose 2.24+**.
+relative to `server/compose.yaml`. It uses the string form of `env_file` for
+compatibility with older Compose versions. The file is required; package-only
+deployments can use a copy of the template with blank weather values.
 Real `.env` files are ignored by Git and excluded from the Docker build context.
 After changing values, recreate the service with the normal `up --build -d`
 command. Direct Node runs do not load this file automatically.
