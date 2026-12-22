@@ -33,9 +33,10 @@ second. Preserve on-time, delayed, cancelled and unknown states. Train lookups
 remain restricted to 06:00 inclusive to 22:00 exclusive local phone time;
 the overnight row does not display an expired cached departure.
 
-The runtime exposes structured departure/route/status fields. Use a 20-point
-gap between the calendar and train sections, 4 points between entries and no
-divider. Overnight use one shared “Train updates resume at 06:00” message. macOS
+The runtime exposes structured departure/route/status fields. Calendar sits
+against the 8-point top padding and trains against the 8-point bottom padding,
+each at its natural height. A fixed 20-point spacer plus a flexible middle spacer
+absorbs remaining space between them; keep 4 points between entries and no divider. Overnight use one shared “Train updates resume at 06:00” message. macOS
 Liquid Glass may override colours; explicit text must convey every status.
 The expanded layout and long titles still need iPhone readability review.
 
@@ -93,7 +94,8 @@ using compact leading icons. Device fit still needs verification.
   amber warnings and warm red Tonight. State meanings explicitly in text.
 - Calendar/train sections use **12-point icons/columns and a 4-point gap**,
   aligned with the first text line, leaving more width for event titles and routes.
-  Keep this top alignment. Calendar + trains trials **zero left widget padding**,
+  Keep this top alignment. The user confirmed the HomeView left inset on
+  22 December 2026. Calendar + trains keeps **zero left widget padding**,
   retaining 8 points top/bottom and 10 right; shared Household follows this
   rule when implemented, while standalone Household keeps 10 points on both sides.
   Compare the resulting inset on HomeView, whose host margins are separate.
