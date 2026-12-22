@@ -82,6 +82,9 @@ number of text lines:
 - **Two items (bins + drying):** use 12-point leading icons/columns and a
   4-point gap, aligned with each item's first text line. Left-align text and
   use zero added left widget padding, matching Calendar + trains.
+  Share spare height 1:2:1 above, between and below the items, with
+  8/20/8-point minimum gaps. With three items (including a package-unavailable
+  warning), use 1:2:2:1 flexible shares and 8/20/20/8-point minimum gaps.
 - **One item (bins, package, drying or the quiet fallback):** place a 24-point
   icon above the text with a 10-point gap. Centre the icon and every text row
   horizontally, with the normal 10-point horizontal widget padding. Keep the

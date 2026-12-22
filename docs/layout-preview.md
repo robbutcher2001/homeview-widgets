@@ -27,7 +27,9 @@ full small-widget slot. Calendar + trains and the shared bins/drying mockup use
 12-point icon columns, a 4-point gap, zero added left padding and icons aligned
 with the first text line. Calendar and trains take their natural heights;
 flexible space above, between and below shares spare height 1:2:1, with
-8/20/8-point minimum gaps. The SVG illustrates one allocation of that space.
+8/20/8-point minimum gaps. Shared Household uses the same spacing for two items;
+three items use 1:2:2:1 spare-height shares with 8/20/20/8-point minimum gaps.
+The SVG illustrates one allocation of that space.
 HomeView's own host margins are not simulated.
 
 Every standalone Household example uses a 24-point icon above horizontally

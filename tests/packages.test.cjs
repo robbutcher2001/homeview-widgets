@@ -139,8 +139,9 @@ test('an unreachable Pi shows an explicit warning alongside bins using compact t
   assert.deepEqual(widget.padding, [8, 0, 8, 10]);
   assert.deepEqual(h.calls.images.map((item) => item.image), ['shippingbox', 'trash', 'sun.max']);
   assert.ok(h.calls.images.every((item) => item.imageSize.width === 12));
-  const content = widget.children[1];
-  for (const row of content.children.filter((item) => item.children)) {
+  const rows = widget.children.filter((item) => item.children);
+  assert.equal(rows.length, 3);
+  for (const row of rows) {
     assert.equal(row.children[0].size.width, 12);
     assert.equal(row.children[1].spacer, 4);
     const textRow = row.children[2].children[0];

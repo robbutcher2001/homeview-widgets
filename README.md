@@ -32,7 +32,9 @@ between and below them, so all three gaps shrink as content grows, down to
 8/20/8-point minimums. HomeView may add host margins.
 Standalone Household states keep normal horizontal padding. Shared Household
 uses the same compact top-aligned icons and zero left padding when a package
-warning and bins share it, and when bins/drying share the slot. A single Household item (bins, package, drying
+warning and bins share it, and when bins/drying share the slot. It also shares
+spare height 1:2:1 for two items, or 1:2:2:1 for three, with 8-point outer
+minimums and a 20-point minimum between items. A single Household item (bins, package, drying
 or its quiet fallback) uses a 24-point icon above centred text with a
 10-point gap; the icon and each text line are horizontally centred. Count status items,
 not the number of lines their text wraps onto. “Tomorrow”
