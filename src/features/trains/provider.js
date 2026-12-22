@@ -2,10 +2,11 @@ const { REFRESH_MS, trainUpdatesActive, journeyRequest, nextTrain } = importModu
 const { loadRoute, loadRoutes } = importModule('./config.js');
 
 const ENDPOINT = 'https://jpservices.nationalrail.co.uk/journey-planner';
+const pausedTrain = () => ({ text: 'Train updates resume at 06:00', warning: false, paused: true });
 
 const loadTrain = async ({ now = new Date(), parameter, route: configuredRoute } = {}) => {
   // Apply before reading cache or settings: no overnight lookup, even on app runs.
-  if (!trainUpdatesActive(now)) return { text: 'Train updates from 06:00', warning: false };
+  if (!trainUpdatesActive(now)) return pausedTrain();
   const route = configuredRoute || loadRoute(parameter);
   if (!route) return { text: 'Set train route', warning: true };
   const routeKey = `${route.origin}-${route.destination}`;
@@ -59,7 +60,7 @@ const loadTrain = async ({ now = new Date(), parameter, route: configuredRoute }
 
 const loadTrains = async ({ now = new Date(), parameter } = {}) => {
   // One quiet-state message replaces all routes, with no overnight disk access.
-  if (!trainUpdatesActive(now)) return [{ text: 'Train updates from 06:00', warning: false }];
+  if (!trainUpdatesActive(now)) return [pausedTrain()];
   const routes = loadRoutes(parameter);
   if (!routes) return [{ text: 'Set train route', warning: true }];
   const trains = [];

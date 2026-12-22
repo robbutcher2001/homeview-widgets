@@ -166,7 +166,7 @@ See [server setup and API examples](../server/README.md).
 
 Train requests run from 06:00 inclusive until 22:00 exclusive in the phone's
 local timezone, including manual app runs. Outside those hours the provider
-returns `Train updates from 06:00` before reading route settings or cached results;
+returns `Train updates resume at 06:00` before reading route settings or cached results;
 there is no NRE request or cached departure display. The app requests refreshes
 at 15-minute intervals during that window, capped at 22:00. Overnight the next
 refresh is midnight for bin-day rollover, then 06:00, using calendar date

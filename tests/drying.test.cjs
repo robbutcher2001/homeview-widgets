@@ -103,7 +103,7 @@ test('Household shares bins and daylight advice with compact icons, then centres
 test('drying-only and quiet states centre each text row; expired calendars cannot suppress drying', async () => {
   for (const [at, expected] of [
     ['2026-12-04T12:00:00Z', ['Good drying', 'until 15:00']],
-    ['2026-12-04T00:00:00Z', ['Drying advice resumes', 'at sunrise']],
+    ['2026-12-04T00:00:00Z', ['Drying advice', 'resumes at sunrise']],
   ]) {
     const h = harness({ at, body: noPackage });
     const widget = await h.load('src/app.js').render({ schedule: undefined });

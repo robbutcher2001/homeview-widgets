@@ -244,7 +244,7 @@ test('the actual module graph renders Calendar + trains through Bootstrap', asyn
   const result = await run({ mode: 'empty', remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
     runtimeGlobals: { args: { widgetParameter: 'calendar-trains' } },
   });
-  assert.ok(result.widget.texts.includes('Train updates from 06:00'));
+  assert.ok(result.widget.texts.includes('Train updates'));
   assert.ok(result.widget.texts.includes('Select calendar in app'));
   assert.ok(!result.widget.texts.includes('Food + paper'));
   assert.ok(!result.widget.texts.some((text) => text.startsWith('Update:')));
@@ -272,21 +272,21 @@ test('two widget instances choose different views from the same downloaded relea
   const first = await run({ mode: 'empty', inApp: true, remoteManifest: realManifest, remoteFiles,
     disableNativeImports: true, runtimeGlobals: { args: { widgetParameter: 'household' } },
   });
-  assert.ok(first.widget.texts.includes('Drying advice resumes'));
-  assert.ok(!first.widget.texts.includes('Train updates from 06:00'));
+  assert.ok(first.widget.texts.includes('Drying advice'));
+  assert.ok(!first.widget.texts.includes('Train updates'));
   assert.ok(!first.widget.texts.includes('Select calendar in app'));
   const activeState = first.files.get(activePath);
   const second = await run({ sharedFiles: first.files, disableNativeImports: true,
     runtimeGlobals: { args: { widgetParameter: 'calendar-trains' } },
   });
-  assert.deepEqual(second.widget.texts, ['Select calendar in app', 'Train updates from 06:00']);
+  assert.deepEqual(second.widget.texts, ['Select calendar in app', 'Train updates', 'resume at 06:00']);
   assert.equal(second.requests.length, 0);
   assert.equal(second.nativeImports.length, 0);
   assert.equal(second.files.get(activePath), activeState);
   const third = await run({ sharedFiles: second.files, disableNativeImports: true,
     runtimeGlobals: { args: { widgetParameter: 'household' } },
   });
-  assert.ok(third.widget.texts.includes('Drying advice resumes'));
+  assert.ok(third.widget.texts.includes('Drying advice'));
   assert.equal(third.requests.length, 2);
   assert.ok(third.requests[0].endsWith('/package'));
   assert.equal(third.logs.length, 0);
@@ -371,7 +371,7 @@ test('real Household modules share one package GET across source updates and kee
   assert.equal(first.requests.filter((url) => url.endsWith('/package')).length, 1);
   const updated = await run({ ...options, sharedFiles: first.files,
     packageResponse: { detected: false, updatedAt: '2026-11-30T22:00:00.000Z' } });
-  assert.ok(updated.widget.texts.includes('Drying advice resumes'));
+  assert.ok(updated.widget.texts.includes('Drying advice'));
   assert.equal(updated.requests.filter(url => url.endsWith('/drying')).length, 1);
   assert.ok(!updated.widget.texts.includes('outside!'));
   assert.equal(updated.requests.filter((url) => url.endsWith('/package')).length, 1);

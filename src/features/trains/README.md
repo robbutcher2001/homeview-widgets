@@ -25,7 +25,7 @@ credentials must stay outside public source, docs and test fixtures. The local
 settings/cache filenames are ignored by Git; reordering or switching routes reuses only matching fresh cache entries.
 
 Lookups run only from 06:00 inclusive until 22:00 exclusive, in the phone's local
-timezone, including manual app runs. Overnight one shared message reads **Train updates from
+timezone, including manual app runs. Overnight one shared message reads **Train updates resume at
 06:00**, with no NRE request or cached departure display. The app requests
 15-minute refreshes during the window, capped at closing time; overnight it asks
 for midnight (to update bin reminders), then 06:00. Calendar times handle DST.

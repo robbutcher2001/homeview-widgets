@@ -137,7 +137,7 @@ test('invalid, duplicate or excess routes reject the whole parameter before all 
 test('two explicitly configured routes share one overnight message without route/cache access', async () => {
   const h = harness({ parameter: 'calendar-trains|AAA,BBB|CCC,DDD', at: '2026-12-04T22:00:00Z' });
   await h.load('src/app.js').render({});
-  assert.deepEqual(h.texts, ['Select calendar in app', 'Train updates from 06:00']);
+  assert.deepEqual(h.texts, ['Select calendar in app', 'Train updates', 'resume at 06:00']);
   assert.equal(h.calls.requests.length, 0);
   assert.ok(h.calls.reads.every((path) => path === calendarPath));
   assert.equal(h.calls.writes.length, 0);
@@ -226,7 +226,7 @@ test('Calendar + trains respects overnight NRE suppression and earlier calendar-
   }] });
   h.files.set(calendarPath, JSON.stringify({ schema_version: 1, calendarId: 'test-calendar' }));
   const widget = await h.load('src/app.js').render({ schedule });
-  assert.deepEqual(h.texts, ['Today 23:15: Sample event', 'Train updates from 06:00']);
+  assert.deepEqual(h.texts, ['Today 23:15: Sample event', 'Train updates', 'resume at 06:00']);
   assert.equal(h.calls.requests.length, 0);
   assert.ok(!h.calls.reads.includes(routePath));
   assert.equal(widget.refreshAfterDate.toISOString(), '2026-12-04T23:15:00.000Z');

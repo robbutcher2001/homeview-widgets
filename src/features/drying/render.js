@@ -11,7 +11,7 @@ const renderDrying = (content, state, { centered = false } = {}) => {
     'Too still for drying': ['Too still', 'for drying'],
     'Not enough drying time': ['Not enough', 'drying time'],
   };
-  const lines = state.status === 'quiet' ? ['Drying advice resumes', 'at sunrise']
+  const lines = state.status === 'quiet' ? ['Drying advice', 'resumes at sunrise']
     : match ? [`${match[1]} drying`, `until ${match[2]}`] : [state.message];
   const displayLines = centered && Object.prototype.hasOwnProperty.call(splitWarnings, state.message)
     ? splitWarnings[state.message] : lines;

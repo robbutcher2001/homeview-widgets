@@ -3,6 +3,12 @@ const { theme } = importModule('../../ui/theme.js');
 
 const renderTrain = (stack, train) => {
   const color = train.warning ? theme.warning : theme.status;
+  if (train.paused) {
+    for (const value of ['Train updates', 'resume at 06:00']) {
+      textLine(stack, value, 12, color, true).lineLimit = 1;
+    }
+    return;
+  }
   if (train.route) {
     const route = `${train.route.origin} → ${train.route.destination}`;
     const heading = textLine(stack, train.departure ? `${train.departure} ${route}` : route, 11, color, true);

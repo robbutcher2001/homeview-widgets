@@ -85,7 +85,8 @@ Neither an upstream error body nor a private URL is logged or returned.
 - Active bins and advice share compact leading icons. A single item centres its
   24-point icon above the text. Poor/unavailable states use explicit amber wording;
   good/slow advice is green.
-- Outside the solar window, show **Drying advice resumes at sunrise** only if no
+- Outside the solar window, render **Drying advice** / **resumes at sunrise**
+  on two equal-sized rows. Show this only if no
   bins or package warning already occupies the widget. A package lookup failure
   remains visible and can accompany bins/advice.
 - Request refresh within five minutes, sooner at Thursday 08:00, local midnight
