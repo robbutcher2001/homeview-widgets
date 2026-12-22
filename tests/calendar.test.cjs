@@ -144,6 +144,27 @@ test('unconfigured widgets never invoke permission or calendar selection APIs', 
   assert.equal(h.calls.queries.length, 0);
 });
 
+test('Run widget previews use the saved calendar without opening its picker or prompting initial setup', async () => {
+  const configured = harness({ inApp: true });
+  await configured.load('src/app.js').render({ action: 'run' });
+  assert.equal(configured.calls.pickers.length, 0);
+  assert.equal(configured.calls.queries.length, 1);
+  assert.equal(configured.calls.queries[0].calendars[0].identifier, selected.identifier);
+  const unconfigured = harness({ inApp: true, configured: false });
+  await unconfigured.load('src/app.js').render({ action: 'run' });
+  assert.ok(unconfigured.texts.includes('Select calendar in app'));
+  assert.equal(unconfigured.calls.lists, 0);
+  assert.equal(unconfigured.calls.pickers.length, 0);
+});
+
+test('the explicit calendar setup entry point is unavailable to background widgets', async () => {
+  const h = harness();
+  await assert.rejects(h.load('src/app.js').configureCalendar(), /Open Scriptable/);
+  assert.equal(h.calls.lists, 0);
+  assert.equal(h.calls.requests, 0);
+  assert.equal(h.calls.pickers.length, 0);
+});
+
 test('app setup offers all event calendars and persists only the selected identifier', async () => {
   const h = harness({ inApp: true, configured: false, selection: 1 });
   const model = await h.load('src/features/calendar/provider.js').loadCalendarEvents();

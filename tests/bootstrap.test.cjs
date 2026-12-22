@@ -26,6 +26,7 @@ const newFiles = {
 const run = async ({ inApp = false, age = hour, offline = false, mode = 'current',
   remoteCommit = newCommit, remoteManifest = manifest, overrides = {}, failRequest,
   failPromotion = false, failWrite = false, sharedFiles, failStorage = false,
+  menuChoice = 0, previewChoice = 0, failReset = false,
   remoteFiles = newFiles, disableNativeImports = false, runtimeGlobals = {},
   packageResponse = { detected: false, updatedAt: null } } = {}) => {
   const files = sharedFiles || new Map();
@@ -52,6 +53,8 @@ const run = async ({ inApp = false, age = hour, offline = false, mode = 'current
   const revisions = [];
   const logs = [];
   const nativeImports = [];
+  const dialogs = [];
+  const operations = [];
   let widget;
   let completed = false;
   class ListWidget {
@@ -67,12 +70,14 @@ const run = async ({ inApp = false, age = hour, offline = false, mode = 'current
     presentSmall = async () => { this.previewed = true; };
   }
   const read = (path) => {
+    operations.push({ type: 'read', path });
     if (!files.has(path)) throw new Error(`Missing cached file: ${path}`);
     return files.get(path);
   };
   const globals = {
     config: { runsInApp: inApp, runsInWidget: !inApp },
     FileManager: { local: () => {
+      operations.push({ type: 'storage' });
       if (failStorage) throw new Error('Storage unavailable');
       return {
       joinPath: posix.join, documentsDirectory: () => '/documents',
@@ -91,6 +96,8 @@ const run = async ({ inApp = false, age = hour, offline = false, mode = 'current
         files.set(to, read(from)); files.delete(from);
       },
       remove: (path) => {
+        operations.push({ type: 'remove', path });
+        if (failReset && path === cacheDir) throw new Error('Could not clear source');
         for (const key of [...files.keys()]) if (key === path || key.startsWith(path + '/')) files.delete(key);
         for (const key of [...directories]) if (key === path || key.startsWith(path + '/')) directories.delete(key);
       },
@@ -131,6 +138,25 @@ const run = async ({ inApp = false, age = hour, offline = false, mode = 'current
     Script: { setWidget: (value) => { widget = value; }, complete: () => { completed = true; } },
     ...runtimeGlobals,
   };
+  const FeatureAlert = runtimeGlobals.Alert;
+  globals.Alert = class {
+    actions = [];
+    addAction = title => { this.actions.push(title); };
+    addDestructiveAction = title => { this.actions.push(title); this.destructive = title; };
+    addCancelAction = title => { this.cancelTitle = title; };
+    presentSheet = async () => {
+      dialogs.push(this);
+      if (this.title === 'HomeView') return menuChoice;
+      if (this.title === 'Preview widget' || this.title === 'Preview after reset') return previewChoice;
+      if (!FeatureAlert) throw new Error('Unexpected feature picker');
+      const picker = new FeatureAlert();
+      picker.title = this.title;
+      picker.message = this.message;
+      this.actions.forEach(title => picker.addAction(title));
+      picker.addCancelAction(this.cancelTitle);
+      return picker.presentSheet();
+    };
+  };
   const nativeLoader = createModuleLoader({ root: '/', globals, readSource: read });
   globals.importModule = (name) => {
     nativeImports.push(name);
@@ -139,7 +165,7 @@ const run = async ({ inApp = false, age = hour, offline = false, mode = 'current
   };
   await runInNewContext(`(async () => {\n${source}\n})()`, globals);
   assert.ok(completed);
-  return { files, requests, revisions, widget, stamp, initialState, logs, nativeImports };
+  return { files, requests, revisions, widget, stamp, initialState, logs, nativeImports, dialogs, operations };
 };
 
 const assertCached = (result) => {
@@ -322,7 +348,7 @@ test('calendar reselection prompts once while cached and candidate source both r
   let prompts = 0;
   let selection = 0;
   const queries = [];
-  const options = { inApp: true, remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
+  const options = { inApp: true, menuChoice: 1, remoteManifest: realManifest, remoteFiles, disableNativeImports: true,
     runtimeGlobals: {
       args: { widgetParameter: 'calendar-trains' },
       Calendar: { forEvents: async () => { return calendars; } },
@@ -392,4 +418,115 @@ test('a malformed primary pointer can recover its backup without a network reque
   const recovered = await run({ sharedFiles: first.files, offline: true });
   assert.deepEqual(recovered.widget.texts, ['Cached source']);
   assert.equal(recovered.requests.length, 0);
+});
+
+test('the app menu precedes source loading and a cancelled menu or preview does not touch storage or network', async () => {
+  for (const options of [{ menuChoice: -1 }, { menuChoice: 0, previewChoice: -1 }, { menuChoice: 2, previewChoice: -1 }]) {
+    const result = await run({ inApp: true, ...options });
+    assert.equal(result.widget, undefined);
+    assert.equal(result.requests.length, 0);
+    assert.deepEqual(result.operations, []);
+    assert.deepEqual(JSON.parse(result.files.get(activePath)), result.initialState);
+    assert.deepEqual(result.dialogs[0].actions, ['Run widget', 'Choose calendar', 'Clear source cache and re-download']);
+    assert.equal(result.dialogs[0].destructive, 'Clear source cache and re-download');
+  }
+});
+
+test('background runs never show management menus or honor a simulated reset selection', async () => {
+  const result = await run({ menuChoice: 2 });
+  assertCached(result);
+  assert.deepEqual(result.dialogs, []);
+  assert.ok(!result.operations.some(operation => operation.type === 'remove' && operation.path === cacheDir));
+});
+
+test('reset bypasses broken old source, removes all source/rollback files and re-downloads an unchanged revision', async () => {
+  const seeded = await run();
+  const oldState = JSON.parse(seeded.files.get(activePath));
+  const oldEntry = `${cacheDir}/releases/${oldState.directory}/src/app.js`;
+  seeded.files.set(oldEntry, 'throw new Error("Old source must not execute"); module.exports = {};');
+  seeded.files.set(`${cacheDir}/releases/unused/stray.js`, 'unused branch source');
+  seeded.files.set(`${cacheDir}/bin-widget.js`, 'legacy source');
+  seeded.files.set(`${activePath}.backup`, JSON.stringify(oldState));
+  seeded.files.set(previousPath, JSON.stringify(oldState));
+  seeded.files.set(`${previousPath}.backup`, JSON.stringify(oldState));
+  const privateFiles = new Map([
+    ['/documents/homeview-calendar-settings.json', '{"schema_version":1,"calendarId":"example-calendar"}'],
+    ['/documents/homeview-trains-settings.json', '{"schema_version":2,"routes":[{"origin":"AAA","destination":"BBB"}]}'],
+    ['/documents/homeview-trains-cache.json', '{"synthetic":"private cache content"}'],
+  ]);
+  for (const [path, text] of privateFiles) seeded.files.set(path, text);
+  const reset = await run({ inApp: true, menuChoice: 2, previewChoice: 1,
+    sharedFiles: seeded.files, remoteCommit: oldCommit });
+  assert.equal(reset.requests.length, 5);
+  assert.deepEqual(reset.widget.texts, ['Fresh source']);
+  assert.ok(!reset.operations.some(operation => operation.type === 'read' && operation.path === oldEntry));
+  assert.equal(reset.files.has(oldEntry), false);
+  assert.equal(reset.files.has(`${cacheDir}/releases/unused/stray.js`), false);
+  assert.equal(reset.files.has(`${cacheDir}/bin-widget.js`), false);
+  for (const path of [previousPath, `${previousPath}.backup`, `${activePath}.backup`]) assert.equal(reset.files.has(path), false);
+  for (const [path, text] of privateFiles) assert.equal(reset.files.get(path), text);
+  const fresh = JSON.parse(reset.files.get(activePath));
+  assert.equal(fresh.commit, oldCommit);
+  assert.notEqual(fresh.directory, oldState.directory);
+  assert.ok(!reset.logs.some(line => line.includes('Cached source')));
+});
+
+test('explicit reset offline removes old fallback source and shows a download error, preserving private settings', async () => {
+  const seeded = await run();
+  const settings = '/documents/homeview-calendar-settings.json';
+  seeded.files.set(settings, 'private selection');
+  const result = await run({ inApp: true, menuChoice: 2, offline: true, sharedFiles: seeded.files });
+  assert.equal(result.files.has(activePath), false);
+  assert.ok(![...result.files.keys()].some(path => path.startsWith(`${cacheDir}/`)));
+  assert.equal(result.files.get(settings), 'private selection');
+  assert.ok(result.widget.texts.some(text => text.includes('Download failed')));
+});
+
+test('a failed reset stops before source downloads or pointer writes', async () => {
+  const result = await run({ inApp: true, menuChoice: 2, failReset: true });
+  assert.equal(result.requests.length, 0);
+  assert.deepEqual(JSON.parse(result.files.get(activePath)), result.initialState);
+  assert.ok(result.widget.texts.some(text => text.includes('Startup failed')));
+});
+
+test('manual previews explicitly choose either view without saving a default or opening calendar selection', async () => {
+  const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
+  const remoteFiles = Object.fromEntries(realManifest.files.map(path => [path, readFileSync(resolve(__dirname, '..', path), 'utf8')]));
+  for (const previewChoice of [0, 1]) {
+    const result = await run({ inApp: true, mode: 'empty', remoteManifest: realManifest, remoteFiles, previewChoice });
+    assert.deepEqual(result.dialogs.map(dialog => dialog.title), ['HomeView', 'Preview widget']);
+    assert.ok(result.widget.texts.includes(previewChoice === 0 ? 'Train updates' : 'Drying advice'));
+    assert.ok(![...result.files.keys()].some(path => /settings\.json$/.test(path)));
+  }
+});
+
+test('Choose calendar works without a widget parameter and never invokes the other feature providers', async () => {
+  const realManifest = JSON.parse(readFileSync(resolve(__dirname, '../scriptable/widget-manifest.json'), 'utf8'));
+  const remoteFiles = Object.fromEntries(realManifest.files.map(path => [path, readFileSync(resolve(__dirname, '..', path), 'utf8')]));
+  let selections = 0;
+  const result = await run({ inApp: true, mode: 'empty', menuChoice: 1, remoteManifest: realManifest, remoteFiles,
+    runtimeGlobals: {
+      Calendar: { forEvents: async () => [{ identifier: 'example-selected', title: 'Example calendar' }] },
+      CalendarEvent: { between: async (_from, _through, calendars) => {
+        assert.equal(calendars[0].identifier, 'example-selected'); return [];
+      } },
+      Alert: class {
+        addAction = () => {};
+        addCancelAction = () => {};
+        presentSheet = async () => { selections++; return 0; };
+      },
+    },
+  });
+  assert.equal(selections, 1);
+  assert.ok(result.widget.texts.includes('No events within 7 days'));
+  assert.equal(JSON.parse(result.files.get('/documents/homeview-calendar-settings.json')).calendarId, 'example-selected');
+  assert.ok(result.requests.every(url => ['api.github.com', 'raw.githubusercontent.com'].includes(new URL(url).hostname)));
+});
+
+test('old source lacking calendar setup is not rendered by the new Choose calendar action', async () => {
+  const result = await run({ inApp: true, menuChoice: 1, overrides: {
+    'src/app.js': 'module.exports.render = async () => { throw new Error("Old render must not run"); }; module.exports.configureCalendar = async () => new ListWidget("Calendar configured");',
+  } });
+  assert.deepEqual(result.widget.texts, ['Calendar configured']);
+  assert.ok(!result.logs.some(line => line.includes('Old render must not run')));
 });

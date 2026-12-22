@@ -51,7 +51,8 @@ a failed/rate-limited request falls back to cache.
 
 ## Migration and maintenance
 
-Replace the installed Bootstrap once to adopt this loading mechanism. Older
+Replace the installed Bootstrap once to adopt this loading mechanism and the
+in-app management menu. Older
 bootstraps still download the legacy `scriptable/bin-widget.js`, which is kept
 as hand-written compatibility source. They do not gain new `src/` features until
 migrated. The new loader can use their existing single-file caches if its first
@@ -132,10 +133,43 @@ feature view and are not obsolete view configuration.
 Widget Parameters are stored by the host and need updating on the device. Old
 source folders and fallback pointers can remain on disk for offline recovery;
 an old installed loader can still execute an old release if updating fails.
-If no retired source should remain on the phone, clear only the shared
-`homeview-bin-widget-cache` once and run Bootstrap online afterwards. This
+If no retired source should remain on the phone, use Bootstrap's in-app
+**Clear source cache and re-download** action while online. It clears only the
+shared `homeview-bin-widget-cache` and immediately attempts a fresh download. This
 removes every cached release and recovery pointer for all scripts sharing that
 cache, while preserving the separate feature settings. See the
 [retirement checklist](../README.md#retire-old-widget-configuration).
 The legacy single-file bin renderer is a separate bins-only compatibility path,
 not the removed train/bin/calendar composition.
+
+
+## In-app management menu
+
+The installed Bootstrap shows **Run widget**, **Choose calendar** and a destructive
+**Clear source cache and re-download** action only for `config.runsInApp`.
+The menu is presented before storage initialization or cached module loading;
+cancelling it (or the preview-view choice) completes without storage/network
+access. With no explicit input, Run/reset asks which supported view to preview,
+without persisting a default or changing host widget parameters.
+
+Reset removes the source cache directory, clears run-local module loaders and
+recreates storage before reading pointers. Even an unchanged revision downloads
+again. This is an explicit destructive reset: offline source/recovery copies
+are gone if the network or fresh render fails. The separate calendar selection,
+train settings and train-response cache are outside that directory and survive.
+Normal automatic-update failures still retain their previous working release.
+
+Calendar selection stays in the downloaded source through the optional
+`src/app.js` export `configureCalendar`. Bootstrap calls it only for the explicit
+calendar menu action, so an older cached renderer lacking that export is not
+executed as a substitute. It checks for current source online; if no compatible
+release is available, show the normal download/setup fallback. Its existing
+per-run picker guard prevents duplicate selection across cached/candidate renders.
+Run/reset previews suppress automatic calendar selection; the previous behavior
+remains supported for older Bootstraps that supply no action.
+
+The new menu requires one manual Bootstrap replacement after the source release
+is published. No Pi deployment is involved. Tests use Scriptable mocks; actual
+menu presentation and reset behavior still need an iPhone check. The reset uses
+the same shared directory as the emergency reset script; it is not a guarantee
+against another independently running Bootstrap modifying that cache concurrently.

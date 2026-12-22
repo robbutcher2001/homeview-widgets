@@ -77,18 +77,18 @@ and the [Pi package-state server](server/README.md).
 2. The GitHub settings already point to `robbutcher2001/homeview-widgets` on
    `main`. Change `OWNER`, `REPO` and `REF` only if using a different repository
    or branch. The repository must be public for the current loader.
-3. Run the script inside Scriptable while online. It downloads the source and
-   calendar, then opens a small-widget preview.
+3. Run the script inside Scriptable while online. Choose **Run widget**, then
+   **Calendar + trains** or **Household** for this preview. It downloads the source
+   and calendar, then opens a small-widget preview. No default view is saved.
 4. Add two small Scriptable widgets to the iPhone Home Screen and select the
    **same HomeView script** for both. Set their Widget Parameters using the table
    below. Enter your real route only on the phone. Configured train routes are
    saved locally so later app previews and view selectors can reuse them.
-5. For calendar events, invoke an explicit Calendar + trains in-app preview
-   using the Shortcuts input described below, allow calendar read access and
-   choose the intended calendar. Shared iCloud calendars and subscribed
-   feeds are both supported. Each manual run offers the picker again; choose
-   **Keep current** to retain your selection. Until configured, the extra row
-   says **Select calendar in app**.
+5. For calendar events, open the script and choose **Choose calendar**. Allow
+   calendar read access and select the intended calendar. Shared iCloud calendars
+   and subscribed feeds are supported. **Keep current** retains your selection.
+   Run widget previews use that saved selection without reopening the picker.
+   Until configured, the calendar row says **Select calendar in app**.
 
 ## Select each widget's view
 
@@ -118,17 +118,36 @@ combined renderer, alias, saved default view or migration back to that view.
 Each field after `calendar-trains` must be a valid route; a calendar-name field
 is not supported yet. Calendar selection still uses the in-app setup below.
 
-Running Bootstrap manually still forces a source update, but with no parameter
-it shows setup. For an explicit in-app preview, a Shortcuts **Run Script** action
-can pass the same text as its input, with **Run in App** enabled. The app reads
-that input only during an app run when no Widget Parameter is supplied. This
-keeps the existing calendar-selection setup reachable on the phone while its
-parameter-only replacement is deferred; no new view picker or default is saved.
-See Scriptable's [input parameter documentation](https://scriptable.app/docs/reference/args/).
+### In-app menu and previews
 
-Existing module-aware Bootstraps need no replacement. After this source release
-is available on your configured branch, running Bootstrap in the app checks for
-it immediately. The single-file legacy renderer does not support these views.
+Opening the script inside Scriptable shows a menu before any downloaded source
+runs. Home Screen/HomeView executions never show it:
+
+- **Run widget:** checks GitHub and previews the widget. With no input parameter,
+  choose Calendar + trains or Household for this preview only. With an existing
+  Widget Parameter or Shortcuts input, use that explicit configuration. No shared
+  view default is saved and the host's widget parameters are unchanged.
+- **Choose calendar:** opens calendar selection and previews its event rows,
+  without train, package or weather access. No view parameter is needed.
+- **Clear source cache and re-download:** removes the downloaded source/calendar,
+  old release folders and recovery pointers, then downloads a fresh copy, even
+  when GitHub's revision is unchanged. This affects every script sharing the
+  cache. Calendar selection, train routes and train-response caches are kept.
+
+Reset requires internet and removes offline source backups. If no parameter is
+supplied, choose a view to preview after reset. Cancelling either menu leaves
+storage untouched. If the subsequent download fails, the source cache stays
+empty and the script shows a download error until a successful online run.
+
+**Replace the installed Bootstrap once to gain this menu.** The downloaded source
+also needs this release for calendar setup and preview controls; publish/merge
+it before installing the new Bootstrap. Older module-aware Bootstraps continue
+rendering widgets, but retain their previous manual calendar-picker behavior.
+Future source/calendar updates still download automatically without reinstalling.
+
+Shortcuts can still pass the normal pipe-delimited parameter to **Run Script**
+with **Run in App** enabled. The menu then uses that explicit input for previews.
+See Scriptable's [input parameter documentation](https://scriptable.app/docs/reference/args/).
 
 ### Retire old widget configuration
 
@@ -140,11 +159,12 @@ it immediately. The single-file legacy renderer does not support these views.
 3. There is no combined-view settings file to delete. The saved train route,
    calendar identifier and route-keyed NRE cache are feature settings used by
    Calendar + trains; retain them unless you want to reconfigure those features.
-4. For a strict removal of old downloaded source, clear the shared source cache
-   once, then run Bootstrap online again. This also removes rollback releases;
-   automatic source updates deliberately retain them for offline recovery.
+4. For a strict removal of old downloaded source, open Bootstrap and choose
+   **Clear source cache and re-download** while online. This also removes rollback
+   releases; automatic source updates retain them for offline recovery.
 
-To clear only that source cache, use a temporary Scriptable script:
+For an older Bootstrap without the menu, this temporary Scriptable script
+remains an emergency alternative (run Bootstrap online afterwards):
 
 ```js
 const fm = FileManager.local();
@@ -177,7 +197,7 @@ Older loaders continue using the retained legacy `scriptable/bin-widget.js`.
    **Download failed / Run in Scriptable online**.
 
 Background runs normally check once the last successful check is at least 24
-hours old. Running inside Scriptable forces a source check immediately.
+hours old. A non-cancelled in-app menu action forces a source check immediately.
 Calendar + trains requests a visual refresh every **15 minutes
 from 06:00 until 22:00**, using the
 phone's local time, with a separate 15-minute cache for NRE responses. At closing,
@@ -258,8 +278,8 @@ URL or real identifier in the repository. Only the selected identifier is saved
 in local `homeview-calendar-settings.json`. Event content is not written to a
 widget cache, log or GitHub, and no event is created or edited.
 
-To change calendars, run an explicit Calendar + trains in-app preview using
-the Shortcuts input described above and choose another one.
+To change calendars, open the script and choose **Choose calendar**, then select
+another calendar. Run widget previews retain the saved selection.
 The current calendar is marked in the picker; **Keep current** dismisses it
 without changing anything. The picker appears at most once per script execution,
 even when Bootstrap renders both cached and updated source. Home Screen runs
@@ -381,8 +401,8 @@ static in [shared configuration](src/shared/config.js) for easy HomeView setup;
 package and drying providers both use them.
 The device must be able to reach the Pi, normally on the same LAN or through
 your private VPN. Allow local-network access if iOS prompts. You can also pass
-`household` as Shortcuts input for an in-app preview. No Bootstrap replacement
-is needed on module-aware installations.
+`household` as Shortcuts input for an in-app preview. Household source updates
+need no Bootstrap replacement; the management menu described above does.
 
 - **Detected:** show an amber parcel icon above two centred rows, **Package**
   and **outside!**, hiding bins at any hour.
