@@ -26,9 +26,10 @@ Blank, old route-only, JSON and retired view parameters show setup without calli
 The train entries use two lines: departure/route, then explicit status. Calendar
 and train icons use 12-point columns with a 4-point gap, aligned with their first
 text line. Calendar + trains keeps zero left padding, confirmed by the user on
-HomeView, with 8 points at top/bottom and 10 on the right. Calendar takes its
-natural height at the top; trains take theirs at the bottom. The middle gap
-absorbs the remaining space with a 20-point minimum. HomeView may add host margins.
+HomeView, with 8 points of fixed top/bottom padding and 10 on the right. Calendar
+and trains take their natural heights. Spare height is shared 1:2:1 above,
+between and below them, so all three gaps shrink as content grows, down to
+8/20/8-point minimums. HomeView may add host margins.
 Standalone Household states keep normal horizontal padding. Shared Household
 uses the same compact top-aligned icons and zero left padding when a package
 warning and bins share it, and when bins/drying share the slot. A single Household item (bins, package, drying
@@ -296,9 +297,9 @@ use abbreviated local weekdays rather than dates, including across year changes.
 Timed events keep
 their start time; ongoing timed events use **Now 11:30: Sample event**. All-day
 events omit the time and “all day” label. Empty results say **No events within
-7 days**. Each event wraps to at most two lines. The calendar is top-aligned and
-trains bottom-aligned inside the 8-point vertical padding, with a flexible middle
-gap of at least 20 points and no divider. Long titles and two-route
+7 days**. Each event wraps to at most two lines. Flexible space above, between and
+below the sections shares spare height 1:2:1, with 8/20/8-point minimum gaps and
+no divider. Long titles and two-route
 readability still need device review.
 
 Calendar access errors display **Calendar unavailable · open app** while the
