@@ -25,7 +25,9 @@ layout sketch, not a device screenshot or a validated iOS layout simulation.
 The previous single-widget 66%/33% split is superseded. Both groups have a
 full small-widget slot. Calendar + trains and the shared bins/drying mockup use
 12-point icon columns, a 4-point gap, zero added left padding and icons aligned
-with the first text line. HomeView's own host margins are not simulated.
+with the first text line. Calendar sits at the top and trains at the bottom,
+with a flexible middle gap of at least 20 points and 8-point vertical padding.
+HomeView's own host margins are not simulated.
 
 Every standalone Household example uses a 24-point icon above horizontally
 centred text, with a 10-point gap and normal horizontal padding. This applies

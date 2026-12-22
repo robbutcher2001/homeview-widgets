@@ -10,17 +10,16 @@ const render = async ({ routeParameter, chooseCalendarInApp = true }) => {
   const trains = await loadTrains({ parameter: routeParameter, now });
   const event = await loadCalendarEvents({ now, chooseCalendarInApp });
   const widget = createWidget({ leading: 0 });
+  renderCalendarEvents(featureBlock(widget, 'calendar'), event);
+  // Keep the section break, then give all remaining height to the middle.
+  // Each section takes its natural height against the widget's outer padding.
+  widget.addSpacer(20);
   widget.addSpacer();
-  const content = widget.addStack();
-  content.layoutVertically();
-  renderCalendarEvents(featureBlock(content, 'calendar'), event);
-  content.addSpacer(20);
-  const trainContent = featureBlock(content, 'tram.fill');
+  const trainContent = featureBlock(widget, 'tram.fill');
   trains.forEach((train, index) => {
     if (index) trainContent.addSpacer(4);
     renderTrain(trainContent, train);
   });
-  widget.addSpacer();
   const refresh = nextRefreshDate(now).getTime();
   widget.refreshAfterDate = new Date(Number.isFinite(event.refreshAt) && event.refreshAt > now.getTime() ?
     Math.min(refresh, event.refreshAt) : refresh);

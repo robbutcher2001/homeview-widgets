@@ -21,8 +21,11 @@ date-appropriate solar data from the Pi; Met Office and SunCalc use private
 server environment configuration. The old 66%/33% single-widget design is superseded.
 Calendar/train icons use a compact 12-point column and 4-point gap, aligned
 with the first text line; the user confirmed this top alignment after device
-review. Their gutter is 16 points. Calendar + trains now trials zero left
-widget padding (previously 10 points); top/bottom stay 8 and right stays 10.
+review. Their gutter is 16 points. The user confirmed on 22 December 2026 that the
+zero left widget padding looks correct on HomeView; its Mac appearance is not a
+reason to change it. Top/bottom stay 8 and right stays 10. Calendar uses its
+natural height at the top and trains their natural height at the bottom, with
+a flexible middle gap of at least 20 points.
 HomeView may apply its own host margin; do not claim the weather widget has
 zero padding based on a photograph alone. Shared Household layouts follow the
 same compact rule: zero added left padding, a 12-point icon column, 4-point gap
@@ -51,7 +54,7 @@ Keep “Today”, “Tomorrow” and “Now” labels. Events beyond tomorrow us
 three-letter weekdays, e.g. “Fri: Sample event” or “Fri 14:00: Sample event”,
 including across year/DST boundaries; the query is limited to seven days ahead.
 Timed events retain start times; all-day rows use “Tomorrow: Sample event”. Each
-train uses departure/route then status on two compact lines. Leave a 20-point gap
+train uses departure/route then status on two compact lines. Use a flexible middle gap with a 20-point minimum
 between sections, 4 points between entries and no divider. Overnight show one
 shared train-update message without NRE/settings/cache access. Liquid Glass may
 ignore colours, so statuses must remain explicit. The combined composition and its manifest entry are removed.
@@ -106,8 +109,8 @@ A basic household-local Pi package-state server now exists under `server/`
 
 - Fit a **small square iOS Home Screen widget** (and, if compatible, the same size on HomeView's standard Modular face).
 - Household shows the Thursday-night put-out reminder and service summary; trains/calendar belong only in their separate view. Omit the old **Bins** title; show the bin SF Symbol above the reminder/services when bins are the only item (beside them when sharing with another item). Omit the separate Friday collection-date row. The underlying model/legacy countdown displays **Bins in X days** with lowercase **in** (normally 6 on Friday down to 2 on Tuesday), **Tomorrow night** on the Wednesday before the selected Friday, then **Tonight** on Thursday. Calculate calendar-day differences from local date components, not elapsed hours across DST changes. Household itself shows bins only Thursday 08:00–23:59:59, normally **Tonight**. Missing Friday entries must not trigger an early reminder. Replace normal reminders with a council-check warning during holiday disruption; display no guessed holiday date.
-- Keep the content block vertically balanced with outer flexible spacers. Left-align shared layouts and setup rows. The bins-only Household state centres each text row (including its warnings) with flexible spacers before and after; other rows use only a trailing spacer. Each text line uses its own horizontal stack. Calendar/train SF Symbols use a 12-point column with a 4-point gap, aligned with the first text line. Shared Household icons follow the same 12-point column, 4-point gap and first-line alignment, with zero added left padding. Standalone Household items have a 24-point icon above centred text with normal horizontal padding. The standalone “Tomorrow night” reminder uses two separate centred rows. Check long titles and two-route fit on a device; the earlier horizontally centred layout is superseded.
-- Household keeps its existing bin spacing. Calendar + trains uses 20 points between sections and 4 between entries; each event wraps to at most two lines, each train has separate route/time and status lines. There is no heading, divider or update footer.
+- Keep Household content vertically balanced with outer flexible spacers. Calendar + trains instead anchors its sections to the top/bottom padding and puts flexible space in the middle. Left-align shared layouts and setup rows. The bins-only Household state centres each text row (including its warnings) with flexible spacers before and after; other rows use only a trailing spacer. Each text line uses its own horizontal stack. Calendar/train SF Symbols use a 12-point column with a 4-point gap, aligned with the first text line. Shared Household icons follow the same 12-point column, 4-point gap and first-line alignment, with zero added left padding. Standalone Household items have a 24-point icon above centred text with normal horizontal padding. The standalone “Tomorrow night” reminder uses two separate centred rows. Check long titles and two-route fit on a device; the earlier horizontally centred layout is superseded.
+- Household keeps its existing bin spacing. Calendar + trains uses a flexible middle gap of at least 20 points between sections and 4 between entries; each event wraps to at most two lines, each train has separate route/time and status lines. There is no heading, divider or update footer.
 - Keep the visual design simple: dark navy background (currently `#192536`), white heading/reminders except **Tonight** in warm red (`#FF5C5C`), green service text and amber warnings, no lengthy text overflowing the square. Make the actual bin names clear; colour alone is insufficient. Holiday warnings take priority over the red Tonight reminder.
 - Display normal services in green (`#9BD09A`), including **Food + paper** and garden waste. Use amber (`#FFCA72`) for **Garden waste paused**, holiday warnings and unavailable-calendar/setup messages. Keep warnings explicit in wording and bold where appropriate. Use no orange or blue-grey text. UI colours do not change the source calendar's green/blue pattern meanings.
 - The active bins-only Household view puts its 24-point bin icon above the text, with a 10-point gap, without restoring the old title. Both the icon and each text row are horizontally centred whenever Household has only one status item; the icon sits beside left-aligned bins when sharing with a package-unavailable warning or drying item. Calendar and trains each have one leading icon for their full section, including quiet/error states. The legacy single-file renderer remains unchanged for older bootstraps.
