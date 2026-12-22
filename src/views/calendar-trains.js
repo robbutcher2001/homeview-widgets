@@ -5,10 +5,10 @@ const { loadCalendarEvents } = importModule('../features/calendar/provider.js');
 const { renderCalendarEvents } = importModule('../features/calendar/render.js');
 const { createWidget, featureBlock } = importModule('../ui/layout.js');
 
-const render = async ({ routeParameter }) => {
+const render = async ({ routeParameter, chooseCalendarInApp = true }) => {
   const now = new Date();
   const trains = await loadTrains({ parameter: routeParameter, now });
-  const event = await loadCalendarEvents({ now });
+  const event = await loadCalendarEvents({ now, chooseCalendarInApp });
   const widget = createWidget({ leading: 0 });
   widget.addSpacer();
   const content = widget.addStack();

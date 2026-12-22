@@ -81,6 +81,13 @@ test('pipe parameters select only the two supported views and normalize whitespa
   assert.equal(widgetSettings('household|http://pi.example:9002/package'), null);
 });
 
+test('manual preview options cannot override a background widget view', async () => {
+  const h = harness({ parameter: 'calendar-trains' });
+  await h.load('src/app.js').render({ schedule, action: 'run', previewParameter: 'household' });
+  assert.deepEqual(h.calls.symbols, ['calendar', 'tram.fill']);
+  assert.equal(h.calls.requests.length, 0);
+});
+
 test('two routes and two events render in sections and reuse both caches across releases and saved settings', async () => {
   const first = harness({ parameter: 'calendar-trains|AAA,BBB|CCC,DDD', events: [
     { title: 'First sample', startDate: new Date('2026-12-05T00:00:00Z'), endDate: new Date('2026-12-06T00:00:00Z'), isAllDay: true },

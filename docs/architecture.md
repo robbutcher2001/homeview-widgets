@@ -101,8 +101,10 @@ View selection is implemented without changing Bootstrap. The pipe-delimited
 route form retains native route validation; explicit invalid values never reuse
 saved settings. Missing, unknown, retired and malformed parameters render setup
 without provider access. A saved route/calendar identifier cannot select a view.
-For in-app setup/preview, an explicit Shortcuts input uses the same grammar when
-no Widget Parameter is supplied; ordinary app runs show setup. Both widgets share one source release; feature providers are invoked
+The installed Bootstrap offers an in-app management menu. Run/reset with no
+explicit input asks for a view for that preview only; Shortcuts input retains the
+same grammar. Choose calendar invokes the downloaded configureCalendar export
+without the other providers. Background runs still require explicit host parameters. Both widgets share one source release; feature providers are invoked
 only by the selected composition. Bootstrap still downloads the common manifest
 and public council calendar as part of its source release.
 

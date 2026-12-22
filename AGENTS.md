@@ -352,8 +352,8 @@ update-time footer were removed after the successful rendering test.
 - The current bin feature and direct NRE test need no new app, backend, token or subscription. The user has approved a two-widget design and a small Pi package-state service; the selected views reuse existing feature renderers and providers, with no combined view or saved view default. Do not expand this into an account-based app or cloud backend. The widget's only outbound external API provider currently enabled is the temporary direct NRE integration; calendar events are read from the native iOS store. The user also authorized a local inbound webhook/state server under `server/`, with no ML/camera/controller access. The user subsequently authorized widget GET polling and explicitly requested hardcoding that Pi endpoint on 19 December 2026.
 - The user explicitly authorized the temporary direct NRE POST to `https://jpservices.nationalrail.co.uk/journey-planner` for an on-device configured route, with the current UTC time and `directTrains: true`. Privacy review: this sends station codes and request time to NRE, with no credentials, address or camera data; station names and real route codes must never appear in public source, docs or fixtures. Read the route from the private Widget Parameter (`calendar-trains|AAA,BBB|CCC,DDD` is a fictional two-route example; bare `calendar-trains` may reuse saved routes), save validated routes only in Scriptable local documents and key responses/failures independently by route. Reject duplicate or invalid explicit routes before any provider/settings access; never partially save a route list. Missing/invalid configuration must not issue a request. Keep this provider isolated for later Pi migration. Other current fetching is public GitHub metadata/source/calendar. Household additionally GETs its fixed package endpoint. The Pi also polls Met Office and supplies drying advice; the widget only reads that compact Pi result. Camera fetching is not enabled.
 - The user authorized reading one on-device event calendar for the next two event rows, including shared iCloud calendars as well as subscribed feeds. Do not filter by `isSubscribed`: shared/native event calendars may have that flag false. Choose it only in the Scriptable app from event calendars available to Scriptable and save only its identifier in local `homeview-calendar-settings.json`, ignored by Git. Never commit the feed URL, real calendar names/identifiers, event titles or contents. Query `CalendarEvent.between` with exactly the selected calendar, from local today through the end of the seventh day ahead (exclusive midnight on day eight); show at most two events, show ongoing events before upcoming ones, handle all-day exclusive end dates, and make empty results explicit about the window. iOS handles recurrence and sync. No feed fetching, event disk cache, event writes or private calendar logging. Missing selection/permission errors must show an actionable row without breaking bins/trains. The new calendar row still needs on-device permission/selection/layout testing.
-- Every manual Scriptable execution offers calendar selection again, marks the current choice and allows **Keep current** without changing settings. A per-execution flag in the shared JavaScript context suppresses duplicate pickers across cached/candidate renders; do not persist that flag. Background widget runs never prompt. Removing/recreating Home Screen widgets does not reset the shared local settings file.
-- View selection is explicit per Widget Parameter, never a shared saved default. Accept `household`, `calendar-trains`, `calendar-trains|AAA,BBB` or `calendar-trains|AAA,BBB|CCC,DDD`; normalise whitespace/case. Do not retain a combined view, JSON parameter format, route-only alias or empty-parameter default. Unsupported/missing/retired parameters show setup without provider/settings access, including when old feature settings exist. Explicit invalid routes must never use saved routes. Calendar-name fields are not enabled yet; all one or two fields after the view must be valid, distinct routes. Household must not call train/calendar providers, open selection UI or read/write their settings. During app runs only, `args.shortcutParameter` may provide the same explicit format if no Widget Parameter is supplied; bare app runs show setup, not a default view. Calendar parameter selection remains a later task. Household shows bins only Thursday 08:00–23:59:59 and drying inside the solar window, unless a package takes over. It requests five-minute refreshes 24/7, capped at midnight, Thursday 08:00 and supplied solar/advice boundaries.
+- The new Bootstrap in-app menu separates **Run widget**, **Choose calendar** and **Clear source cache and re-download**. Only Choose calendar opens selection, marks the current choice and allows **Keep current** without changing settings. Run/reset previews use saved selection without reopening the picker. Older Bootstraps without action options retain their automatic manual-run picker behavior. A per-execution flag in the shared JavaScript context suppresses duplicate pickers across cached/candidate renders; do not persist that flag. Background widget runs never prompt. Removing/recreating Home Screen widgets does not reset the shared local settings file.
+- View selection is explicit per Widget Parameter, never a shared saved default. Accept `household`, `calendar-trains`, `calendar-trains|AAA,BBB` or `calendar-trains|AAA,BBB|CCC,DDD`; normalise whitespace/case. Do not retain a combined view, JSON parameter format, route-only alias or empty-parameter default. Unsupported/missing/retired parameters show setup without provider/settings access, including when old feature settings exist. Explicit invalid routes must never use saved routes. Calendar-name fields are not enabled yet; all one or two fields after the view must be valid, distinct routes. Household must not call train/calendar providers, open selection UI or read/write their settings. During app runs only, `args.shortcutParameter` may provide the same explicit format if no Widget Parameter is supplied. The new Bootstrap asks for an explicit per-run preview view when both are absent; it passes previewParameter only for run/reset actions. Nothing persists as a default. Background or older bare app calls still show setup. Calendar parameter selection remains a later task. Household shows bins only Thursday 08:00–23:59:59 and drying inside the solar window, unless a package takes over. It requests five-minute refreshes 24/7, capped at midnight, Thursday 08:00 and supplied solar/advice boundaries.
 - No combined-view configuration file exists. Shared private route/calendar settings remain valid feature settings. Host Widget Parameters must be changed on the device. Old source release folders/backups may contain retired code; the new manifest never imports them. For strict on-device source removal, clear the shared source cache once and redownload online, retaining the separate private settings. Do not automatically delete recovery releases while staging a candidate.
 - Treat the uploaded calendar PDF as the authoritative source for **what it actually states**, and be transparent about uncertainty and holiday exceptions; do not silently replace it with assumed patterns.
 - If a design or functionality change conflicts with an item above, explain the trade-off and update this brief after explicit agreement.
@@ -413,8 +413,8 @@ icons/4-point gaps and zero left padding. Poor/unavailable advice is amber;
 good/slow advice is green. Package failure can accompany bins and drying.
 
 Deploy the server before widget source. Old responses without the new contract
-show Drying unavailable without rejecting a source release. Bootstrap itself
-needs no replacement. See docs/drying.md for API fields and initial thresholds.
+show Drying unavailable without rejecting a source release. The drying feature itself
+needs no Bootstrap replacement; the separate management menu added later does. See docs/drying.md for API fields and initial thresholds.
 The earlier connection-test endpoint was confirmed on local Docker and the Pi
 on 21 December 2026. Local Docker confirmed real data and a simulated daytime
 clock using real upcoming Met Office data; the widget harness rendered real
@@ -425,3 +425,31 @@ Mocked fetch/timer tests verify zero overnight requests, sunrise wake-up, the
 is not an overnight or 30-minute live wait. On-device
 layout and refresh checks remain; these tests cannot prove HomeView timing. Keep all household
 coordinates, real routes and API keys private.
+
+
+## In-app source management — 22 December 2026
+
+The user authorized replacing the external source-cache reset snippet with an
+in-app Bootstrap menu. It appears only for config.runsInApp, before cached
+modules or storage access. Actions are Run widget, Choose calendar, and Clear
+source cache and re-download. Run/reset without explicit input asks which of
+the two supported views to preview; this is ephemeral, not a default or new
+Widget Parameter mode. Cancelling either menu changes nothing.
+
+Reset deletes only homeview-bin-widget-cache and its source/calendar releases,
+legacy source, pointers and backups, then downloads again even at the same SHA.
+Calendar selection, private train settings and train-response cache survive.
+The menu explicitly states that internet is required and offline backups are
+removed. A failed reset download shows a fallback without restoring cleared
+source; ordinary automatic update failure continues to preserve working cache.
+Reset runs before any cached module in this execution and clears module-loader
+memoization. This does not establish concurrency safety across separate scripts.
+
+Calendar setup remains self-updating source, through src/app.js's optional
+configureCalendar export. It is app-only and calls neither trains nor Household
+providers. Bootstrap skips older cached renderers lacking this export for the
+calendar action. Run/reset render options suppress automatic selection, while
+older Bootstraps retain that behavior. Publish this source before replacing the
+installed Bootstrap once; a source update alone cannot replace the loader/menu.
+No Pi deploy is needed. Device menu presentation, preview sizing and actual
+cache-reset behavior remain to verify on an iPhone.

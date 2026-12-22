@@ -1,4 +1,4 @@
-// HomeView - install this bootstrap once, then update source through GitHub.
+// HomeView - replace this installed loader manually; source updates through GitHub.
 // This module-aware loader replaces older single-file bootstraps once.
 // The train route is a private Widget Parameter. Bin settings live in src/.
 const OWNER = "robbutcher2001";
@@ -18,6 +18,34 @@ const initializeCache = () => {
   activePath = fm.joinPath(cacheDir, "active-source.json");
   previousPath = fm.joinPath(cacheDir, "previous-source.json");
   if (!fm.fileExists(releasesDir)) fm.createDirectory(releasesDir, true);
+};
+
+const appRunOptions = async () => {
+  if (!config.runsInApp) return {};
+  const menu = new Alert();
+  menu.title = "HomeView";
+  menu.message = "Run a preview, choose a calendar or reset downloaded source. Reset affects both widgets and removes offline backups. Calendar and train settings are kept. Internet is required to download again.";
+  menu.addAction("Run widget");
+  menu.addAction("Choose calendar");
+  menu.addDestructiveAction("Clear source cache and re-download");
+  menu.addCancelAction("Cancel");
+  const choice = await menu.presentSheet();
+  if (![0, 1, 2].includes(choice)) return null;
+  if (choice === 1) return { action: "choose-calendar" };
+
+  const action = choice === 2 ? "reset" : "run";
+  const supplied = typeof args !== "undefined" &&
+    [args.widgetParameter, args.shortcutParameter].some(value => value !== undefined && value !== null && value !== "");
+  if (supplied) return { action };
+  const preview = new Alert();
+  preview.title = choice === 2 ? "Preview after reset" : "Preview widget";
+  preview.message = "Choose a view for this preview only. Your Home Screen widget parameters stay unchanged.";
+  preview.addAction("Calendar + trains");
+  preview.addAction("Household");
+  preview.addCancelAction("Cancel");
+  const view = await preview.presentSheet();
+  if (![0, 1].includes(view)) return null;
+  return { action, previewParameter: view === 0 ? "calendar-trains" : "household" };
 };
 
 const readPointer = (path) => {
@@ -162,7 +190,7 @@ const resolveCommit = async () => {
   return metadata.sha;
 };
 
-const renderRelease = async (state) => {
+const renderRelease = async (state, options) => {
   const directory = fm.joinPath(releasesDir, state.directory);
   const manifest = validateManifest(fm.readString(fm.joinPath(directory, "widget-manifest.json")));
   for (const path of manifest.files) {
@@ -172,7 +200,9 @@ const renderRelease = async (state) => {
   const schedule = validateCalendar(fm.readString(fm.joinPath(directory, "data/calendar.json")));
   const remote = sourceLoader(directory, manifest)(manifest.entry);
   if (typeof remote.render !== "function") throw new Error("Widget module has no render export");
-  const widget = await remote.render({ schedule });
+  const render = options.action === "choose-calendar" ? remote.configureCalendar : remote.render;
+  if (typeof render !== "function") throw new Error("Update source to use calendar setup");
+  const widget = await render({ schedule, ...options });
   if (!widget || typeof widget.addText !== "function") throw new Error("Renderer did not return a widget");
   return widget;
 };
@@ -243,14 +273,23 @@ const fallbackWidget = (message = "Download failed\nRun in Scriptable online") =
 };
 
 const runBootstrap = async () => {
+  const options = await appRunOptions();
+  if (!options) { Script.complete(); return; }
   initializeCache();
+  if (options.action === "reset") {
+    // This installed Bootstrap is outside the cache. No downloaded module has
+    // loaded in this run, so this run cannot restore pointers to old source.
+    if (fm.fileExists(cacheDir)) fm.remove(cacheDir);
+    releaseLoaders.clear();
+    initializeCache();
+  }
   const active = readState(activePath);
   const previous = readState(previousPath);
   let cached = null;
   for (const state of [active, previous]) {
     if (!state) continue;
     try {
-      cached = { state, widget: await renderRelease(state) };
+      cached = { state, widget: await renderRelease(state, options) };
       break;
     } catch (error) { reportFailure("Cached source", error); }
   }
@@ -267,7 +306,7 @@ const runBootstrap = async () => {
         writeState(activePath, { ...cached.state, checkedAt: Date.now() });
       } else {
         candidate = await stageRelease(commit);
-        const rendered = await renderRelease(candidate);
+        const rendered = await renderRelease(candidate, options);
         // Preserve a working release pointer before attempting to promote the candidate.
         if (cached) writeState(previousPath, cached.state);
         writeState(activePath, candidate);
@@ -285,7 +324,7 @@ const runBootstrap = async () => {
       } catch (cleanupError) { console.warn(`Candidate cleanup failed: ${cleanupError}`); }
     }
   }
-  if (!widget) {
+  if (!widget && options.action !== "choose-calendar") {
     try { widget = await legacyWidget(); }
     catch (error) { reportFailure("Legacy cache", error); }
   }

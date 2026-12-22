@@ -4,22 +4,27 @@ Reads up to two ongoing/upcoming events from one event calendar on the iPhone, i
 iCloud calendars, normal calendars and subscribed feeds.
 The calendar section appears above trains in the Calendar + trains view.
 
-Run an explicit Calendar + trains in-app preview via a Shortcuts Run Script input
-(`calendar-trains` or its pipe-delimited route form), allow read access and choose the intended
-calendar from the on-device list. The picker includes all valid event calendars
+Open the installed Bootstrap inside Scriptable and choose **Choose calendar**.
+Allow read access and choose the intended calendar from the on-device list.
+No Widget Parameter is needed for this explicit setup action, and no other
+feature provider is called. The picker includes all valid event calendars
 returned by iOS; it does not filter by the subscription flag. Only its identifier is saved in
 `homeview-calendar-settings.json` in Scriptable local documents. The public repo
 contains no feed URL, real calendar identifier/title or event content. Widget
 runs with no selection show **Select calendar in app** and do not trigger setup
 or permission UI. Calendar access failures stay within this feature.
 
-Each explicit Calendar + trains app preview offers the picker, marking the current selection.
+The Choose calendar action offers the picker, marking the current selection.
+Run widget previews use the saved calendar without reopening selection.
 Choose another calendar to replace it, or **Keep current** to leave it unchanged.
 A flag in Bootstrap's shared JavaScript context prevents duplicate prompts when
 cached and candidate releases render in one execution; it is not saved to disk.
 Removing a Home Screen widget does not delete Scriptable's local settings.
-Bare app runs now show view setup, with no automatic default or picker. The
-future calendar-name parameter will replace this setup; it is not implemented yet.
+The updated Bootstrap offers a per-run preview-view choice when no parameter
+is supplied, without saving a default. Background widgets still require their
+explicit view parameters. Older Bootstraps retain the automatic calendar picker
+for explicit Calendar + trains app previews. The calendar-name parameter remains
+unimplemented. The menu needs one Bootstrap replacement after publishing this source.
 
 `provider.js` queries native `CalendarEvent.between()` with an explicit one-calendar
 filter, from today's local midnight through the end of the seventh day ahead

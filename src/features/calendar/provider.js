@@ -1,18 +1,18 @@
 const { savedCalendarId, chooseCalendar } = importModule('./config.js');
 const { queryWindow, nextCalendarEvents } = importModule('./model.js');
 
-const loadCalendarEvents = async ({ now = new Date() } = {}) => {
+const loadCalendarEvents = async ({ now = new Date(), chooseCalendarInApp = true } = {}) => {
   const selectedId = savedCalendarId();
   const inApp = typeof config !== 'undefined' && config.runsInApp === true;
   const setup = { items: [{ text: 'Select calendar in app', warning: true }] };
   // Calendar permission and selection UI must be handled in the app first.
-  if (!selectedId && !inApp) return setup;
+  if (!selectedId && (!inApp || !chooseCalendarInApp)) return setup;
   try {
     const calendars = await Calendar.forEvents();
     if (!Array.isArray(calendars)) throw new Error('Calendar list unavailable');
     const available = calendars.filter((calendar) => typeof calendar?.identifier === 'string' && calendar.identifier.trim());
     let selected = available.find((calendar) => calendar.identifier === selectedId);
-    if (inApp) {
+    if (inApp && chooseCalendarInApp) {
       if (!available.length) {
         return { items: [{ text: 'No calendars available', warning: true }] };
       }
