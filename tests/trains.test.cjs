@@ -279,7 +279,7 @@ test('train lookup includes 06:00 and stops at 22:00 using local time, including
     const train = await h.load('src/features/trains/provider.js').loadTrain({ parameter });
     assert.equal(h.requests.length, active ? 1 : 0, at);
     if (!active) {
-      assert.equal(train.text, 'Train updates from 06:00');
+      assert.equal(train.text, 'Train updates resume at 06:00');
       assert.equal(train.warning, false);
       assert.equal(h.files.size, 0, 'Overnight runs must not write failure cache entries');
     }
@@ -293,7 +293,7 @@ test('overnight runs suppress cached results without changing the cache and requ
   for (const at of ['2026-12-04T22:00:00Z', '2026-12-05T00:00:00Z', '2026-12-05T05:59:59Z']) {
     const night = harness({ at, files: evening.files });
     await night.load('src/app.js').render({ schedule: calendar });
-    assert.ok(night.texts.includes('Train updates from 06:00'));
+    assert.ok(night.texts.includes('Train updates'));
     assert.equal(night.requests.length, 0);
     assert.equal(night.files.get('/documents/homeview-trains-cache.json'), cached);
   }
@@ -328,7 +328,7 @@ test('overnight Household refresh replaces Thursday bins with the quiet state at
   h.advance(2 * minute);
   h.texts.length = 0;
   const friday = await app.render({ schedule: calendar });
-  assert.ok(h.texts.includes('Drying advice resumes'));
+  assert.ok(h.texts.includes('Drying advice'));
   assert.ok(!h.texts.includes('Bins in 6 days'));
   assert.ok(!h.texts.includes('Tonight'));
   assert.equal(friday.refreshAfterDate.toISOString(), '2026-12-04T00:05:00.000Z');

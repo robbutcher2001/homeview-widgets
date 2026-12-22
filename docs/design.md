@@ -35,7 +35,7 @@ the overnight row does not display an expired cached departure.
 
 The runtime exposes structured departure/route/status fields. Use a 20-point
 gap between the calendar and train sections, 4 points between entries and no
-divider. Overnight use one shared “Train updates from 06:00” message. macOS
+divider. Overnight use one shared “Train updates resume at 06:00” message. macOS
 Liquid Glass may override colours; explicit text must convey every status.
 The expanded layout and long titles still need iPhone readability review.
 

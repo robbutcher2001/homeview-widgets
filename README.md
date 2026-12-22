@@ -220,7 +220,7 @@ scheduled time when a future live departure is supplied.
 
 Train lookups run only from **06:00 inclusive until 22:00 exclusive**, in the
 phone's local timezone, including manual app runs. Overnight the row reads
-**Train updates from 06:00**, without showing cached departures or making an NRE
+**Train updates resume at 06:00**, without showing cached departures or making an NRE
 request. The first execution after 06:00 can fetch fresh data.
 
 Each route's response is cached locally for 15 minutes, shared across cached/candidate
