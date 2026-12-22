@@ -128,9 +128,13 @@ are eligible at any hour. The Pi uses Met Office hourly forecasts and SunCalc,
 with private key/coordinates/timezone supplied through server/.env.
 
 Calendar + trains shows two events above up to two route/status blocks with a
-flexible middle gap with a 20-point minimum and no divider. Calendar is anchored
-to the top padding and trains to the bottom, at their natural heights. Household selects its layout by visible
-item count, preserving holiday uncertainty and expired-calendar bin warnings.
+20-point minimum section gap and no divider. Both sections take their natural
+heights; flexible spacers share spare height 1:2:1 above, between and below them,
+on top of 8/20/8-point minimum gaps. Shared Household items use the same rule:
+one flexible share at each edge and two in each middle gap, with 8-point outer
+minimums and 20-point minimums between items (1:2:2:1 for three items).
+Standalone Household items remain centred as one block. Household selects its
+layout by visible item count, preserving holiday uncertainty and expired-calendar bin warnings.
 Unavailable Pi data shows explicit warnings; it never reuses stale package
 flags or positive drying advice. A quiet fallback is omitted beside active bins.
 

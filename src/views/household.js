@@ -29,10 +29,16 @@ const render = async ({ schedule }) => {
   const centered = items.length === 1;
   const widget = createWidget({ leading: centered ? 10 : 0 });
   widget.addSpacer();
-  const content = widget.addStack();
-  content.layoutVertically();
+  // Shared items use the widget's available height; standalone items stay grouped.
+  const content = centered ? widget.addStack() : widget;
+  if (centered) content.layoutVertically();
   for (const [index, item] of items.entries()) {
-    if (index) content.addSpacer(items.length > 2 ? 8 : 16);
+    if (index) {
+      // Each middle gap gets twice the spare height of either outer gap.
+      content.addSpacer(20);
+      content.addSpacer();
+      content.addSpacer();
+    }
     if (centered) {
       iconAbove(content, item.symbol, { color: item.color, centered: true });
       item.render(content, true);

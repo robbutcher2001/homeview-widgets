@@ -33,10 +33,12 @@ second. Preserve on-time, delayed, cancelled and unknown states. Train lookups
 remain restricted to 06:00 inclusive to 22:00 exclusive local phone time;
 the overnight row does not display an expired cached departure.
 
-The runtime exposes structured departure/route/status fields. Calendar sits
-against the 8-point top padding and trains against the 8-point bottom padding,
-each at its natural height. A fixed 20-point spacer plus a flexible middle spacer
-absorbs remaining space between them; keep 4 points between entries and no divider. Overnight use one shared “Train updates resume at 06:00” message. macOS
+The runtime exposes structured departure/route/status fields. Calendar and trains
+each take their natural height. Keep 8-point fixed top/bottom padding and a
+20-point fixed section break; share spare height 1:2:1 above, between and below
+the sections using one, two and one flexible spacers respectively. All three
+gaps shrink as content grows, down to 8/20/8-point minimums. Keep 4 points between
+entries and no divider. Overnight use one shared “Train updates resume at 06:00” message. macOS
 Liquid Glass may override colours; explicit text must convey every status.
 The expanded layout and long titles still need iPhone readability review.
 
@@ -80,6 +82,9 @@ number of text lines:
 - **Two items (bins + drying):** use 12-point leading icons/columns and a
   4-point gap, aligned with each item's first text line. Left-align text and
   use zero added left widget padding, matching Calendar + trains.
+  Share spare height 1:2:1 above, between and below the items, with
+  8/20/8-point minimum gaps. With three items (including a package-unavailable
+  warning), use 1:2:2:1 flexible shares and 8/20/20/8-point minimum gaps.
 - **One item (bins, package, drying or the quiet fallback):** place a 24-point
   icon above the text with a 10-point gap. Centre the icon and every text row
   horizontally, with the normal 10-point horizontal widget padding. Keep the
